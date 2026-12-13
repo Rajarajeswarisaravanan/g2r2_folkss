@@ -406,6 +406,108 @@ function toLeadEmail(leadName) {
   return `${slug || 'lead'}@g2r2.edu`;
 }
 
+function isMissingTableError(err) {
+  if (!err) return false;
+  return (
+    err.code === 'PGRST205' ||
+    err.code === '42P01' ||
+    /does not exist|Could not find the table/i.test(err.message || '')
+  );
+}
+
+function studentToUserMgmtRow(student, nowIso = new Date().toISOString()) {
+  const cleanDno = String(student?.dno || '').trim().toUpperCase();
+  return {
+    id: student.id,
+    role: 'student',
+    dno: cleanDno || null,
+    username: null,
+    name: String(student?.name || '').trim() || cleanDno || 'Student',
+    password: String(student?.password || ''),
+    email: String(student?.email || '').trim().toLowerCase(),
+    college: student?.college || 'Cohort 2026',
+    group_ids: Array.isArray(student?.groupIds) ? student.groupIds : [],
+    updated_at: nowIso,
+  };
+}
+
+function adminToUserMgmtRow(adminCfg, nowIso = new Date().toISOString()) {
+  return {
+    id: adminCfg?.id || 'admin-default',
+    role: 'admin',
+    dno: null,
+    username: String(adminCfg?.username || 'admin').trim().toLowerCase(),
+    name: String(adminCfg?.name || 'Program Admin').trim(),
+    password: String(adminCfg?.password || ''),
+    email: String(adminCfg?.email || 'admin@g2r2.edu').trim().toLowerCase(),
+    college: 'Administration',
+    group_ids: [],
+    updated_at: nowIso,
+  };
+}
+
+function userMgmtRowToStudent(row, existingStudent = null) {
+  const cleanName = String(row?.name || existingStudent?.name || '').trim();
+  const cleanDno = String(row?.dno || existingStudent?.dno || '').trim().toUpperCase();
+  return {
+    id: row.id,
+    dno: cleanDno,
+    name: cleanName,
+    initials: existingStudent?.initials || getInitials(cleanName || cleanDno),
+    email: String(row?.email || existingStudent?.email || '').trim().toLowerCase(),
+    password: String(row?.password ?? existingStudent?.password ?? ''),
+    college: row?.college || existingStudent?.college || 'Cohort 2026',
+    groupIds: Array.isArray(row?.group_ids)
+      ? row.group_ids
+      : existingStudent?.groupIds || [],
+    lastActiveDaysAgo: existingStudent?.lastActiveDaysAgo ?? 0,
+  };
+}
+
+async function syncUserManagementFromBatch(batch) {
+  if (!isSupabaseConfigured || !supabase || !Array.isArray(batch) || batch.length === 0) {
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  const upserts = [];
+  const deleteIds = [];
+
+  for (const row of batch) {
+    if (!row?.id) continue;
+    if (row.id === 'adminConfig:default' && row.data?.item) {
+      upserts.push(adminToUserMgmtRow(row.data.item, row.updated_at || nowIso));
+      continue;
+    }
+    if (row.id.startsWith('student:')) {
+      const stuId = row.id.slice('student:'.length);
+      if (row.data?.deleted) {
+        if (stuId) deleteIds.push(stuId);
+      } else if (row.data?.item?.id) {
+        upserts.push(studentToUserMgmtRow(row.data.item, row.updated_at || nowIso));
+      }
+    }
+  }
+
+  if (upserts.length > 0) {
+    const { error } = await supabase
+      .from('user_management')
+      .upsert(upserts, { onConflict: 'id' });
+    if (error && !isMissingTableError(error)) {
+      console.error('Supabase user_management upsert failed:', error.message);
+    }
+  }
+
+  if (deleteIds.length > 0) {
+    const { error } = await supabase
+      .from('user_management')
+      .delete()
+      .in('id', deleteIds);
+    if (error && !isMissingTableError(error)) {
+      console.error('Supabase user_management delete failed:', error.message);
+    }
+  }
+}
+
 function loadState() {
   try {
     if (
@@ -571,6 +673,7 @@ export function AppProvider({ children }) {
     }
 
     rlsAlertShownRef.current = false;
+    await syncUserManagementFromBatch(batch);
     if (pendingRowsRef.current.size > 0) {
       return flushPendingRows();
     }
@@ -639,6 +742,71 @@ export function AppProvider({ children }) {
           });
         } else {
           merged = rowsToState(rows);
+        }
+
+        // Sync with dedicated public.user_management table (Admin + Students) when available
+        const { data: umRows, error: umErr } = await supabase
+          .from('user_management')
+          .select('*');
+
+        if (!umErr && Array.isArray(umRows)) {
+          if (umRows.length === 0) {
+            const seedUsers = [
+              ...(merged.adminConfig ? [adminToUserMgmtRow(merged.adminConfig)] : []),
+              ...(merged.students || []).map((s) => studentToUserMgmtRow(s)),
+            ];
+            if (seedUsers.length > 0) {
+              const { error: seedUmErr } = await supabase
+                .from('user_management')
+                .upsert(seedUsers, { onConflict: 'id' });
+              if (seedUmErr && !isMissingTableError(seedUmErr)) {
+                console.error('Supabase user_management seed failed:', seedUmErr.message);
+              }
+            }
+          } else {
+            const umAdmin = umRows.find((r) => r.role === 'admin');
+            if (umAdmin) {
+              merged = {
+                ...merged,
+                adminConfig: {
+                  ...(merged.adminConfig || buildDefaultAdminConfig()),
+                  id: umAdmin.id || merged.adminConfig?.id || 'admin-default',
+                  name: umAdmin.name || merged.adminConfig?.name || 'Program Admin',
+                  username: umAdmin.username || merged.adminConfig?.username || 'admin',
+                  email: umAdmin.email || merged.adminConfig?.email || 'admin@g2r2.edu',
+                  password:
+                    umAdmin.password !== undefined && umAdmin.password !== null
+                      ? umAdmin.password
+                      : merged.adminConfig?.password || 'admin123',
+                },
+              };
+            } else if (merged.adminConfig) {
+              await supabase
+                .from('user_management')
+                .upsert([adminToUserMgmtRow(merged.adminConfig)], { onConflict: 'id' });
+            }
+
+            const umStudentRows = umRows.filter((r) => r.role === 'student');
+            if (umStudentRows.length > 0) {
+              const existingById = new Map(
+                (merged.students || []).map((s) => [s.id, s])
+              );
+              const syncedStudents = umStudentRows
+                .map((row) => userMgmtRowToStudent(row, existingById.get(row.id) || null))
+                .sort((a, b) => getIdTimestamp(b.id) - getIdTimestamp(a.id));
+              merged = {
+                ...merged,
+                students: syncedStudents,
+              };
+            } else if ((merged.students || []).length > 0) {
+              const backfillStudents = merged.students.map((s) => studentToUserMgmtRow(s));
+              await supabase
+                .from('user_management')
+                .upsert(backfillStudents, { onConflict: 'id' });
+            }
+          }
+        } else if (umErr && !isMissingTableError(umErr)) {
+          console.error('Supabase user_management fetch failed:', umErr.message);
         }
 
         // Overlay any un-flushed local mutations so early offline/pre-load edits aren't lost
@@ -773,6 +941,52 @@ export function AppProvider({ children }) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'profiles' },
         () => hydrateRelationalData()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_management' },
+        (payload) => {
+          const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
+          if (!row?.id) return;
+          const prev = latestDataRef.current;
+          let next = prev;
+          if (row.role === 'admin' && payload.eventType !== 'DELETE') {
+            const nextCfg = {
+              ...(prev.adminConfig || buildDefaultAdminConfig()),
+              id: row.id || prev.adminConfig?.id || 'admin-default',
+              name: row.name || prev.adminConfig?.name || 'Program Admin',
+              username: row.username || prev.adminConfig?.username || 'admin',
+              email: row.email || prev.adminConfig?.email || 'admin@g2r2.edu',
+              password:
+                row.password !== undefined && row.password !== null
+                  ? row.password
+                  : prev.adminConfig?.password || 'admin123',
+            };
+            if (JSON.stringify(nextCfg) === JSON.stringify(prev.adminConfig)) return;
+            next = { ...prev, adminConfig: nextCfg };
+          } else if (row.role === 'student' || payload.eventType === 'DELETE') {
+            if (payload.eventType === 'DELETE') {
+              const filtered = (prev.students || []).filter((s) => s.id !== row.id);
+              if (filtered.length === (prev.students || []).length) return;
+              next = { ...prev, students: filtered };
+            } else {
+              const existing = (prev.students || []).find((s) => s.id === row.id) || null;
+              const updatedStu = userMgmtRowToStudent(row, existing);
+              if (existing && JSON.stringify(updatedStu) === JSON.stringify(existing)) return;
+              const nextStudents = existing
+                ? prev.students.map((s) => (s.id === row.id ? updatedStu : s))
+                : [updatedStu, ...(prev.students || [])].sort(
+                    (a, b) => getIdTimestamp(b.id) - getIdTimestamp(a.id)
+                  );
+              next = { ...prev, students: nextStudents };
+            }
+          }
+          if (next !== prev) {
+            latestDataRef.current = next;
+            prevSnapshotRef.current = next;
+            setData(next);
+          }
+        }
       )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
