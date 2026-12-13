@@ -1565,61 +1565,57 @@ export default function AdminModule() {
                 </div>
 
                 <div className="rounded-xl border border-admin-outline-variant overflow-hidden">
-                  <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-admin-surface-low text-[11px] font-bold uppercase tracking-wider text-admin-ink-variant border-b border-admin-outline-variant">
-                    <div className="col-span-3">D.No</div>
-                    <div className="col-span-4">Name</div>
-                    <div className="col-span-3">Password</div>
-                    <div className="col-span-2 text-right">Action</div>
-                  </div>
+                  <div className="overflow-x-auto">
+                    <div className="min-w-[440px]">
+                      <div className="grid grid-cols-12 gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 bg-admin-surface-low text-[11px] font-bold uppercase tracking-wider text-admin-ink-variant border-b border-admin-outline-variant">
+                        <div className="col-span-3">D.No</div>
+                        <div className="col-span-4">Name</div>
+                        <div className="col-span-3">Password</div>
+                        <div className="col-span-2 text-right">Action</div>
+                      </div>
 
-                  <div className="divide-y divide-admin-outline-variant">
-                    {data.students
-                      .filter((s) => {
-                        const q = userSearch.trim().toLowerCase();
-                        if (!q) return true;
-                        return (
-                          (s.dno || '').toLowerCase().includes(q) ||
-                          s.name.toLowerCase().includes(q)
-                        );
-                      })
-                      .map((stu) => (
-                        <div
-                          key={stu.id}
-                          className="px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 items-center hover:bg-admin-surface/60 transition text-xs"
-                        >
-                          <div className="md:col-span-3 flex items-center justify-between md:block">
-                            <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[11px] font-admin-mono font-bold">
-                              {stu.dno || 'NO-DNO'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteUserTarget(stu)}
-                              className="md:hidden text-xs font-semibold text-error hover:underline"
+                      <div className="divide-y divide-admin-outline-variant">
+                        {data.students
+                          .filter((s) => {
+                            const q = userSearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return (
+                              (s.dno || '').toLowerCase().includes(q) ||
+                              s.name.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((stu) => (
+                            <div
+                              key={stu.id}
+                              className="px-3 sm:px-4 py-3 grid grid-cols-12 gap-2 sm:gap-3 items-center hover:bg-admin-surface/60 transition text-xs"
                             >
-                              Remove
-                            </button>
-                          </div>
+                              <div className="col-span-3">
+                                <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[11px] font-admin-mono font-bold">
+                                  {stu.dno || 'NO-DNO'}
+                                </span>
+                              </div>
 
-                          <div className="md:col-span-4 font-semibold text-admin-ink truncate">
-                            {stu.name}
-                          </div>
+                              <div className="col-span-4 font-semibold text-admin-ink truncate">
+                                {stu.name}
+                              </div>
 
-                          <div className="md:col-span-3 font-admin-mono text-admin-ink-variant truncate">
-                            <span className="md:hidden text-admin-outline mr-1">Password:</span>
-                            {stu.password || 'student123'}
-                          </div>
+                              <div className="col-span-3 font-admin-mono text-admin-ink-variant truncate">
+                                {stu.password || 'student123'}
+                              </div>
 
-                          <div className="hidden md:block md:col-span-2 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setDeleteUserTarget(stu)}
-                              className="text-xs font-semibold text-error hover:underline"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                              <div className="col-span-2 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteUserTarget(stu)}
+                                  className="text-xs font-semibold text-error hover:underline"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

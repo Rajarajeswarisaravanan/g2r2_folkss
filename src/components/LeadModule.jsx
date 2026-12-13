@@ -27,6 +27,7 @@ export default function LeadModule() {
     cancelMeetup,
     createLeadTalk,
     reviewTalkRequest,
+    addStudentToTeam,
     markAllNotificationsRead,
     signOut,
     showToast,
@@ -121,8 +122,10 @@ export default function LeadModule() {
   );
   const unreadNotifCount = visibleNotifications.filter((n) => !n.read).length;
 
-  // Team Progress state
+  // Team Progress & Add Student state
   const [selectedMemberId, setSelectedMemberId] = useState(null);
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [addMemberForm, setAddMemberForm] = useState({ dno: '', name: '', email: '' });
 
   const groupMembers = useMemo(
     () => data.students.filter((s) => s.groupIds.includes(leadGroupId)),
@@ -310,8 +313,8 @@ export default function LeadModule() {
                 : undefined
             }
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition ${leadPage === item.id
-                ? 'shadow-sm'
-                : 'text-on-surface-variant hover:bg-white/70 hover:text-on-surface'
+              ? 'shadow-sm'
+              : 'text-on-surface-variant hover:bg-white/70 hover:text-on-surface'
               }`}
           >
             <MaterialIcon name={item.icon} className="text-[19px]" />
@@ -472,8 +475,8 @@ export default function LeadModule() {
                               <p className="text-xs font-semibold text-on-surface">{n.title}</p>
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isWikiGlobal
-                                    ? 'bg-purple-100 text-purple-800'
-                                    : 'bg-slate-100 text-slate-700'
+                                  ? 'bg-purple-100 text-purple-800'
+                                  : 'bg-slate-100 text-slate-700'
                                   }`}
                               >
                                 {isWikiGlobal ? 'Global Wiki' : n.teamName || leadGroup?.name || 'Team'}
@@ -504,7 +507,18 @@ export default function LeadModule() {
                     {leadGroup?.name} · A calm view of how your team is doing
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMemberForm({ dno: '', name: '', email: '' });
+                      setAddMemberOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-bright text-xs sm:text-sm font-semibold text-on-surface hover:bg-surface transition"
+                  >
+                    <MaterialIcon name="person_add" className="text-[17px]" />
+                    Add Student
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -991,8 +1005,8 @@ export default function LeadModule() {
                                   }))
                                 }
                                 className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${checked
-                                    ? 'bg-primary text-on-primary border-primary'
-                                    : 'bg-surface border-outline-variant text-on-surface-variant'
+                                  ? 'bg-primary text-on-primary border-primary'
+                                  : 'bg-surface border-outline-variant text-on-surface-variant'
                                   }`}
                               >
                                 {sk.name}
@@ -1050,8 +1064,8 @@ export default function LeadModule() {
                             <div className="flex items-center justify-between gap-2">
                               <span
                                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${task.type === 'Test'
-                                    ? 'bg-secondary-container text-on-secondary-container'
-                                    : 'bg-accent-cyan-soft text-primary'
+                                  ? 'bg-secondary-container text-on-secondary-container'
+                                  : 'bg-accent-cyan-soft text-primary'
                                   }`}
                               >
                                 {task.type}
@@ -1276,8 +1290,8 @@ export default function LeadModule() {
                     type="button"
                     onClick={() => setLeadMeetupsTab(t.id)}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${leadMeetupsTab === t.id
-                        ? 'bg-primary text-on-primary shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                   >
                     {t.label}
@@ -1504,12 +1518,12 @@ export default function LeadModule() {
                           </div>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${t.status === 'Pending'
-                                ? 'bg-warning-container text-on-warning-container'
-                                : t.status === 'Scheduled' || t.status === 'Completed'
-                                  ? 'bg-success-container text-on-success-container'
-                                  : t.status === 'Lead approved'
-                                    ? 'bg-accent-cyan-soft text-primary'
-                                    : 'bg-error-container text-on-error-container'
+                              ? 'bg-warning-container text-on-warning-container'
+                              : t.status === 'Scheduled' || t.status === 'Completed'
+                                ? 'bg-success-container text-on-success-container'
+                                : t.status === 'Lead approved'
+                                  ? 'bg-accent-cyan-soft text-primary'
+                                  : 'bg-error-container text-on-error-container'
                               }`}
                           >
                             {t.status}
@@ -1573,14 +1587,28 @@ export default function LeadModule() {
           {/* SCREEN 3F: TEAM PROGRESS */}
           {leadPage === 'progress' && (
             <div className="space-y-6 animate-surface-enter">
-              <div>
-                <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
-                  Team Progress
-                </h1>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  Click any member to view their activity counts and submitted tasks with
-                  links or evidence files
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                    Team Progress
+                  </h1>
+                  <p className="text-sm text-on-surface-variant mt-1">
+                    Click any member to view their activity counts and submitted tasks with
+                    links or evidence files
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMemberForm({ dno: '', name: '', email: '' });
+                    setAddMemberOpen(true);
+                  }}
+                  style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition shrink-0"
+                >
+                  <MaterialIcon name="person_add" className="text-[17px]" />
+                  Add Student
+                </button>
               </div>
 
               {inactiveMember && (
@@ -1611,8 +1639,8 @@ export default function LeadModule() {
                       type="button"
                       onClick={() => setSelectedMemberId(mem.id)}
                       className={`text-left rounded-2xl bg-surface-bright border p-5 shadow-subtle transition space-y-4 ${selectedMemberId === mem.id
-                          ? 'border-primary ring-2 ring-primary/15'
-                          : 'border-outline-variant hover:border-primary/40'
+                        ? 'border-primary ring-2 ring-primary/15'
+                        : 'border-outline-variant hover:border-primary/40'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-3">
@@ -1920,6 +1948,180 @@ export default function LeadModule() {
             Delete
           </button>
         </div>
+      </ModalWrapper>
+
+      {/* ADD STUDENT TO TEAM MODAL (Recommend from Student Management, no password shown) */}
+      <ModalWrapper
+        open={addMemberOpen}
+        onClose={() => setAddMemberOpen(false)}
+        title="Add Student to Team"
+        subtitle={leadGroup?.name}
+      >
+        {(() => {
+          const queryUpper = addMemberForm.dno.trim().toUpperCase();
+          const queryLower = addMemberForm.dno.trim().toLowerCase();
+          const exactDnoMatch = queryUpper
+            ? (data.students || []).find(
+                (s) => String(s.dno || '').trim().toUpperCase() === queryUpper
+              )
+            : null;
+          const recommendations = queryUpper
+            ? (data.students || [])
+                .filter(
+                  (s) =>
+                    String(s.dno || '').toUpperCase().includes(queryUpper) ||
+                    String(s.name || '').toLowerCase().includes(queryLower)
+                )
+                .slice(0, 8)
+            : [];
+          const exactInTeam = Boolean(
+            exactDnoMatch &&
+              leadGroupId &&
+              (exactDnoMatch.groupIds || []).includes(leadGroupId)
+          );
+          const isAutoFilled =
+            exactDnoMatch &&
+            !exactInTeam &&
+            addMemberForm.name === (exactDnoMatch.name || '') &&
+            addMemberForm.email === (exactDnoMatch.email || '');
+
+          return (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!leadGroupId || exactInTeam) return;
+                await addStudentToTeam(leadGroupId, {
+                  dno: addMemberForm.dno,
+                  name: addMemberForm.name,
+                  email: addMemberForm.email,
+                });
+                setAddMemberOpen(false);
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  D.No or Student Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={addMemberForm.dno}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    const cleanUpper = nextVal.trim().toUpperCase();
+                    const matched = cleanUpper
+                      ? (data.students || []).find(
+                          (s) => String(s.dno || '').trim().toUpperCase() === cleanUpper
+                        )
+                      : null;
+                    const matchedInTeam = Boolean(
+                      matched &&
+                        leadGroupId &&
+                        (matched.groupIds || []).includes(leadGroupId)
+                    );
+                    if (matched && !matchedInTeam) {
+                      setAddMemberForm({
+                        dno: matched.dno || nextVal,
+                        name: matched.name || '',
+                        email: matched.email || '',
+                      });
+                    } else {
+                      setAddMemberForm((prev) => ({ ...prev, dno: nextVal }));
+                    }
+                  }}
+                  placeholder="Type D.No or name (e.g., 24UCS105)"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                />
+
+                {!isAutoFilled && recommendations.length > 0 && (
+                  <div className="mt-1.5 rounded-lg border border-outline-variant bg-surface p-1.5 space-y-1 max-h-48 overflow-y-auto">
+                    <p className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                      Recommended Students ({recommendations.length})
+                    </p>
+                    {recommendations.map((s) => {
+                      const inTeam =
+                        leadGroupId && (s.groupIds || []).includes(leadGroupId);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          disabled={inTeam}
+                          onClick={() => {
+                            if (inTeam) return;
+                            setAddMemberForm({
+                              dno: s.dno || '',
+                              name: s.name || '',
+                              email: s.email || '',
+                            });
+                          }}
+                          className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${
+                            inTeam
+                              ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                              : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-on-surface truncate">
+                              <span className="font-mono text-primary mr-1.5">
+                                {s.dno || 'NO-DNO'}
+                              </span>
+                              {s.name}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              inTeam
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-purple-100 text-purple-700'
+                            }`}
+                          >
+                            {inTeam ? 'In team' : 'Add'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">Student Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={addMemberForm.name}
+                  onChange={(e) =>
+                    setAddMemberForm((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                  placeholder="Auto-filled from Student Management"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddMemberOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={exactInTeam}
+                  style={{
+                    backgroundColor: leadTheme.primary,
+                    color: leadTheme.onPrimary || '#FFFFFF',
+                  }}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Add Student
+                </button>
+              </div>
+            </form>
+          );
+        })()}
       </ModalWrapper>
 
       {/* FIRST-LOGIN PASSWORD CHANGE GATE */}
