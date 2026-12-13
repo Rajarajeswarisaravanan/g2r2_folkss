@@ -5,7 +5,7 @@
 @layer base {
   html,
   body {
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: 'Red Hat Text', sans-serif;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
@@ -348,7 +348,7 @@
   padding: 0.15em 0.4em;
   border-radius: 0.375rem;
   font-size: 0.875em;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'Red Hat Text', monospace;
 }
 
 .wiki-prose .wiki-code-block {
@@ -360,7 +360,7 @@
   font-size: 0.875rem;
   line-height: 1.55;
   margin: 1.1rem 0;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'Red Hat Text', monospace;
 }
 
 .wiki-prose .wiki-link {

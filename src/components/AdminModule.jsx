@@ -564,21 +564,21 @@ export default function AdminModule() {
                           >
                             <div className="w-full flex items-center justify-center md:justify-between gap-1 shrink-0">
                               <span
-                                className="px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
+                                className="px-2 py-0.5 rounded-full text-[11px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
                                 style={{ color: theme.text }}
                               >
                                 {team.teamCode || team.id}
                               </span>
                             </div>
 
-                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1 md:gap-2.5">
+                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1.5 md:gap-2.5">
                               <h2
-                                className="font-admin-headline text-xs sm:text-sm md:text-[15px] font-bold leading-snug line-clamp-2 text-center md:text-left"
+                                className="font-admin-headline text-sm sm:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
                                 style={{ color: theme.dark }}
                               >
                                 {team.name}
                               </h2>
-                              <p className="md:hidden text-[10px] text-slate-700 font-medium truncate max-w-full">
+                              <p className="md:hidden text-xs text-slate-700 font-medium truncate max-w-full">
                                 {team.leadName} · {roster.length} stu
                               </p>
 
@@ -603,7 +603,7 @@ export default function AdminModule() {
                             </div>
 
                             <div
-                              className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[10px] md:text-xs shrink-0"
+                              className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[11px] sm:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
                               <button
