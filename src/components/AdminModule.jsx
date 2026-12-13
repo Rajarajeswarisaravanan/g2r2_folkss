@@ -328,7 +328,7 @@ export default function AdminModule() {
             }`}
         >
           <MaterialIcon name="groups" className="text-[19px]" />
-          Students &amp; Teams
+          Teams
         </button>
 
         <button
@@ -343,7 +343,7 @@ export default function AdminModule() {
             }`}
         >
           <MaterialIcon name="upload_file" className="text-[19px]" />
-          User Management
+          Student Management
         </button>
 
         <button
@@ -503,7 +503,7 @@ export default function AdminModule() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
-                        Students &amp; Teams
+                        Teams
                       </h1>
                       <p className="text-xs sm:text-sm text-admin-ink-variant mt-0.5">
                         Create squads, assign team leads, and manage student rosters
@@ -547,7 +547,7 @@ export default function AdminModule() {
                       </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                       {filteredTeams.map((team) => {
                         const roster = data.students.filter((s) =>
                           s.groupIds.includes(team.id)
@@ -560,64 +560,60 @@ export default function AdminModule() {
                               background: theme.cardBg,
                               borderColor: theme.cardBorder,
                             }}
-                            className="rounded-xl border p-3.5 sm:p-4 shadow-admin-card flex flex-col justify-between gap-3 transition hover:shadow-md"
+                            className="aspect-square sm:aspect-auto rounded-xl border p-2.5 sm:p-4 shadow-admin-card flex flex-col justify-between gap-2 sm:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
                           >
-                            <div className="space-y-2.5">
+                            <div className="space-y-1.5 sm:space-y-2.5 min-w-0">
                               <div>
-                                <div className="flex items-center justify-between gap-2 mb-1">
+                                <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
                                   <span
-                                    className="px-2 py-0.5 rounded-full text-[10px] font-admin-mono font-bold bg-white/80"
+                                    className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
                                     style={{ color: theme.text }}
                                   >
                                     {team.teamCode || team.id}
                                   </span>
                                 </div>
                                 <h2
-                                  className="font-admin-headline text-sm sm:text-[15px] font-bold leading-snug"
+                                  className="font-admin-headline text-xs sm:text-[15px] font-bold leading-snug line-clamp-2"
                                   style={{ color: theme.dark }}
                                 >
                                   {team.name}
                                 </h2>
-                                {team.description && (
-                                  <p className="text-[11px] text-slate-700 mt-0.5 line-clamp-2">
-                                    {team.description}
-                                  </p>
-                                )}
                               </div>
 
-                              <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div className="rounded-lg bg-white/65 px-2.5 py-1.5">
-                                  <span className="text-slate-500 block text-[10px]">
-                                    Team lead
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-xs">
+                                <div className="rounded-lg bg-white/65 px-2 py-1 sm:px-2.5 sm:py-1.5 flex sm:block items-center justify-between gap-1 min-w-0">
+                                  <span className="text-slate-500 text-[9px] sm:text-[10px] shrink-0">
+                                    Lead
                                   </span>
                                   <span className="font-semibold text-slate-900 truncate block">
                                     {team.leadName}
                                   </span>
                                 </div>
-                                <div className="rounded-lg bg-white/65 px-2.5 py-1.5">
-                                  <span className="text-slate-500 block text-[10px]">
+                                <div className="rounded-lg bg-white/65 px-2 py-1 sm:px-2.5 sm:py-1.5 flex sm:block items-center justify-between gap-1 min-w-0">
+                                  <span className="text-slate-500 text-[9px] sm:text-[10px] shrink-0">
                                     Students
                                   </span>
-                                  <span className="font-semibold text-slate-900 tabular-nums">
-                                    {roster.length} enrolled
+                                  <span className="font-semibold text-slate-900 tabular-nums truncate">
+                                    {roster.length}
                                   </span>
                                 </div>
                               </div>
                             </div>
 
                             <div
-                              className="pt-2.5 border-t flex items-center justify-between gap-2 text-xs"
+                              className="pt-1.5 sm:pt-2.5 border-t flex items-center justify-between gap-1 text-[10px] sm:text-xs"
                               style={{ borderColor: theme.cardBorder }}
                             >
                               <button
                                 type="button"
                                 onClick={() => setSelectedTeamId(team.id)}
-                                className="font-bold hover:underline"
+                                className="font-bold hover:underline truncate"
                                 style={{ color: theme.dark }}
                               >
-                                View roster →
+                                <span className="sm:hidden">Open →</span>
+                                <span className="hidden sm:inline">View roster →</span>
                               </button>
-                              <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => openEditTeam(team)}
@@ -712,11 +708,6 @@ export default function AdminModule() {
                                 <h1 className="font-admin-headline text-lg sm:text-xl font-bold text-admin-ink">
                                   {selectedTeam.name}
                                 </h1>
-                                {selectedTeam.description && (
-                                  <p className="text-xs text-admin-ink-variant">
-                                    {selectedTeam.description}
-                                  </p>
-                                )}
                               </div>
                             </div>
 
@@ -1524,7 +1515,7 @@ export default function AdminModule() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
-                    User Management
+                    Student Management
                   </h1>
                   <p className="text-sm text-admin-ink-variant mt-1">
                     Manage registered students and unique D.No accounts
@@ -2665,7 +2656,7 @@ export default function AdminModule() {
         <p className="text-sm text-admin-ink-variant">
           Are you sure you want to remove <strong>{deleteUserTarget?.name}</strong> (
           <span className="font-admin-mono">{deleteUserTarget?.dno || 'NO-DNO'}</span>) from
-          User Management? This will also remove them from all assigned teams.
+          Student Management? This will also remove them from all assigned teams.
         </p>
         <div className="flex justify-end gap-2 mt-4">
           <button

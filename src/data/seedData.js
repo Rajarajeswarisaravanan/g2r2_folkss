@@ -19,8 +19,7 @@ export const ALL_TEAM_CATALOG = [
     leadEmail: 'sneha.iyer@g2r2.edu',
     temporaryPassword: 'lead123',
     themeColor: 'royal',
-    description:
-      'Build responsive React frontends, REST/GraphQL APIs, and end-to-end deployed web apps.',
+    description: '',
     icon: 'code',
     progress: 65,
     archived: false,
@@ -35,8 +34,7 @@ export const ALL_TEAM_CATALOG = [
     leadEmail: 'rohan.verma@g2r2.edu',
     temporaryPassword: 'lead123',
     themeColor: 'mint',
-    description:
-      'Master containers, CI/CD pipelines, serverless architectures, and cloud deployment.',
+    description: '',
     icon: 'cloud',
     progress: 55,
     archived: false,
@@ -51,8 +49,7 @@ export const ALL_TEAM_CATALOG = [
     leadEmail: 'aarav.mehta@g2r2.edu',
     temporaryPassword: 'lead123',
     themeColor: 'purple',
-    description:
-      'Design ML models, LLM prompt evaluation harnesses, and applied RAG prototypes.',
+    description: '',
     icon: 'psychology',
     progress: 70,
     archived: false,
@@ -67,8 +64,7 @@ export const ALL_TEAM_CATALOG = [
     leadEmail: 'neha.kulkarni@g2r2.edu',
     temporaryPassword: 'lead123',
     themeColor: 'crimson',
-    description:
-      'Practice threat modeling, OWASP hardening, network defense, and CTF security labs.',
+    description: '',
     icon: 'security',
     progress: 50,
     archived: false,
@@ -83,8 +79,7 @@ export const ALL_TEAM_CATALOG = [
     leadEmail: 'siddharth.nair@g2r2.edu',
     temporaryPassword: 'lead123',
     themeColor: 'emerald',
-    description:
-      'Prepare quantitative aptitude, reasoning speed drills, and banking awareness mocks.',
+    description: '',
     icon: 'account_balance',
     progress: 60,
     archived: false,

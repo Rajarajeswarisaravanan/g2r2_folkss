@@ -614,131 +614,128 @@ export default function StudentModule() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Mobile / Status Bar */}
+        {/* Top Navigation Bar */}
         <header
           style={
             activeGroup
               ? { backgroundColor: activeTheme.soft, borderColor: activeTheme.border }
               : undefined
           }
-          className={`sticky top-0 z-20 backdrop-blur border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 ${
+          className={`sticky top-0 z-20 backdrop-blur border-b px-3 sm:px-6 py-2 flex items-center justify-between gap-3 ${
             activeGroup ? '' : 'bg-surface/95 border-outline-variant'
-          } ${canInstall ? '' : 'lg:hidden'}`}
+          }`}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border bg-white text-on-surface"
+              className="lg:hidden p-1.5 rounded-lg border bg-white text-on-surface shrink-0"
               style={activeGroup ? { borderColor: activeTheme.border } : undefined}
               aria-label="Open menu"
             >
               <MaterialIcon name="menu" />
             </button>
             <span
-              className="lg:hidden font-display font-bold text-sm"
+              className="font-display font-bold text-sm truncate"
               style={{ color: activeGroup ? activeTheme.dark : '#6D28D9' }}
             >
               {activeGroup ? activeGroup.name : 'g2r2 folks'}
             </span>
           </div>
-          <PwaBar isOnline={isOnline} canInstall={canInstall} onInstall={promptInstall} />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <PwaBar isOnline={isOnline} canInstall={canInstall} onInstall={promptInstall} />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((o) => !o)}
+                aria-label="Notifications"
+                className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
+              >
+                <MaterialIcon name="notifications" className="text-[20px]" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+                    <span className="font-headline text-sm font-semibold text-on-surface">
+                      Recent Updates
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        markAllNotificationsRead(visibleNotifications.map((n) => n.id))
+                      }
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
+                    {visibleNotifications.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-on-surface-variant">
+                        No notifications for your teams or Global Wiki yet.
+                      </p>
+                    ) : (
+                      visibleNotifications.map((n) => {
+                        const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
+                        return (
+                          <div
+                            key={n.id}
+                            className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}
+                          >
+                            <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
+                              <MaterialIcon name={n.icon} className="text-[16px]" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-semibold text-on-surface">
+                                  {n.title}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                    isWikiGlobal
+                                      ? 'bg-purple-100 text-purple-800'
+                                      : 'bg-slate-100 text-slate-700'
+                                  }`}
+                                >
+                                  {isWikiGlobal ? 'Global Wiki' : n.teamName || 'Team'}
+                                </span>
+                                <span className="text-[10px] text-outline ml-auto">
+                                  {n.time}
+                                </span>
+                              </div>
+                              <p className="text-xs text-on-surface-variant mt-0.5">
+                                {n.body}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
           {/* SCREEN 2A: OVERVIEW (MY GROUPS) */}
           {studentPage === 'overview' && (
             <div className="space-y-4 sm:space-y-5 animate-surface-enter">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
-                    My Groups
-                  </h1>
-                  <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
-                    Select a group to open its workspace, progress, and hub
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 relative">
-                  {/* Notifications Bell */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen((o) => !o)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-bright border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition"
-                    >
-                      <MaterialIcon name="notifications" className="text-[18px]" />
-                      <span className="hidden sm:inline">Notifications</span>
-                      {unreadCount > 0 && (
-                        <span className="h-5 min-w-[20px] px-1.5 rounded-full bg-brand-orange text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
-                          {unreadCount}
-                        </span>
-                      )}
-                    </button>
-
-                    {notifOpen && (
-                      <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
-                        <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
-                          <span className="font-headline text-sm font-semibold text-on-surface">
-                            Recent Updates
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              markAllNotificationsRead(visibleNotifications.map((n) => n.id))
-                            }
-                            className="text-xs font-semibold text-primary hover:underline"
-                          >
-                            Mark all read
-                          </button>
-                        </div>
-                        <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-                          {visibleNotifications.length === 0 ? (
-                            <p className="py-4 text-center text-xs text-on-surface-variant">
-                              No notifications for your teams or Global Wiki yet.
-                            </p>
-                          ) : (
-                            visibleNotifications.map((n) => {
-                              const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
-                              return (
-                                <div
-                                  key={n.id}
-                                  className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}
-                                >
-                                  <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
-                                    <MaterialIcon name={n.icon} className="text-[16px]" />
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="text-xs font-semibold text-on-surface">
-                                        {n.title}
-                                      </span>
-                                      <span
-                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-                                          isWikiGlobal
-                                            ? 'bg-purple-100 text-purple-800'
-                                            : 'bg-slate-100 text-slate-700'
-                                        }`}
-                                      >
-                                        {isWikiGlobal ? 'Global Wiki' : n.teamName || 'Team'}
-                                      </span>
-                                      <span className="text-[10px] text-outline ml-auto">
-                                        {n.time}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-on-surface-variant mt-0.5">
-                                      {n.body}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <div>
+                <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                  My Groups
+                </h1>
+                <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+                  Select a group to open its workspace, progress, and hub
+                </p>
               </div>
 
               {redirectNotice && (
@@ -774,7 +771,7 @@ export default function StudentModule() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                   {studentGroups.map((group) => {
                     const memberCount = data.students.filter((s) =>
                       s.groupIds.includes(group.id)
@@ -796,29 +793,29 @@ export default function StudentModule() {
                           background: theme.cardBg,
                           borderColor: theme.cardBorder,
                         }}
-                        className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between gap-3"
+                        className="aspect-square sm:aspect-auto text-left rounded-xl border p-2.5 sm:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between gap-1.5 sm:gap-3 min-w-0 overflow-hidden"
                       >
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 min-w-0 w-full">
                             <span
-                              className="h-9 w-9 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm"
+                              className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm"
                               style={{ background: theme.gradient }}
                             >
-                              <MaterialIcon name={group.icon} className="text-[18px]" />
+                              <MaterialIcon name={group.icon} className="text-[17px] sm:text-[18px]" />
                             </span>
                             <div className="min-w-0">
                               <h2
-                                className="font-headline text-sm sm:text-base font-bold truncate"
+                                className="font-headline text-xs sm:text-base font-bold leading-snug line-clamp-2"
                                 style={{ color: theme.dark }}
                               >
                                 {group.name}
                               </h2>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <span className="text-[11px] text-slate-700 tabular-nums font-medium">
+                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                <span className="text-[10px] sm:text-[11px] text-slate-700 tabular-nums font-medium">
                                   {memberCount} members
                                 </span>
                                 <span
-                                  className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80"
+                                  className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80"
                                   style={{ color: theme.text }}
                                 >
                                   {theme.name}
@@ -829,22 +826,18 @@ export default function StudentModule() {
                         </div>
 
                         <div
-                          className="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                          className="pt-1.5 sm:pt-2.5 border-t flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] w-full"
                           style={{ borderColor: theme.cardBorder }}
                         >
-                          <span className="text-slate-700 font-medium tabular-nums">
+                          <span className="text-slate-700 font-medium tabular-nums truncate max-w-full">
                             {nextMeetup
-                              ? `Next meetup: Dec ${nextMeetup.date.slice(8)} · ${nextMeetup.time}`
-                              : 'No upcoming meetups'}
+                              ? `Dec ${nextMeetup.date.slice(8)} · ${nextMeetup.time}`
+                              : 'No meetups'}
                           </span>
-                          <div className="flex items-center gap-2">
-                            {pendingTalks > 0 ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {pendingTalks > 0 && (
+                              <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
                                 {pendingTalks} new talk requests
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-emerald-800">
-                                All caught up
                               </span>
                             )}
                             <span

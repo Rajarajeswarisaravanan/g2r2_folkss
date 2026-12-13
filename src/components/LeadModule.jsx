@@ -399,28 +399,95 @@ export default function LeadModule() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <header
-          className="lg:hidden sticky top-0 z-20 backdrop-blur border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
+          className="sticky top-0 z-20 backdrop-blur border-b px-3 sm:px-6 py-2 flex items-center justify-between gap-3"
           style={{
             backgroundColor: leadTheme.soft,
             borderColor: leadTheme.border,
           }}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border bg-white text-on-surface"
+              className="lg:hidden p-1.5 rounded-lg border bg-white text-on-surface shrink-0"
               style={{ borderColor: leadTheme.border }}
               aria-label="Open menu"
             >
               <MaterialIcon name="menu" />
             </button>
             <span
-              className="lg:hidden font-display font-bold text-sm"
+              className="font-display font-bold text-sm truncate"
               style={{ color: leadTheme.dark }}
             >
               {leadGroup?.name || 'Lead Space'}
             </span>
+          </div>
+
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((o) => !o)}
+              aria-label="Notifications"
+              className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
+            >
+              <MaterialIcon name="notifications" className="text-[20px]" />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                  {unreadNotifCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
+                <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+                  <span className="font-headline text-sm font-semibold text-on-surface">
+                    Notifications
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      markAllNotificationsRead(visibleNotifications.map((n) => n.id))
+                    }
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                </div>
+                <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
+                  {visibleNotifications.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-on-surface-variant">
+                      No notifications for your team or Global Wiki yet.
+                    </p>
+                  ) : (
+                    visibleNotifications.map((n) => {
+                      const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
+                      return (
+                        <div key={n.id} className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}>
+                          <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
+                            <MaterialIcon name={n.icon || 'notifications'} className="text-[16px]" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-xs font-semibold text-on-surface">{n.title}</p>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isWikiGlobal
+                                    ? 'bg-purple-100 text-purple-800'
+                                    : 'bg-slate-100 text-slate-700'
+                                  }`}
+                              >
+                                {isWikiGlobal ? 'Global Wiki' : n.teamName || leadGroup?.name || 'Team'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-on-surface-variant mt-0.5">{n.body}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </header>
 
@@ -437,74 +504,7 @@ export default function LeadModule() {
                     {leadGroup?.name} · A calm view of how your team is doing
                   </p>
                 </div>
-                <div className="flex items-center gap-2 relative">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen((o) => !o)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-bright border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition"
-                    >
-                      <MaterialIcon name="notifications" className="text-[18px]" />
-                      <span className="hidden sm:inline">Notifications</span>
-                      {unreadNotifCount > 0 && (
-                        <span className="h-5 min-w-[20px] px-1.5 rounded-full bg-brand-orange text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
-                          {unreadNotifCount}
-                        </span>
-                      )}
-                    </button>
-
-                    {notifOpen && (
-                      <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
-                        <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
-                          <span className="font-headline text-sm font-semibold text-on-surface">
-                            Notifications
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              markAllNotificationsRead(visibleNotifications.map((n) => n.id))
-                            }
-                            className="text-xs font-semibold text-primary hover:underline"
-                          >
-                            Mark all read
-                          </button>
-                        </div>
-                        <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-                          {visibleNotifications.length === 0 ? (
-                            <p className="py-4 text-center text-xs text-on-surface-variant">
-                              No notifications for your team or Global Wiki yet.
-                            </p>
-                          ) : (
-                            visibleNotifications.map((n) => {
-                              const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
-                              return (
-                                <div key={n.id} className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}>
-                                  <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
-                                    <MaterialIcon name={n.icon || 'notifications'} className="text-[16px]" />
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <p className="text-xs font-semibold text-on-surface">{n.title}</p>
-                                      <span
-                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isWikiGlobal
-                                            ? 'bg-purple-100 text-purple-800'
-                                            : 'bg-slate-100 text-slate-700'
-                                          }`}
-                                      >
-                                        {isWikiGlobal ? 'Global Wiki' : n.teamName || leadGroup?.name || 'Team'}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-on-surface-variant mt-0.5">{n.body}</p>
-                                  </div>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -512,9 +512,9 @@ export default function LeadModule() {
                       setCreateTaskOpen(true);
                     }}
                     style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition"
                   >
-                    <MaterialIcon name="add" className="text-[18px]" />
+                    <MaterialIcon name="add" className="text-[17px]" />
                     New Task
                   </button>
                 </div>
