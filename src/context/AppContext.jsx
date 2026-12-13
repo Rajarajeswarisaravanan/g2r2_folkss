@@ -1258,6 +1258,34 @@ export function AppProvider({ children }) {
     [mergedData.teams, leadGroupId]
   );
 
+  const doesStudentMatchTeamLead = (team, student) => {
+    if (!team || team.archived || !student) return false;
+    const stuDno = String(student.dno || '').trim().toUpperCase();
+    const leadDno = String(team.leadDno || '').trim().toUpperCase();
+    if (stuDno && leadDno) return stuDno === leadDno;
+    const stuEmail = String(student.email || '').trim().toLowerCase();
+    const leadEmail = String(team.leadEmail || '').trim().toLowerCase();
+    if (stuEmail && leadEmail && stuEmail === leadEmail) return true;
+    const stuName = String(student.name || '').trim().toLowerCase();
+    const leadName = String(team.leadName || '').trim().toLowerCase();
+    return Boolean(stuName && leadName && stuName === leadName);
+  };
+
+  const ledTeamForStudent = useMemo(() => {
+    if (!currentStudent) return null;
+    return mergedData.teams.find((t) => doesStudentMatchTeamLead(t, currentStudent)) || null;
+  }, [mergedData.teams, currentStudent]);
+
+  const linkedStudentForLead = useMemo(() => {
+    if (!leadGroup) return null;
+    return mergedData.students.find((s) => doesStudentMatchTeamLead(leadGroup, s)) || null;
+  }, [mergedData.students, leadGroup]);
+
+  const leadMemberTeams = useMemo(() => {
+    const ids = linkedStudentForLead?.groupIds || [];
+    return mergedData.teams.filter((t) => !t.archived && ids.includes(t.id));
+  }, [mergedData.teams, linkedStudentForLead]);
+
   // Auth Actions
   const registerStudent = async ({ fullName, email, password, primaryTeamId, secondaryTeamId }) => {
     const cleanName = fullName.trim();
@@ -1461,26 +1489,36 @@ export function AppProvider({ children }) {
       await hydratePromiseRef.current;
     }
 
-    // Team Leads must strictly use the Admin-provided password
-    const leadTeamCandidate = (latestDataRef.current.teams || []).find(
-      (t) =>
-        !t.archived &&
-        ((t.leadDno && t.leadDno.trim().toLowerCase() === ident) ||
-          t.leadName?.trim().toLowerCase() === ident ||
-          t.leadEmail?.toLowerCase() === ident)
-    );
-    if (
-      leadTeamCandidate &&
-      leadTeamCandidate.temporaryPassword &&
-      pass !== leadTeamCandidate.temporaryPassword
-    ) {
-      return {
-        ok: false,
-        error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
-      };
-    }
-
+    // Allow a user who is both a Team Lead and a Student member to sign in with either
+    // their Admin-provided Lead password (Lead Space) or Student password (Student Space).
     const appStateMatch = matchCredentials(latestDataRef.current, ident, pass);
+
+    if (!appStateMatch) {
+      const leadTeamCandidate = (latestDataRef.current.teams || []).find(
+        (t) =>
+          !t.archived &&
+          ((t.leadDno && t.leadDno.trim().toLowerCase() === ident) ||
+            t.leadName?.trim().toLowerCase() === ident ||
+            t.leadEmail?.toLowerCase() === ident)
+      );
+      const studentCandidate = (latestDataRef.current.students || []).find(
+        (s) =>
+          (s.dno && s.dno.trim().toLowerCase() === ident) ||
+          s.name?.trim().toLowerCase() === ident ||
+          s.email?.trim().toLowerCase() === ident
+      );
+      if (
+        leadTeamCandidate &&
+        !studentCandidate &&
+        leadTeamCandidate.temporaryPassword &&
+        pass !== leadTeamCandidate.temporaryPassword
+      ) {
+        return {
+          ok: false,
+          error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
+        };
+      }
+    }
 
     if (appStateMatch?.type === 'admin') {
       setAdminPage('teams');
@@ -1647,6 +1685,41 @@ export function AppProvider({ children }) {
     setActiveGroupId(null);
     setStudentPage('overview');
     setRedirectNotice(withRedirectBanner);
+  };
+
+  const switchToLeadSpace = (teamId, leadPassword) => {
+    const team = mergedData.teams.find((t) => t.id === teamId && !t.archived);
+    if (!team) {
+      return { ok: false, error: 'Team not found.' };
+    }
+    if (team.temporaryPassword && String(leadPassword || '') !== team.temporaryPassword) {
+      return {
+        ok: false,
+        error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
+      };
+    }
+    setLeadGroupId(team.id);
+    setLeadPage('dashboard');
+    setAuthRole('lead');
+    showToast(`Signed in to ${team.name} (Lead Space).`);
+    return { ok: true };
+  };
+
+  const switchToStudentTeam = (teamId) => {
+    const targetStudent = linkedStudentForLead || currentStudent;
+    if (!targetStudent) {
+      return { ok: false, error: 'No student profile linked to this account.' };
+    }
+    const targetTeam = mergedData.teams.find((t) => t.id === teamId && !t.archived);
+    setCurrentStudentId(targetStudent.id);
+    setActiveGroupId(targetTeam ? targetTeam.id : null);
+    setStudentPage(targetTeam ? 'tasks' : 'overview');
+    setRedirectNotice(false);
+    setAuthRole('student');
+    if (targetTeam) {
+      showToast(`Switched to ${targetTeam.name}.`);
+    }
+    return { ok: true };
   };
 
   const markAllNotificationsRead = (targetIds = null) => {
@@ -4058,6 +4131,11 @@ export function AppProvider({ children }) {
     leadGroupId,
     setLeadGroupId,
     leadGroup,
+    ledTeamForStudent,
+    linkedStudentForLead,
+    leadMemberTeams,
+    switchToLeadSpace,
+    switchToStudentTeam,
     leadPage,
     setLeadPage,
     leadMeetupsTab,

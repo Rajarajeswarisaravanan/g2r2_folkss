@@ -64,6 +64,7 @@ export default function StudentModule() {
     profile,
     currentStudent,
     studentGroups,
+    ledTeamForStudent,
     pendingStudentGroups,
     rejectedStudentGroups,
     activeGroupId,
@@ -77,6 +78,7 @@ export default function StudentModule() {
     setRedirectNotice,
     selectGroup,
     clearGroupToOverview,
+    switchToLeadSpace,
     markAllNotificationsRead,
     submitTaskEvidence,
     publishBuild,
@@ -92,6 +94,11 @@ export default function StudentModule() {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [teamSwitcherOpen, setTeamSwitcherOpen] = useState(false);
+  const [leadAuthTarget, setLeadAuthTarget] = useState(null);
+  const [leadAuthPass, setLeadAuthPass] = useState('');
+  const [leadAuthError, setLeadAuthError] = useState('');
+  const [showLeadAuthPass, setShowLeadAuthPass] = useState(false);
 
   // My Tasks state
   const [expandedSection, setExpandedSection] = useState(null); // 'tasks' | 'my-builds' | 'team-builds' | null
@@ -411,26 +418,116 @@ export default function StudentModule() {
       </div>
 
       <div className="p-3 flex-1 space-y-1.5">
-        {activeGroup && (
-          <div
-            className="px-3 py-2 mb-2 rounded-lg border"
-            style={{
-              background: activeTheme.cardBg,
-              borderColor: activeTheme.cardBorder,
-            }}
-          >
-            <span
-              className="text-[10px] uppercase tracking-wider font-semibold block"
-              style={{ color: activeTheme.dark }}
-            >
-              Active Group
+        {(studentGroups.length > 0 || ledTeamForStudent) && (
+          <div className="mb-2 relative">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-outline block px-1 mb-1">
+              Team Switcher
             </span>
-            <span
-              className="text-xs font-semibold truncate block"
-              style={{ color: activeTheme.text }}
+            <button
+              type="button"
+              onClick={() => setTeamSwitcherOpen((o) => !o)}
+              style={
+                activeGroup
+                  ? { background: activeTheme.cardBg, borderColor: activeTheme.cardBorder }
+                  : undefined
+              }
+              className={`w-full rounded-lg border px-3 py-2 flex items-center justify-between gap-2 text-left transition ${
+                activeGroup
+                  ? ''
+                  : 'bg-surface border-outline-variant hover:border-primary/40'
+              }`}
             >
-              Active: {activeGroup.name}
-            </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: activeGroup ? activeTheme.primary : '#9333EA',
+                  }}
+                />
+                <span
+                  className="text-xs font-semibold truncate"
+                  style={{ color: activeGroup ? activeTheme.text : '#1F2937' }}
+                >
+                  {activeGroup ? activeGroup.name : 'Select a team'}
+                </span>
+              </div>
+              <MaterialIcon
+                name={teamSwitcherOpen ? 'expand_less' : 'expand_more'}
+                className="text-[18px] text-on-surface-variant shrink-0"
+              />
+            </button>
+
+            {teamSwitcherOpen && (
+              <div className="mt-1.5 rounded-xl border border-outline-variant bg-surface-bright shadow-md py-1.5 space-y-0.5 max-h-64 overflow-y-auto">
+                {studentGroups.map((g) => {
+                  const gTheme = getTeamTheme(g);
+                  const isCurrent = activeGroup?.id === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => {
+                        selectGroup(g.id);
+                        setTeamSwitcherOpen(false);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 transition ${
+                        isCurrent
+                          ? 'bg-surface text-on-surface'
+                          : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: gTheme.primary }}
+                        />
+                        <span className="truncate">{g.name}</span>
+                      </div>
+                      {isCurrent && (
+                        <MaterialIcon
+                          name="check"
+                          className="text-[15px] shrink-0"
+                          style={{ color: gTheme.primary }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+
+                {ledTeamForStudent && (
+                  <>
+                    {studentGroups.length > 0 && (
+                      <div className="my-1 border-t border-outline-variant" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLeadAuthTarget(ledTeamForStudent);
+                        setLeadAuthPass('');
+                        setLeadAuthError('');
+                        setShowLeadAuthPass(false);
+                        setTeamSwitcherOpen(false);
+                        setMobileNavOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-on-surface hover:bg-surface transition"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: getTeamTheme(ledTeamForStudent).primary }}
+                        />
+                        <span className="truncate">{ledTeamForStudent.name}</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">
+                        <MaterialIcon name="lock" className="text-[11px]" />
+                        Lead
+                      </span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1972,6 +2069,103 @@ export default function StudentModule() {
               className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold"
             >
               Publish
+            </button>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* SIGN IN TO LEAD SPACE MODAL */}
+      <ModalWrapper
+        open={Boolean(leadAuthTarget)}
+        onClose={() => {
+          setLeadAuthTarget(null);
+          setLeadAuthPass('');
+          setLeadAuthError('');
+        }}
+        title="Sign in to Lead Space"
+        subtitle={leadAuthTarget?.name}
+        maxWidth="max-w-md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!leadAuthTarget) return;
+            const res = switchToLeadSpace(leadAuthTarget.id, leadAuthPass);
+            if (!res?.ok) {
+              setLeadAuthError(res?.error || 'Invalid Team Lead password.');
+              return;
+            }
+            setLeadAuthTarget(null);
+            setLeadAuthPass('');
+            setLeadAuthError('');
+          }}
+          className="space-y-3"
+        >
+          <p className="text-xs text-on-surface-variant">
+            Enter the Admin-provided Team Lead password for{' '}
+            <strong>{leadAuthTarget?.name}</strong>
+            {leadAuthTarget?.leadDno ? ` (${leadAuthTarget.leadDno})` : ''}.
+          </p>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              Team Lead Password *
+            </label>
+            <div className="relative">
+              <input
+                type={showLeadAuthPass ? 'text' : 'password'}
+                required
+                autoFocus
+                value={leadAuthPass}
+                onChange={(e) => {
+                  setLeadAuthPass(e.target.value);
+                  setLeadAuthError('');
+                }}
+                placeholder="Enter Team Lead password"
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLeadAuthPass((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                aria-label="Toggle password visibility"
+              >
+                <MaterialIcon
+                  name={showLeadAuthPass ? 'visibility_off' : 'visibility'}
+                  className="text-[18px]"
+                />
+              </button>
+            </div>
+          </div>
+          {leadAuthError && (
+            <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-medium">
+              {leadAuthError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setLeadAuthTarget(null);
+                setLeadAuthPass('');
+                setLeadAuthError('');
+              }}
+              className="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface-variant"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              style={
+                leadAuthTarget
+                  ? {
+                      backgroundColor: getTeamTheme(leadAuthTarget).primary,
+                      color: getTeamTheme(leadAuthTarget).onPrimary || '#FFFFFF',
+                    }
+                  : undefined
+              }
+              className="px-4 py-2 rounded-lg text-xs font-semibold"
+            >
+              Sign in to Lead Space
             </button>
           </div>
         </form>

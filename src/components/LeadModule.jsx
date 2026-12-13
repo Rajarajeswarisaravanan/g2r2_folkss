@@ -12,6 +12,8 @@ export default function LeadModule() {
     changeLeadPassword,
     leadGroupId,
     leadGroup,
+    leadMemberTeams,
+    switchToStudentTeam,
     leadPage,
     setLeadPage,
     navigateWiki,
@@ -35,6 +37,7 @@ export default function LeadModule() {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [leadSwitcherOpen, setLeadSwitcherOpen] = useState(false);
   const [newLeadPass, setNewLeadPass] = useState('');
   const [confirmLeadPass, setConfirmLeadPass] = useState('');
   const [leadPassError, setLeadPassError] = useState('');
@@ -323,22 +326,91 @@ export default function LeadModule() {
         ))}
 
         <div
-          className="pt-4 mt-4 border-t px-2"
+          className="pt-4 mt-4 border-t px-1"
           style={{ borderColor: leadTheme.border }}
         >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-outline block mb-1.5">
-            MANAGED GROUP
+          <span className="text-[10px] font-bold uppercase tracking-wider text-outline block px-1 mb-1.5">
+            TEAM SWITCHER
           </span>
-          <div
-            className="rounded-lg border px-3 py-2 text-xs font-semibold"
+          <button
+            type="button"
+            onClick={() => setLeadSwitcherOpen((o) => !o)}
+            className="w-full rounded-lg border px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-left transition"
             style={{
               background: leadTheme.cardBg,
               borderColor: leadTheme.cardBorder,
               color: leadTheme.text,
             }}
           >
-            {leadGroup?.name}
-          </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: leadTheme.primary }}
+              />
+              <span className="truncate">{leadGroup?.name}</span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/80 text-on-surface">
+                Lead
+              </span>
+              <MaterialIcon
+                name={leadSwitcherOpen ? 'expand_less' : 'expand_more'}
+                className="text-[17px]"
+              />
+            </div>
+          </button>
+
+          {leadSwitcherOpen && (
+            <div className="mt-1.5 rounded-xl border border-outline-variant bg-surface-bright shadow-md py-1.5 space-y-0.5 max-h-56 overflow-y-auto">
+              <div className="px-3 py-1.5 text-xs font-semibold flex items-center justify-between gap-2 bg-surface text-on-surface">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: leadTheme.primary }}
+                  />
+                  <span className="truncate">{leadGroup?.name}</span>
+                </div>
+                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 shrink-0">
+                  Lead
+                </span>
+              </div>
+
+              {leadMemberTeams.length > 0 && (
+                <>
+                  <div className="my-1 border-t border-outline-variant" />
+                  <p className="px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-outline">
+                    Member Teams
+                  </p>
+                  {leadMemberTeams.map((t) => {
+                    const tTheme = getTeamTheme(t);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          switchToStudentTeam(t.id);
+                          setLeadSwitcherOpen(false);
+                          setMobileNavOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-on-surface-variant hover:bg-surface hover:text-on-surface transition"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: tTheme.primary }}
+                          />
+                          <span className="truncate">{t.name}</span>
+                        </div>
+                        <span className="text-[10px] font-semibold text-primary shrink-0">
+                          Member →
+                        </span>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
