@@ -547,7 +547,7 @@ export default function AdminModule() {
                       </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 auto-rows-fr">
                       {filteredTeams.map((team) => {
                         const roster = data.students.filter((s) =>
                           s.groupIds.includes(team.id)
@@ -560,48 +560,50 @@ export default function AdminModule() {
                               background: theme.cardBg,
                               borderColor: theme.cardBorder,
                             }}
-                            className="aspect-square sm:aspect-auto rounded-xl border p-2.5 sm:p-4 shadow-admin-card flex flex-col justify-between gap-2 sm:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
+                            className="aspect-square md:aspect-auto w-full h-full rounded-2xl border p-2.5 sm:p-3 md:p-4 shadow-admin-card flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 md:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
                           >
-                            <div className="space-y-1.5 sm:space-y-2.5 min-w-0">
-                              <div>
-                                <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
-                                  <span
-                                    className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
-                                    style={{ color: theme.text }}
-                                  >
-                                    {team.teamCode || team.id}
-                                  </span>
-                                </div>
-                                <h2
-                                  className="font-admin-headline text-xs sm:text-[15px] font-bold leading-snug line-clamp-2"
-                                  style={{ color: theme.dark }}
-                                >
-                                  {team.name}
-                                </h2>
-                              </div>
+                            <div className="w-full flex items-center justify-center md:justify-between gap-1 shrink-0">
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
+                                style={{ color: theme.text }}
+                              >
+                                {team.teamCode || team.id}
+                              </span>
+                            </div>
 
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-[10px] sm:text-xs">
-                                <div className="rounded-lg bg-white/65 px-2 py-1 sm:px-2.5 sm:py-1.5 flex sm:block items-center justify-between gap-1 min-w-0">
-                                  <span className="text-slate-500 text-[9px] sm:text-[10px] shrink-0">
-                                    Lead
+                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1 md:gap-2.5">
+                              <h2
+                                className="font-admin-headline text-xs sm:text-sm md:text-[15px] font-bold leading-snug line-clamp-2 text-center md:text-left"
+                                style={{ color: theme.dark }}
+                              >
+                                {team.name}
+                              </h2>
+                              <p className="md:hidden text-[10px] text-slate-700 font-medium truncate max-w-full">
+                                {team.leadName} · {roster.length} stu
+                              </p>
+
+                              <div className="hidden md:grid md:grid-cols-2 gap-2 text-xs">
+                                <div className="rounded-lg bg-white/65 px-2.5 py-1.5 min-w-0">
+                                  <span className="text-slate-500 block text-[10px]">
+                                    Team lead
                                   </span>
                                   <span className="font-semibold text-slate-900 truncate block">
                                     {team.leadName}
                                   </span>
                                 </div>
-                                <div className="rounded-lg bg-white/65 px-2 py-1 sm:px-2.5 sm:py-1.5 flex sm:block items-center justify-between gap-1 min-w-0">
-                                  <span className="text-slate-500 text-[9px] sm:text-[10px] shrink-0">
+                                <div className="rounded-lg bg-white/65 px-2.5 py-1.5 min-w-0">
+                                  <span className="text-slate-500 block text-[10px]">
                                     Students
                                   </span>
-                                  <span className="font-semibold text-slate-900 tabular-nums truncate">
-                                    {roster.length}
+                                  <span className="font-semibold text-slate-900 tabular-nums">
+                                    {roster.length} enrolled
                                   </span>
                                 </div>
                               </div>
                             </div>
 
                             <div
-                              className="pt-1.5 sm:pt-2.5 border-t flex items-center justify-between gap-1 text-[10px] sm:text-xs"
+                              className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[10px] md:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
                               <button
@@ -610,10 +612,10 @@ export default function AdminModule() {
                                 className="font-bold hover:underline truncate"
                                 style={{ color: theme.dark }}
                               >
-                                <span className="sm:hidden">Open →</span>
-                                <span className="hidden sm:inline">View roster →</span>
+                                <span className="md:hidden">Open →</span>
+                                <span className="hidden md:inline">View roster →</span>
                               </button>
-                              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                              <div className="flex items-center gap-2 md:gap-3 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => openEditTeam(team)}

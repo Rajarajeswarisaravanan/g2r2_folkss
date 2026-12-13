@@ -771,7 +771,7 @@ export default function StudentModule() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 auto-rows-fr">
                   {studentGroups.map((group) => {
                     const memberCount = data.students.filter((s) =>
                       s.groupIds.includes(group.id)
@@ -793,55 +793,62 @@ export default function StudentModule() {
                           background: theme.cardBg,
                           borderColor: theme.cardBorder,
                         }}
-                        className="aspect-square sm:aspect-auto text-left rounded-xl border p-2.5 sm:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between gap-1.5 sm:gap-3 min-w-0 overflow-hidden"
+                        className="aspect-square md:aspect-auto w-full h-full rounded-2xl border p-3 md:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 md:gap-3 min-w-0 overflow-hidden"
                       >
-                        <div className="flex items-start justify-between gap-2 min-w-0">
-                          <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 min-w-0 w-full">
-                            <span
-                              className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm"
-                              style={{ background: theme.gradient }}
+                        <div className="flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start gap-1.5 md:gap-2.5 min-w-0 w-full flex-1">
+                          <span
+                            className="h-9 w-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm"
+                            style={{ background: theme.gradient }}
+                          >
+                            <MaterialIcon name={group.icon} className="text-[19px]" />
+                          </span>
+                          <div className="min-w-0 w-full">
+                            <h2
+                              className="font-headline text-xs sm:text-sm md:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
+                              style={{ color: theme.dark }}
                             >
-                              <MaterialIcon name={group.icon} className="text-[17px] sm:text-[18px]" />
-                            </span>
-                            <div className="min-w-0">
-                              <h2
-                                className="font-headline text-xs sm:text-base font-bold leading-snug line-clamp-2"
-                                style={{ color: theme.dark }}
+                              {group.name}
+                            </h2>
+                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mt-0.5 md:mt-1">
+                              <span className="text-[10px] sm:text-[11px] text-slate-700 tabular-nums font-medium">
+                                {memberCount} members
+                              </span>
+                              <span
+                                className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80"
+                                style={{ color: theme.text }}
                               >
-                                {group.name}
-                              </h2>
-                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                                <span className="text-[10px] sm:text-[11px] text-slate-700 tabular-nums font-medium">
-                                  {memberCount} members
-                                </span>
-                                <span
-                                  className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80"
-                                  style={{ color: theme.text }}
-                                >
-                                  {theme.name}
-                                </span>
-                              </div>
+                                {theme.name}
+                              </span>
                             </div>
                           </div>
                         </div>
 
                         <div
-                          className="pt-1.5 sm:pt-2.5 border-t flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] w-full"
+                          className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-center md:justify-between gap-1.5 text-[10px] md:text-[11px] shrink-0"
                           style={{ borderColor: theme.cardBorder }}
                         >
-                          <span className="text-slate-700 font-medium tabular-nums truncate max-w-full">
+                          <span className="hidden md:inline text-slate-700 font-medium tabular-nums truncate">
                             {nextMeetup
-                              ? `Dec ${nextMeetup.date.slice(8)} · ${nextMeetup.time}`
-                              : 'No meetups'}
+                              ? `Next meetup: Dec ${nextMeetup.date.slice(8)} · ${nextMeetup.time}`
+                              : 'No upcoming meetups'}
                           </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {pendingTalks > 0 && (
-                              <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
+                          <div className="flex items-center justify-center gap-1.5 min-w-0">
+                            {nextMeetup && (
+                              <span className="md:hidden text-[10px] text-slate-700 font-medium tabular-nums truncate">
+                                Dec {nextMeetup.date.slice(8)} ·
+                              </span>
+                            )}
+                            {pendingTalks > 0 ? (
+                              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
                                 {pendingTalks} new talk requests
+                              </span>
+                            ) : (
+                              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-emerald-800">
+                                All caught up
                               </span>
                             )}
                             <span
-                              className="font-bold group-hover:translate-x-0.5 transition"
+                              className="font-bold group-hover:translate-x-0.5 transition shrink-0"
                               style={{ color: theme.primary }}
                             >
                               Open →
