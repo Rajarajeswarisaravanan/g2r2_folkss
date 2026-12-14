@@ -477,6 +477,7 @@ export default function LeadModule() {
     { id: 'progress', label: 'Team Progress', icon: 'monitoring' },
     { id: 'tasks', label: 'Tasks', icon: 'assignment_turned_in' },
     { id: 'jobs', label: 'Jobs', icon: 'work' },
+    { id: 'skills', label: 'Skills Catalog', icon: 'auto_stories' },
     { id: 'meetups', label: 'Hub', icon: 'event_note' },
     { id: 'wiki', label: 'Wiki', icon: 'menu_book' },
     { id: 'profile', label: 'Profile', icon: 'manage_accounts' },
@@ -747,7 +748,7 @@ export default function LeadModule() {
           />
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5 overflow-x-hidden">
           {/* SCREEN 3A: MY TASKS */}
           {leadPage === 'mytasks' && (
             <div className="space-y-6 animate-surface-enter">
@@ -1229,11 +1230,11 @@ export default function LeadModule() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
                 {groupJobs.map((job) => (
                   <div
                     key={job.id}
-                    className="rounded-2xl bg-surface-bright border border-outline-variant p-4 shadow-subtle flex flex-col justify-between gap-3.5"
+                    className="rounded-2xl bg-surface-bright border border-outline-variant p-3.5 sm:p-4 shadow-subtle flex flex-col justify-between gap-3.5 min-w-0"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -1376,35 +1377,41 @@ export default function LeadModule() {
                 </form>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                {groupSkills.map((sk) => (
-                  <div
-                    key={sk.id}
-                    className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[78px]"
-                  >
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
-                        {sk.category || 'Core'}
-                      </span>
-                      <h2 className="font-headline text-xs font-bold text-on-surface mt-0.5 leading-snug break-words">
-                        {sk.name}
-                      </h2>
-                    </div>
+              {groupSkills.length === 0 ? (
+                <div className="rounded-xl bg-surface-bright border border-outline-variant p-6 text-center text-xs text-on-surface-variant">
+                  No skills added to your catalog yet. Click &quot;Add Skill&quot; to create the first one.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+                  {groupSkills.map((sk) => (
+                    <div
+                      key={sk.id}
+                      className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0"
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
+                          {sk.category || 'Core'}
+                        </span>
+                        <h2 className="font-headline text-xs font-bold text-on-surface mt-0.5 leading-snug break-words">
+                          {sk.name}
+                        </h2>
+                      </div>
 
-                    <div className="flex items-center justify-start">
-                      <button
-                        type="button"
-                        onClick={() => deleteSkill(sk.id)}
-                        aria-label={`Delete ${sk.name}`}
-                        title="Delete skill"
-                        className="text-on-surface-variant hover:text-error inline-flex items-center justify-center rounded p-0.5 transition"
-                      >
-                        <MaterialIcon name="delete" className="text-[16px]" />
-                      </button>
+                      <div className="flex items-center justify-start">
+                        <button
+                          type="button"
+                          onClick={() => deleteSkill(sk.id)}
+                          aria-label={`Delete ${sk.name}`}
+                          title="Delete skill"
+                          className="text-on-surface-variant hover:text-error inline-flex items-center justify-center rounded p-0.5 transition"
+                        >
+                          <MaterialIcon name="delete" className="text-[16px]" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -2148,28 +2155,30 @@ export default function LeadModule() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                 {groupMembers.map((mem) => {
                   const talksCount = groupTalks.filter(
                     (t) => t.requesterId === mem.id
                   ).length;
                   const tasksCount = groupSubmissions.filter(
-                    (s) => s.studentId === mem.id
+                    (s) =>
+                      s.studentId === mem.id ||
+                      (mem.dno && s.studentDno === mem.dno)
                   ).length;
                   return (
                     <button
                       key={mem.id}
                       type="button"
                       onClick={() => setSelectedMemberId(mem.id)}
-                      className={`text-left rounded-xl bg-surface-bright border p-3.5 shadow-subtle transition space-y-2.5 ${selectedMemberId === mem.id
+                      className={`text-left rounded-xl bg-surface-bright border p-2.5 sm:p-3.5 shadow-subtle transition space-y-2 sm:space-y-2.5 min-w-0 w-full ${selectedMemberId === mem.id
                         ? 'border-primary ring-2 ring-primary/15'
                         : 'border-outline-variant hover:border-primary/40'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-start sm:items-center justify-between gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span
-                            className="h-8 w-8 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                            className="h-7 w-7 sm:h-8 sm:w-8 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center shrink-0"
                             style={{
                               background: leadTheme.gradient,
                               color: leadTheme.onPrimary || '#FFFFFF',
@@ -2181,23 +2190,25 @@ export default function LeadModule() {
                             <h2 className="font-headline text-xs sm:text-sm font-bold text-on-surface truncate">
                               {mem.name}
                             </h2>
-                            <p className="text-[11px] text-on-surface-variant truncate">
+                            <p className="text-[10px] sm:text-[11px] text-on-surface-variant truncate">
                               {mem.dno || mem.college}
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-semibold text-primary shrink-0">View →</span>
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-primary/10 text-[10px] sm:text-xs font-semibold text-primary shrink-0">
+                          View →
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant text-center">
-                        <div className="rounded-lg bg-surface p-1.5">
-                          <span className="font-mono text-sm font-bold text-on-surface tabular-nums block">
+                      <div className="grid grid-cols-2 gap-1.5 sm:gap-2 pt-2 border-t border-outline-variant text-center">
+                        <div className="rounded-lg bg-surface p-1 sm:p-1.5">
+                          <span className="font-mono text-xs sm:text-sm font-bold text-on-surface tabular-nums block">
                             {talksCount}
                           </span>
                           <span className="text-[10px] text-outline">Talks</span>
                         </div>
-                        <div className="rounded-lg bg-surface p-1.5">
-                          <span className="font-mono text-sm font-bold text-on-surface tabular-nums block">
+                        <div className="rounded-lg bg-surface p-1 sm:p-1.5">
+                          <span className="font-mono text-xs sm:text-sm font-bold text-on-surface tabular-nums block">
                             {tasksCount}
                           </span>
                           <span className="text-[10px] text-outline">Tasks</span>
@@ -3043,13 +3054,19 @@ export default function LeadModule() {
         open={Boolean(selectedMember)}
         onClose={() => setSelectedMemberId(null)}
         title={selectedMember?.name || ''}
-        subtitle={selectedMember?.dno || selectedMember?.college || ''}
+        subtitle={
+          [selectedMember?.dno, selectedMember?.college, selectedMember?.year]
+            .filter(Boolean)
+            .join(' · ')
+        }
         maxWidth="max-w-xl"
       >
         {selectedMember &&
           (() => {
             const memSubs = groupSubmissions.filter(
-              (s) => s.studentId === selectedMember.id
+              (s) =>
+                s.studentId === selectedMember.id ||
+                (selectedMember.dno && s.studentDno === selectedMember.dno)
             );
             const memTalks = groupTalks.filter(
               (t) => t.requesterId === selectedMember.id
@@ -3057,9 +3074,9 @@ export default function LeadModule() {
 
             return (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <div className="rounded-xl bg-surface p-3 border border-outline-variant">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
+                    <span className="font-mono text-lg sm:text-xl font-bold text-on-surface tabular-nums block">
                       {memTalks}
                     </span>
                     <span className="text-xs text-on-surface-variant">
@@ -3067,7 +3084,7 @@ export default function LeadModule() {
                     </span>
                   </div>
                   <div className="rounded-xl bg-surface p-3 border border-outline-variant">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
+                    <span className="font-mono text-lg sm:text-xl font-bold text-on-surface tabular-nums block">
                       {memSubs.length}
                     </span>
                     <span className="text-xs text-on-surface-variant">
@@ -3090,10 +3107,10 @@ export default function LeadModule() {
                       return (
                         <div
                           key={sub.id}
-                          className="rounded-xl border border-outline-variant bg-surface p-3.5 flex flex-wrap items-center justify-between gap-2"
+                          className="rounded-xl border border-outline-variant bg-surface p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
-                          <div>
-                            <p className="text-sm font-semibold text-on-surface">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-on-surface break-words">
                               {taskObj?.title || 'Assigned Task'}
                             </p>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -3110,14 +3127,14 @@ export default function LeadModule() {
                               {sub.images?.map((img, i) => (
                                 <span
                                   key={i}
-                                  className="text-[11px] font-mono text-outline"
+                                  className="text-[11px] font-mono text-outline break-all"
                                 >
                                   {img.name} ({img.sizeKb} KB)
                                 </span>
                               ))}
                             </div>
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container self-start sm:self-center shrink-0">
                             {['Completed', 'Approved', 'Submitted'].includes(sub.status)
                               ? 'Completed'
                               : sub.status}

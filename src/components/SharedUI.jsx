@@ -29,13 +29,13 @@ export function ModalWrapper({ open, onClose, title, subtitle, maxWidth = 'max-w
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-primary/40 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 backdrop-blur-[2px] p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-surface-bright border border-outline-variant shadow-xl animate-surface-enter pb-safe`}
+        className={`w-full ${maxWidth} max-h-[88dvh] overflow-y-auto rounded-2xl bg-surface-bright border border-outline-variant shadow-xl animate-surface-enter pb-safe`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-outline-variant bg-surface">
