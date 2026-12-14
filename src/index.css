@@ -6,9 +6,20 @@
 @layer base {
   html,
   body {
-    font-family: 'Red Hat Text', sans-serif;
+    font-family: 'Inter', sans-serif;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-headline,
+  .font-admin-headline,
+  .font-display,
+  .font-admin-display {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.015em;
   }
 
   button,

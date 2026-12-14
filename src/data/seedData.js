@@ -582,29 +582,7 @@ export const INITIAL_TALKS = [
   },
 ];
 
-export const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'notif-1',
-    scope: 'global',
-    groupId: null,
-    icon: 'menu_book',
-    title: 'Community Wiki Active',
-    body: 'Share posts, ask questions, and learn together across all teams.',
-    time: 'Today',
-    read: false,
-  },
-  {
-    id: 'notif-2',
-    scope: 'group',
-    groupId: 'team-fullstack',
-    teamName: 'Full Stack Development',
-    icon: 'task_alt',
-    title: '5 Active Cohort Teams',
-    body: 'Full Stack Development tasks and meetup updates stay scoped to your team.',
-    time: 'Today',
-    read: false,
-  },
-];
+export const INITIAL_NOTIFICATIONS = [];
 
 export const DEMO_CREDENTIALS = [
   {
