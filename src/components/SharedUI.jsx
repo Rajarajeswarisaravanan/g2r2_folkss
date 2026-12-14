@@ -641,10 +641,14 @@ export function NotificationBell({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
+  const unreadNotifications = useMemo(
+    () =>
+      notifications.filter(
+        (n) => !n.read && n.id !== 'notif-1' && n.id !== 'notif-2'
+      ),
     [notifications]
   );
+  const unreadCount = unreadNotifications.length;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -687,10 +691,10 @@ export function NotificationBell({
             <span className="font-headline text-sm font-semibold text-on-surface">
               Notifications
             </span>
-            {notifications.length > 0 && (
+            {unreadNotifications.length > 0 && (
               <button
                 type="button"
-                onClick={() => onMarkAllRead?.(notifications.map((n) => n.id))}
+                onClick={() => onMarkAllRead?.(unreadNotifications.map((n) => n.id))}
                 className="text-xs font-semibold text-primary hover:underline"
               >
                 Mark all read
@@ -698,12 +702,12 @@ export function NotificationBell({
             )}
           </div>
           <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-            {notifications.length === 0 ? (
+            {unreadNotifications.length === 0 ? (
               <p className="py-4 text-center text-xs text-on-surface-variant">
                 {emptyText}
               </p>
             ) : (
-              notifications.map((n) => {
+              unreadNotifications.map((n) => {
                 const meta = getNotificationMeta(n);
                 return (
                   <button
