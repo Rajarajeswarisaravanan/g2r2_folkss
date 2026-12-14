@@ -204,14 +204,14 @@ export default function StudentModule() {
   // Derived data for active group
   const groupTasks = useMemo(() => {
     if (!activeGroupId) return [];
-    return data.tasks
+    return (data.tasks || [])
       .filter(
         (t) =>
           t.groupId === activeGroupId &&
           (!t.assignedStudentId || t.assignedStudentId === currentStudent?.id)
       )
       .map((task) => {
-        const sub = data.submissions.find(
+        const sub = (data.submissions || []).find(
           (s) => s.taskId === task.id && s.studentId === currentStudent?.id
         );
         const isCompleted = ['Completed', 'Approved', 'Submitted'].includes(sub?.status);
@@ -225,7 +225,7 @@ export default function StudentModule() {
         if (a.studentStatus !== b.studentStatus) {
           return a.studentStatus === 'New Task' ? -1 : 1;
         }
-        return a.dueDate.localeCompare(b.dueDate);
+        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
       });
   }, [data.tasks, data.submissions, activeGroupId, currentStudent]);
 
@@ -236,7 +236,7 @@ export default function StudentModule() {
 
   const myBuilds = useMemo(
     () =>
-      data.builds.filter(
+      (data.builds || []).filter(
         (b) => b.groupId === activeGroupId && b.studentId === currentStudent?.id
       ),
     [data.builds, activeGroupId, currentStudent]
@@ -244,7 +244,7 @@ export default function StudentModule() {
 
   const teamBuilds = useMemo(
     () =>
-      data.builds.filter(
+      (data.builds || []).filter(
         (b) => b.groupId === activeGroupId && b.studentId !== currentStudent?.id
       ),
     [data.builds, activeGroupId, currentStudent]
@@ -297,8 +297,8 @@ export default function StudentModule() {
   const groupJobs = useMemo(
     () =>
       activeGroupId
-        ? data.jobs.filter((j) => j.groupId === activeGroupId)
-        : data.jobs.filter((j) => studentGroupIdSet.has(j.groupId)),
+        ? (data.jobs || []).filter((j) => j.groupId === activeGroupId)
+        : (data.jobs || []).filter((j) => studentGroupIdSet.has(j.groupId)),
     [data.jobs, activeGroupId, studentGroupIdSet]
   );
 
@@ -308,8 +308,8 @@ export default function StudentModule() {
       if (jobTypeFilter !== 'All' && job.type !== jobTypeFilter) return false;
       if (!q) return true;
       return (
-        job.title.toLowerCase().includes(q) ||
-        job.company.toLowerCase().includes(q) ||
+        (job.title || '').toLowerCase().includes(q) ||
+        (job.company || '').toLowerCase().includes(q) ||
         (job.location || '').toLowerCase().includes(q) ||
         (job.skills || []).some((sk) => sk.toLowerCase().includes(q))
       );
@@ -317,21 +317,21 @@ export default function StudentModule() {
   }, [groupJobs, jobSearch, jobTypeFilter]);
 
   const groupMeetups = useMemo(
-    () => data.meetups.filter((m) => m.groupId === activeGroupId),
+    () => (data.meetups || []).filter((m) => m.groupId === activeGroupId),
     [data.meetups, activeGroupId]
   );
 
   const groupTalks = useMemo(
-    () => data.talks.filter((t) => t.groupId === activeGroupId),
+    () => (data.talks || []).filter((t) => t.groupId === activeGroupId),
     [data.talks, activeGroupId]
   );
 
   const activeTalkRequests = useMemo(
-    () => [...groupTalks].sort((a, b) => b.votes.length - a.votes.length),
+    () => [...groupTalks].sort((a, b) => (b.votes || []).length - (a.votes || []).length),
     [groupTalks]
   );
 
-  const liveWiki = data.wikis[activeGroupId] || {
+  const liveWiki = (data.wikis || {})[activeGroupId] || {
     revision: 'rev-1',
     updatedBy: activeGroup?.leadName || 'Team Lead',
     updatedAt: '2026-12-01',
@@ -339,7 +339,7 @@ export default function StudentModule() {
   };
 
   const groupWikiProposals = useMemo(
-    () => data.wikiProposals.filter((w) => w.groupId === activeGroupId),
+    () => (data.wikiProposals || []).filter((w) => w.groupId === activeGroupId),
     [data.wikiProposals, activeGroupId]
   );
 
@@ -839,13 +839,13 @@ export default function StudentModule() {
               ) : (
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 auto-rows-fr">
                   {studentGroups.map((group) => {
-                    const memberCount = data.students.filter((s) =>
-                      s.groupIds.includes(group.id)
+                    const memberCount = (data.students || []).filter((s) =>
+                      (s.groupIds || []).includes(group.id)
                     ).length;
-                    const nextMeetup = data.meetups
+                    const nextMeetup = (data.meetups || [])
                       .filter((m) => m.groupId === group.id && m.status === 'Scheduled')
-                      .sort((a, b) => a.date.localeCompare(b.date))[0];
-                    const pendingTalks = data.talks.filter(
+                      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))[0];
+                    const pendingTalks = (data.talks || []).filter(
                       (t) => t.groupId === group.id && t.status === 'Pending'
                     ).length;
 

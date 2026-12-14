@@ -1108,6 +1108,17 @@ export function AppProvider({ children }) {
 
     return {
       ...data,
+      skills: data.skills || [],
+      tasks: data.tasks || [],
+      submissions: data.submissions || [],
+      builds: data.builds || [],
+      jobs: data.jobs || [],
+      meetups: data.meetups || [],
+      talks: data.talks || [],
+      notifications: data.notifications || [],
+      registrationLogs: data.registrationLogs || [],
+      wikis: data.wikis || {},
+      wikiProposals: data.wikiProposals || [],
       teams: Array.from(teamsMap.values()),
       students: Array.from(studentsMap.values()),
     };

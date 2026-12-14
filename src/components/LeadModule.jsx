@@ -157,36 +157,36 @@ export default function LeadModule() {
   const [addMemberForm, setAddMemberForm] = useState({ dno: '', name: '', email: '' });
 
   const groupMembers = useMemo(
-    () => data.students.filter((s) => s.groupIds.includes(leadGroupId)),
+    () => (data.students || []).filter((s) => (s.groupIds || []).includes(leadGroupId)),
     [data.students, leadGroupId]
   );
 
   const groupSkills = useMemo(
-    () => data.skills.filter((s) => s.groupId === leadGroupId),
+    () => (data.skills || []).filter((s) => s.groupId === leadGroupId),
     [data.skills, leadGroupId]
   );
 
   const groupJobs = useMemo(() => {
     const q = jobSearch.trim().toLowerCase();
-    return data.jobs
+    return (data.jobs || [])
       .filter((j) => j.groupId === leadGroupId)
       .filter((j) => {
         if (!q) return true;
         return (
-          j.title.toLowerCase().includes(q) ||
-          j.company.toLowerCase().includes(q) ||
-          j.skills.some((s) => s.toLowerCase().includes(q))
+          (j.title || '').toLowerCase().includes(q) ||
+          (j.company || '').toLowerCase().includes(q) ||
+          (j.skills || []).some((s) => s.toLowerCase().includes(q))
         );
       });
   }, [data.jobs, leadGroupId, jobSearch]);
 
   const groupTasks = useMemo(
-    () => data.tasks.filter((t) => t.groupId === leadGroupId),
+    () => (data.tasks || []).filter((t) => t.groupId === leadGroupId),
     [data.tasks, leadGroupId]
   );
 
   const groupSubmissions = useMemo(
-    () => data.submissions.filter((s) => s.groupId === leadGroupId),
+    () => (data.submissions || []).filter((s) => s.groupId === leadGroupId),
     [data.submissions, leadGroupId]
   );
 
@@ -197,19 +197,19 @@ export default function LeadModule() {
   const pendingTasksCount = Math.max(0, totalTaskSlots - completedSubmissionsCount);
 
   const groupTalks = useMemo(
-    () => data.talks.filter((t) => t.groupId === leadGroupId),
+    () => (data.talks || []).filter((t) => t.groupId === leadGroupId),
     [data.talks, leadGroupId]
   );
 
   const pendingTalksCount = groupTalks.filter((t) => t.status === 'Pending').length;
 
   const groupMeetups = useMemo(
-    () => data.meetups.filter((m) => m.groupId === leadGroupId),
+    () => (data.meetups || []).filter((m) => m.groupId === leadGroupId),
     [data.meetups, leadGroupId]
   );
 
   const groupWikiProposals = useMemo(
-    () => data.wikiProposals.filter((w) => w.groupId === leadGroupId),
+    () => (data.wikiProposals || []).filter((w) => w.groupId === leadGroupId),
     [data.wikiProposals, leadGroupId]
   );
 
@@ -217,7 +217,7 @@ export default function LeadModule() {
     (w) => w.status === 'pending'
   ).length;
 
-  const liveWiki = data.wikis[leadGroupId] || {
+  const liveWiki = (data.wikis || {})[leadGroupId] || {
     revision: 'rev-1',
     guidelines: [],
   };
