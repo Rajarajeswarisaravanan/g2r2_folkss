@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export function MaterialIcon({ name, className = '', filled = false }) {
   return (
@@ -115,9 +115,11 @@ export function GroupCalendar({
   onCancelMeetup,
 }) {
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'meetups' | 'talks'
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
   const [year, setYear] = useState(2026);
   const [month, setMonth] = useState(11); // 0-indexed -> 11 = December 2026
-  const [selectedDate, setSelectedDate] = useState('2026-12-12');
+  const [selectedDate, setSelectedDate] = useState(todayIso);
   const [editingNotesId, setEditingNotesId] = useState(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [editingLinkId, setEditingLinkId] = useState(null);
@@ -293,7 +295,7 @@ export function GroupCalendar({
               <h4 className="font-headline text-sm font-semibold text-on-surface tabular-nums">
                 Events on {selectedDate}
               </h4>
-              {isLead && onAddMeetupForDate && (
+              {isLead && onAddMeetupForDate && selectedDate >= todayIso && (
                 <button
                   type="button"
                   onClick={() => onAddMeetupForDate(selectedDate)}
@@ -565,5 +567,228 @@ export function GroupCalendar({
         </div>
       )}
     </div>
+  );
+}
+
+const NOTIFICATION_TAG_STYLES = {
+  wiki: {
+    label: 'Wiki',
+    badgeClass: 'bg-purple-100 text-purple-800 border border-purple-200',
+    iconClass: 'bg-purple-100 text-purple-700',
+    icon: 'menu_book',
+  },
+  talkup: {
+    label: 'TalkUp',
+    badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200',
+    iconClass: 'bg-amber-100 text-amber-700',
+    icon: 'campaign',
+  },
+  meetup: {
+    label: 'Meetup',
+    badgeClass: 'bg-cyan-100 text-cyan-800 border border-cyan-200',
+    iconClass: 'bg-cyan-100 text-cyan-700',
+    icon: 'event',
+  },
+  task: {
+    label: 'Task',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+    iconClass: 'bg-emerald-100 text-emerald-700',
+    icon: 'assignment',
+  },
+  general: {
+    label: 'Update',
+    badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+    iconClass: 'bg-accent-cyan-soft text-primary',
+    icon: 'notifications',
+  },
+};
+
+export function getNotificationMeta(notif) {
+  const explicit = String(notif?.tag || '').toLowerCase();
+  if (explicit && NOTIFICATION_TAG_STYLES[explicit]) {
+    return { tag: explicit, ...NOTIFICATION_TAG_STYLES[explicit] };
+  }
+  const title = String(notif?.title || '').toLowerCase();
+  const icon = String(notif?.icon || '').toLowerCase();
+
+  let tag = 'general';
+  if (title.includes('talkup') || title.includes('talk up') || icon === 'campaign') {
+    tag = 'talkup';
+  } else if (title.includes('meetup') || icon === 'event') {
+    tag = 'meetup';
+  } else if (
+    title.includes('task') ||
+    title.includes('assignment') ||
+    icon === 'assignment' ||
+    icon === 'task_alt'
+  ) {
+    tag = 'task';
+  } else if (
+    title.includes('wiki') ||
+    ['menu_book', 'edit', 'edit_notifications', 'attach_file'].includes(icon) ||
+    notif?.scope === 'global'
+  ) {
+    tag = 'wiki';
+  }
+  return { tag, ...NOTIFICATION_TAG_STYLES[tag] };
+}
+
+export function NotificationBell({
+  notifications = [],
+  onMarkAllRead,
+  onNotificationClick,
+  emptyText = 'No notifications yet.',
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative shrink-0" ref={containerRef}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Notifications"
+        aria-expanded={open}
+        className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
+      >
+        <MaterialIcon name="notifications" className="text-[20px]" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-72 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-3.5 z-30">
+          <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+            <span className="font-headline text-sm font-semibold text-on-surface">
+              Notifications
+            </span>
+            {notifications.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onMarkAllRead?.(notifications.map((n) => n.id))}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+          <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <p className="py-4 text-center text-xs text-on-surface-variant">
+                {emptyText}
+              </p>
+            ) : (
+              notifications.map((n) => {
+                const meta = getNotificationMeta(n);
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onNotificationClick?.(n, meta);
+                    }}
+                    className={`w-full text-left py-2.5 px-1.5 rounded-lg hover:bg-surface-container-low transition flex items-center gap-2.5 ${
+                      n.read ? 'opacity-65' : ''
+                    }`}
+                  >
+                    <span
+                      className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${meta.iconClass}`}
+                    >
+                      <MaterialIcon name={n.icon || meta.icon} className="text-[16px]" />
+                    </span>
+                    <div className="min-w-0 flex-1 flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
+                      >
+                        {meta.label}
+                      </span>
+                      {!n.read && (
+                        <span
+                          className="h-2 w-2 rounded-full bg-brand-orange shrink-0"
+                          aria-label="Unread"
+                        />
+                      )}
+                      <span className="text-[10px] text-outline ml-auto shrink-0">
+                        {n.time}
+                      </span>
+                    </div>
+                    <MaterialIcon
+                      name="chevron_right"
+                      className="text-[16px] text-outline shrink-0"
+                    />
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/*
+From Uiverse.io by Web-Potato - https://uiverse.io/Web-Potato/silent-ape-24
+MIT License, Copyright (c) Web-Potato (Nick)
+*/
+export function Button3D({
+  children,
+  className = '',
+  type = 'button',
+  variant = 'purple',
+  size = 'md',
+  bgColor = '',
+  style,
+  ...props
+}) {
+  const variantClass =
+    variant === 'neutral'
+      ? 'uiverse-3d-btn--neutral'
+      : variant === 'danger'
+        ? 'uiverse-3d-btn--danger'
+        : 'uiverse-3d-btn--purple';
+  const sizeClass = size === 'sm' ? 'uiverse-3d-btn--sm' : '';
+  const customStyle = bgColor
+    ? {
+        background: `linear-gradient(180deg, ${bgColor}dd 0%, ${bgColor} 50%, ${bgColor} 100%)`,
+        borderColor: bgColor,
+        ...style,
+      }
+    : style;
+  return (
+    <button
+      type={type}
+      style={customStyle}
+      className={`uiverse-3d-btn ${variantClass} ${sizeClass} ${className}`.trim()}
+      {...props}
+    >
+      <span className="uiverse-3d-btn__face">{children}</span>
+    </button>
   );
 }
