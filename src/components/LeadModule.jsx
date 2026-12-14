@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { getLocalTodayIso, useApp } from '../context/AppContext';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import { GroupCalendar, MaterialIcon, ModalWrapper } from './SharedUI';
 
 export default function LeadModule() {
   const {
@@ -12,6 +12,7 @@ export default function LeadModule() {
     changeLeadPassword,
     leadGroupId,
     leadGroup,
+    linkedStudentForLead,
     leadMemberTeams,
     switchToStudentTeam,
     leadPage,
@@ -24,18 +25,23 @@ export default function LeadModule() {
     addSkill,
     renameSkill,
     createTask,
+    submitTaskEvidence,
+    publishBuild,
+    deleteBuild,
     scheduleMeetup,
     updateMeetup,
     cancelMeetup,
     createLeadTalk,
     reviewTalkRequest,
     addStudentToTeam,
+    updateLeadProfile,
     markAllNotificationsRead,
     signOut,
     showToast,
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [leadSwitcherOpen, setLeadSwitcherOpen] = useState(false);
   const [newLeadPass, setNewLeadPass] = useState('');
   const [confirmLeadPass, setConfirmLeadPass] = useState('');
@@ -64,13 +70,12 @@ export default function LeadModule() {
   const [renameDraft, setRenameDraft] = useState('');
 
   // Tasks states
-  const todayIso = getLocalTodayIso();
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [taskForm, setTaskForm] = useState({
     title: '',
     type: 'Task',
-    dueDate: todayIso,
+    dueDate: '2026-12-20',
     instructions: '',
     linkedSkills: [],
     requireEvidence: true,
@@ -81,7 +86,7 @@ export default function LeadModule() {
   const [meetupForm, setMeetupForm] = useState({
     title: '',
     location: '',
-    date: todayIso,
+    date: '2026-12-16',
     time: '05:00 PM',
     meetingLink: '',
     linkEnabled: true,
@@ -94,14 +99,62 @@ export default function LeadModule() {
   });
   const [talkReviewNotes, setTalkReviewNotes] = useState({});
 
+  // My Tasks (same conceptual, logical & layout as StudentModule)
+  const [myExpandedSection, setMyExpandedSection] = useState(null);
+  const [myTaskFilter, setMyTaskFilter] = useState('All');
+  const [selectedMyTask, setSelectedMyTask] = useState(null);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
+  const [evLink, setEvLink] = useState('');
+  const [evNotes, setEvNotes] = useState('');
+  const [evImages, setEvImages] = useState([]);
+  const [evError, setEvError] = useState('');
+  const [buildTitle, setBuildTitle] = useState('');
+  const [buildLink, setBuildLink] = useState('');
+  const [buildTech, setBuildTech] = useState('');
+
+  // Lead Profile states
+  const [leadProfForm, setLeadProfForm] = useState({
+    name: '',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [showLeadCurrPass, setShowLeadCurrPass] = useState(false);
+  const [showLeadNewPass, setShowLeadNewPass] = useState(false);
+  const [leadProfError, setLeadProfError] = useState('');
+  const [leadProfSaved, setLeadProfSaved] = useState(false);
+
   const leadTheme = getTeamTheme(leadGroup);
   const leadActor = {
-    id: profile?.user_id || leadGroup?.leadId || 'lead',
-    name: profile?.full_name || leadGroup?.leadName || 'Team Lead',
-    dno: leadGroup?.leadDno || '',
+    id: linkedStudentForLead?.id || profile?.user_id || leadGroup?.leadId || 'lead',
+    name:
+      linkedStudentForLead?.name ||
+      profile?.full_name ||
+      leadGroup?.leadName ||
+      'Team Lead',
+    dno: linkedStudentForLead?.dno || leadGroup?.leadDno || '',
     role: 'Team Lead',
     groups: leadGroup ? [leadGroup] : [],
   };
+  useEffect(() => {
+    setLeadProfForm((prev) => ({
+      ...prev,
+      name: leadActor.name || '',
+    }));
+  }, [leadActor.name]);
+
+  const leadMyActorIds = useMemo(
+    () =>
+      new Set(
+        [
+          linkedStudentForLead?.id,
+          profile?.user_id,
+          leadGroup?.leadId,
+          leadActor.id,
+        ].filter(Boolean)
+      ),
+    [linkedStudentForLead?.id, profile?.user_id, leadGroup?.leadId, leadActor.id]
+  );
   const myNotifIds = useMemo(
     () => new Set([profile?.user_id, leadGroup?.leadId, leadActor.id].filter(Boolean)),
     [profile?.user_id, leadGroup?.leadId, leadActor.id]
@@ -109,7 +162,6 @@ export default function LeadModule() {
   const visibleNotifications = useMemo(
     () =>
       (data.notifications || []).filter((n) => {
-        if (n.scope === 'admin') return false;
         if (n.scope === 'user') {
           return (
             (n.recipientId && myNotifIds.has(n.recipientId)) ||
@@ -124,6 +176,7 @@ export default function LeadModule() {
       }),
     [data.notifications, leadGroupId, myNotifIds, leadActor.name]
   );
+  const unreadNotifCount = visibleNotifications.filter((n) => !n.read).length;
 
   const handleNotificationClick = (notif, meta) => {
     markAllNotificationsRead([notif.id]);
@@ -148,7 +201,7 @@ export default function LeadModule() {
       setLeadPage('tasks');
       return;
     }
-    setLeadPage('dashboard');
+    setLeadPage('mytasks');
   };
 
   // Team Progress & Add Student state
@@ -157,36 +210,36 @@ export default function LeadModule() {
   const [addMemberForm, setAddMemberForm] = useState({ dno: '', name: '', email: '' });
 
   const groupMembers = useMemo(
-    () => (data.students || []).filter((s) => (s.groupIds || []).includes(leadGroupId)),
+    () => data.students.filter((s) => s.groupIds.includes(leadGroupId)),
     [data.students, leadGroupId]
   );
 
   const groupSkills = useMemo(
-    () => (data.skills || []).filter((s) => s.groupId === leadGroupId),
+    () => data.skills.filter((s) => s.groupId === leadGroupId),
     [data.skills, leadGroupId]
   );
 
   const groupJobs = useMemo(() => {
     const q = jobSearch.trim().toLowerCase();
-    return (data.jobs || [])
+    return data.jobs
       .filter((j) => j.groupId === leadGroupId)
       .filter((j) => {
         if (!q) return true;
         return (
-          (j.title || '').toLowerCase().includes(q) ||
-          (j.company || '').toLowerCase().includes(q) ||
-          (j.skills || []).some((s) => s.toLowerCase().includes(q))
+          j.title.toLowerCase().includes(q) ||
+          j.company.toLowerCase().includes(q) ||
+          j.skills.some((s) => s.toLowerCase().includes(q))
         );
       });
   }, [data.jobs, leadGroupId, jobSearch]);
 
   const groupTasks = useMemo(
-    () => (data.tasks || []).filter((t) => t.groupId === leadGroupId),
+    () => data.tasks.filter((t) => t.groupId === leadGroupId),
     [data.tasks, leadGroupId]
   );
 
   const groupSubmissions = useMemo(
-    () => (data.submissions || []).filter((s) => s.groupId === leadGroupId),
+    () => data.submissions.filter((s) => s.groupId === leadGroupId),
     [data.submissions, leadGroupId]
   );
 
@@ -197,19 +250,19 @@ export default function LeadModule() {
   const pendingTasksCount = Math.max(0, totalTaskSlots - completedSubmissionsCount);
 
   const groupTalks = useMemo(
-    () => (data.talks || []).filter((t) => t.groupId === leadGroupId),
+    () => data.talks.filter((t) => t.groupId === leadGroupId),
     [data.talks, leadGroupId]
   );
 
   const pendingTalksCount = groupTalks.filter((t) => t.status === 'Pending').length;
 
   const groupMeetups = useMemo(
-    () => (data.meetups || []).filter((m) => m.groupId === leadGroupId),
+    () => data.meetups.filter((m) => m.groupId === leadGroupId),
     [data.meetups, leadGroupId]
   );
 
   const groupWikiProposals = useMemo(
-    () => (data.wikiProposals || []).filter((w) => w.groupId === leadGroupId),
+    () => data.wikiProposals.filter((w) => w.groupId === leadGroupId),
     [data.wikiProposals, leadGroupId]
   );
 
@@ -217,7 +270,7 @@ export default function LeadModule() {
     (w) => w.status === 'pending'
   ).length;
 
-  const liveWiki = (data.wikis || {})[leadGroupId] || {
+  const liveWiki = data.wikis[leadGroupId] || {
     revision: 'rev-1',
     guidelines: [],
   };
@@ -243,6 +296,153 @@ export default function LeadModule() {
   const inactiveMember = groupMembers.find((m) => (m.lastActiveDaysAgo || 0) >= 14);
   const selectedTask = groupTasks.find((t) => t.id === selectedTaskId) || null;
   const selectedMember = groupMembers.find((m) => m.id === selectedMemberId) || null;
+
+  // Derived My Tasks data for the Team Lead (matching StudentModule logic)
+  const myPersonalTasks = useMemo(() => {
+    if (!leadGroupId) return [];
+    return groupTasks
+      .filter((t) => !t.assignedStudentId || leadMyActorIds.has(t.assignedStudentId))
+      .map((task) => {
+        const sub = groupSubmissions.find(
+          (s) => s.taskId === task.id && leadMyActorIds.has(s.studentId)
+        );
+        const isCompleted = ['Completed', 'Approved', 'Submitted'].includes(sub?.status);
+        return {
+          ...task,
+          submission: sub || null,
+          studentStatus: isCompleted ? 'Completed' : 'New Task',
+        };
+      })
+      .sort((a, b) => {
+        if (a.studentStatus !== b.studentStatus) {
+          return a.studentStatus === 'New Task' ? -1 : 1;
+        }
+        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
+      });
+  }, [groupTasks, groupSubmissions, leadGroupId, leadMyActorIds]);
+
+  const filteredMyPersonalTasks = useMemo(() => {
+    if (myTaskFilter === 'All') return myPersonalTasks;
+    return myPersonalTasks.filter((t) => t.studentStatus === myTaskFilter);
+  }, [myPersonalTasks, myTaskFilter]);
+
+  const leadMyBuilds = useMemo(
+    () =>
+      (data.builds || []).filter(
+        (b) => b.groupId === leadGroupId && leadMyActorIds.has(b.studentId)
+      ),
+    [data.builds, leadGroupId, leadMyActorIds]
+  );
+
+  const leadTeamBuilds = useMemo(
+    () =>
+      (data.builds || []).filter(
+        (b) => b.groupId === leadGroupId && !leadMyActorIds.has(b.studentId)
+      ),
+    [data.builds, leadGroupId, leadMyActorIds]
+  );
+
+  const leadTeamPublishedProjects = useMemo(() => {
+    if (!leadGroupId) return [];
+    const subItems = groupSubmissions
+      .filter(
+        (s) =>
+          !leadMyActorIds.has(s.studentId) &&
+          ['Completed', 'Approved', 'Submitted'].includes(s.status)
+      )
+      .map((s) => {
+        const taskObj = data.tasks.find((t) => t.id === s.taskId);
+        return {
+          id: `sub-${s.id}`,
+          memberName: s.studentName || 'Teammate',
+          memberInitials: s.studentInitials || 'TM',
+          title: taskObj?.title || 'Team Project',
+          typeLabel: taskObj?.type || 'Task Submission',
+          date: s.submittedAt || '',
+          evidenceLink: s.link || '',
+          evidenceFiles: Array.isArray(s.images) ? s.images : [],
+          evidenceNotes: s.notes || '',
+        };
+      });
+
+    const buildItems = leadTeamBuilds.map((b) => ({
+      id: `bld-${b.id}`,
+      memberName: b.studentName || 'Teammate',
+      memberInitials: (b.studentName || 'T')
+        .split(/\s+/)
+        .map((p) => p[0] || '')
+        .join('')
+        .slice(0, 2)
+        .toUpperCase(),
+      title: b.title,
+      typeLabel: b.techStack || 'Showcase Build',
+      date: b.date || '',
+      evidenceLink: b.link || '',
+      evidenceFiles: [],
+      evidenceNotes: '',
+    }));
+
+    return [...subItems, ...buildItems];
+  }, [groupSubmissions, data.tasks, leadTeamBuilds, leadGroupId, leadMyActorIds]);
+
+  const handleMyImageUpload = (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 5 - evImages.length);
+    const items = files.map((file) => ({
+      name: file.name,
+      sizeKb: Math.max(1, Math.round(file.size / 1024)),
+      type: file.type || '',
+      previewUrl: file.type?.startsWith('image/') ? URL.createObjectURL(file) : '',
+    }));
+    setEvImages((prev) => [...prev, ...items].slice(0, 5));
+    setEvError('');
+    e.target.value = '';
+  };
+
+  const openMyTaskModal = (task) => {
+    setSelectedMyTask(task);
+    setEvLink(task.submission?.link || '');
+    setEvNotes(task.submission?.notes || '');
+    setEvImages(task.submission?.images || []);
+    setEvError('');
+  };
+
+  const handleMySubmitEvidence = (e) => {
+    e.preventDefault();
+    if (!selectedMyTask) return;
+    const cleanLink = evLink.trim();
+    if (!cleanLink && evImages.length === 0) {
+      const msg = 'Please provide either a project link or upload at least one document/file.';
+      setEvError(msg);
+      showToast(msg, 'info');
+      return;
+    }
+    setEvError('');
+    submitTaskEvidence({
+      taskId: selectedMyTask.id,
+      link: cleanLink,
+      images: evImages,
+      notes: evNotes,
+      groupId: leadGroupId,
+      actor: linkedStudentForLead || leadActor,
+    });
+    setSelectedMyTask(null);
+  };
+
+  const handleMyPublishBuild = (e) => {
+    e.preventDefault();
+    if (!buildTitle.trim()) return;
+    publishBuild({
+      title: buildTitle,
+      link: buildLink,
+      techStack: buildTech,
+      groupId: leadGroupId,
+      actor: linkedStudentForLead || leadActor,
+    });
+    setBuildTitle('');
+    setBuildLink('');
+    setBuildTech('');
+    setShowcaseOpen(false);
+  };
 
   const openJobModal = (job = null) => {
     if (job) {
@@ -272,13 +472,13 @@ export default function LeadModule() {
   };
 
   const navItems = [
-    { id: 'dashboard', label: 'Lead Dashboard', icon: 'dashboard' },
-    { id: 'jobs', label: 'Jobs', icon: 'work' },
-    { id: 'skills', label: 'Skills Catalog', icon: 'auto_stories' },
-    { id: 'tasks', label: 'Tasks', icon: 'assignment_turned_in' },
-    { id: 'meetups', label: 'Meetups & Talks', icon: 'event_note' },
+    { id: 'mytasks', label: 'My Tasks', icon: 'task_alt' },
     { id: 'progress', label: 'Team Progress', icon: 'monitoring' },
+    { id: 'tasks', label: 'Tasks', icon: 'assignment_turned_in' },
+    { id: 'jobs', label: 'Jobs', icon: 'work' },
+    { id: 'meetups', label: 'Hub', icon: 'event_note' },
     { id: 'wiki', label: 'Wiki', icon: 'menu_book' },
+    { id: 'profile', label: 'Profile', icon: 'manage_accounts' },
   ];
 
   const navContent = (
@@ -435,6 +635,20 @@ export default function LeadModule() {
                   })}
                 </>
               )}
+
+              <div className="my-1 border-t border-outline-variant" />
+              <button
+                type="button"
+                onClick={() => {
+                  switchToStudentTeam(null);
+                  setLeadSwitcherOpen(false);
+                  setMobileNavOpen(false);
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center gap-2 text-on-surface-variant hover:bg-surface hover:text-on-surface transition"
+              >
+                <MaterialIcon name="grid_view" className="text-[15px]" />
+                All Teams (Overview)
+              </button>
             </div>
           )}
         </div>
@@ -524,161 +738,514 @@ export default function LeadModule() {
             </span>
           </div>
 
-          <NotificationBell
-            notifications={visibleNotifications}
-            onMarkAllRead={markAllNotificationsRead}
-            onNotificationClick={handleNotificationClick}
-            emptyText="No notifications for your team or Global Wiki yet."
-          />
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((o) => !o)}
+              aria-label="Notifications"
+              className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
+            >
+              <MaterialIcon name="notifications" className="text-[20px]" />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                  {unreadNotifCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
+                <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+                  <span className="font-headline text-sm font-semibold text-on-surface">
+                    Notifications
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      markAllNotificationsRead(visibleNotifications.map((n) => n.id))
+                    }
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                </div>
+                <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
+                  {visibleNotifications.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-on-surface-variant">
+                      No notifications for your team or Global Wiki yet.
+                    </p>
+                  ) : (
+                    visibleNotifications.map((n) => {
+                      const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
+                      return (
+                        <div key={n.id} className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}>
+                          <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
+                            <MaterialIcon name={n.icon || 'notifications'} className="text-[16px]" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-xs font-semibold text-on-surface">{n.title}</p>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isWikiGlobal
+                                  ? 'bg-purple-100 text-purple-800'
+                                  : 'bg-slate-100 text-slate-700'
+                                  }`}
+                              >
+                                {isWikiGlobal ? 'Global Wiki' : n.teamName || leadGroup?.name || 'Team'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-on-surface-variant mt-0.5">{n.body}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
-          {/* SCREEN 3A: LEAD DASHBOARD */}
-          {leadPage === 'dashboard' && (
-            <div className="space-y-4 sm:space-y-5 animate-surface-enter">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+          {/* SCREEN 3A: MY TASKS */}
+          {leadPage === 'mytasks' && (
+            <div className="space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1">
                   <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
-                    Lead Dashboard
+                    My Tasks
                   </h1>
-                  <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
-                    {leadGroup?.name} · A calm view of how your team is doing
+                  <p className="text-sm text-on-surface-variant">
+                    Assigned tasks, evidence submissions, and team builds
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button3D
-                    variant="neutral"
-                    onClick={() => {
-                      setAddMemberForm({ dno: '', name: '', email: '' });
-                      setAddMemberOpen(true);
-                    }}
-                  >
-                    <MaterialIcon name="person_add" className="text-[17px]" />
-                    Add Student
-                  </Button3D>
-                  <Button3D
-                    bgColor={leadTheme.primary}
-                    onClick={() => {
-                      setLeadPage('tasks');
-                      setCreateTaskOpen(true);
-                    }}
-                  >
-                    <MaterialIcon name="add" className="text-[17px]" />
-                    New Task
-                  </Button3D>
-                </div>
-              </div>
 
-              {/* Greeting Card */}
-              <div
-                className="rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
-                style={{
-                  background: leadTheme.gradient,
-                  color: leadTheme.onPrimary || '#FFFFFF',
-                }}
-              >
-                <div className="space-y-1 max-w-xl">
-                  <h2 className="font-headline text-base sm:text-lg font-bold">
-                    Your team is making steady progress
-                  </h2>
-                  <p className="text-xs sm:text-sm opacity-90">
-                    {groupMembers.length} active members in {leadGroup?.name}. Take a look
-                    at what needs a gentle check-in today.
-                  </p>
-                </div>
                 <button
                   type="button"
-                  onClick={() => setLeadPage('progress')}
-                  className="px-3.5 py-2 rounded-lg bg-white text-primary text-xs font-bold hover:bg-accent-cyan-soft transition shrink-0"
+                  onClick={() => setShowcaseOpen(true)}
+                  style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition shadow-subtle"
                 >
-                  View Team Progress →
+                  <MaterialIcon name="rocket_launch" className="text-[18px]" />
+                  Showcase
                 </button>
               </div>
 
-              {/* Summary Cards */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                <div
-                  className="lg:col-span-8 rounded-xl border p-4 space-y-3 shadow-subtle"
+              {/* 3 Summary Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMyExpandedSection((s) => (s === 'tasks' ? null : 'tasks'))
+                  }
                   style={{
                     background: leadTheme.cardBg,
-                    borderColor: leadTheme.cardBorder,
+                    borderColor:
+                      myExpandedSection === 'tasks'
+                        ? leadTheme.primary
+                        : leadTheme.cardBorder,
                   }}
+                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span
                       className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{ background: leadTheme.gradient, color: leadTheme.onPrimary || '#FFFFFF' }}
-                    >
-                      <MaterialIcon name="fact_check" className="text-[18px]" />
-                    </span>
-                    <h3 className="font-headline text-sm sm:text-base font-bold" style={{ color: leadTheme.dark }}>
-                      Team Overview
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setLeadPage('tasks')}
-                      className="text-left rounded-xl border border-outline-variant bg-surface p-3.5 hover:border-primary/40 transition"
-                    >
-                      <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
-                        {completedSubmissionsCount} / {totalTaskSlots}
-                      </span>
-                      <span className="text-xs font-semibold text-on-surface-variant">
-                        Tasks Completed ({pendingTasksCount} Pending)
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLeadMeetupsTab('talks');
-                        setLeadPage('meetups');
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
                       }}
-                      className="text-left rounded-xl border border-outline-variant bg-surface p-3.5 hover:border-primary/40 transition"
                     >
-                      <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
-                        {pendingTalksCount}
-                      </span>
-                      <span className="text-xs font-semibold text-on-surface-variant">
-                        Talk Requests
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  className="lg:col-span-4 rounded-xl border p-4 flex flex-col justify-between gap-3 shadow-subtle"
-                  style={{
-                    background: leadTheme.cardBg,
-                    borderColor: leadTheme.cardBorder,
-                  }}
-                >
-                  <div className="space-y-1.5">
-                    <span
-                      className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{ background: leadTheme.gradient, color: leadTheme.onPrimary || '#FFFFFF' }}
-                    >
-                      <MaterialIcon name="auto_stories" className="text-[18px]" />
+                      <MaterialIcon name="assignment" className="text-[18px]" />
                     </span>
-                    <h3 className="font-headline text-sm sm:text-base font-bold" style={{ color: leadTheme.dark }}>
-                      Skills Catalog
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container-low text-on-surface-variant tabular-nums">
+                      {myPersonalTasks.filter((t) => t.type === 'Task').length} Tasks ·{' '}
+                      {myPersonalTasks.filter((t) => t.type === 'Test').length} Test
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                      {myPersonalTasks.length}
+                    </span>
+                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                      Assigned Tasks &amp; Tests
                     </h3>
-                    <p className="text-xs text-on-surface-variant tabular-nums">
-                      {groupSkills.length} active skills in your group catalog
+                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      Lead-assigned briefs &amp; evidence
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setLeadPage('skills')}
-                    className="text-left text-xs font-bold hover:underline"
-                    style={{ color: leadTheme.primary }}
-                  >
-                    Open Skills Catalog →
-                  </button>
-                </div>
+                  <div className="mt-2 text-xs font-semibold text-primary">
+                    {myExpandedSection === 'tasks' ? 'Hide list ↑' : 'View list →'}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMyExpandedSection((s) => (s === 'my-builds' ? null : 'my-builds'))
+                  }
+                  style={{
+                    background: leadTheme.cardBg,
+                    borderColor:
+                      myExpandedSection === 'my-builds'
+                        ? leadTheme.primary
+                        : leadTheme.cardBorder,
+                  }}
+                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="h-8 w-8 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
+                      }}
+                    >
+                      <MaterialIcon name="rocket_launch" className="text-[18px]" />
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                      My Builds
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                      {leadMyBuilds.length}
+                    </span>
+                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                      Your Recent Updates
+                    </h3>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      Independent builds you showcased
+                    </p>
+                  </div>
+                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
+                    {myExpandedSection === 'my-builds' ? 'Hide list ↑' : 'View list →'}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMyExpandedSection((s) => (s === 'team-builds' ? null : 'team-builds'))
+                  }
+                  style={{
+                    background: leadTheme.cardBg,
+                    borderColor:
+                      myExpandedSection === 'team-builds'
+                        ? leadTheme.primary
+                        : leadTheme.cardBorder,
+                  }}
+                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="h-8 w-8 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
+                      }}
+                    >
+                      <MaterialIcon name="groups" className="text-[18px]" />
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                      Teammates
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                      {leadTeamPublishedProjects.length}
+                    </span>
+                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                      Team Published Projects
+                    </h3>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      Projects shared by your team
+                    </p>
+                  </div>
+                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
+                    {myExpandedSection === 'team-builds' ? 'Hide list ↑' : 'View list →'}
+                  </div>
+                </button>
               </div>
+
+              {/* Expanded Section: Assigned Tasks & Tests */}
+              {myExpandedSection === 'tasks' && (
+                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-headline text-lg font-bold text-on-surface">
+                        Assigned Tasks &amp; Tests
+                      </h2>
+                      <div className="inline-flex rounded-lg bg-surface-container-low p-1 border border-outline-variant">
+                        {['All', 'New Task', 'Completed'].map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            onClick={() => setMyTaskFilter(f)}
+                            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                              myTaskFilter === f
+                                ? 'bg-primary text-on-primary'
+                                : 'text-on-surface-variant hover:text-on-surface'
+                            }`}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMyExpandedSection(null)}
+                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
+                      aria-label="Close list"
+                    >
+                      <MaterialIcon name="close" className="text-[17px]" />
+                    </button>
+                  </div>
+
+                  {filteredMyPersonalTasks.length === 0 ? (
+                    <p className="text-sm text-on-surface-variant">
+                      No tasks match this filter yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredMyPersonalTasks.map((task) => {
+                        const isDone = task.studentStatus === 'Completed';
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            onClick={() => openMyTaskModal(task)}
+                            className="w-full text-left rounded-xl border border-outline-variant bg-surface p-4 hover:border-primary/40 transition flex flex-wrap items-center justify-between gap-3"
+                          >
+                            <div className="space-y-1.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    task.type === 'Test'
+                                      ? 'bg-secondary-container text-on-secondary-container'
+                                      : 'bg-accent-cyan-soft text-primary'
+                                  }`}
+                                >
+                                  {task.type}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    isDone
+                                      ? 'bg-success-container text-on-success-container'
+                                      : 'bg-warning-container text-on-warning-container'
+                                  }`}
+                                >
+                                  {task.studentStatus}
+                                </span>
+                              </div>
+                              <h3 className="font-headline text-sm font-bold text-on-surface">
+                                {task.title}
+                              </h3>
+                              <div className="flex flex-wrap gap-1.5">
+                                {(task.linkedSkills || []).map((sk) => (
+                                  <span
+                                    key={sk}
+                                    className="px-2 py-0.5 rounded bg-surface-container-low text-[11px] text-on-surface-variant"
+                                  >
+                                    {sk}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <span className="text-xs font-mono text-on-surface-variant block tabular-nums">
+                                Due {task.dueDate}
+                              </span>
+                              <span className="text-xs font-semibold text-primary mt-1 inline-block">
+                                {isDone ? 'View details →' : 'Submit evidence →'}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Expanded Section: Your Recent Updates */}
+              {myExpandedSection === 'my-builds' && (
+                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-headline text-lg font-bold text-on-surface">
+                      Your Recent Updates
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setMyExpandedSection(null)}
+                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
+                      aria-label="Close list"
+                    >
+                      <MaterialIcon name="close" className="text-[17px]" />
+                    </button>
+                  </div>
+                  {leadMyBuilds.length === 0 ? (
+                    <p className="text-sm text-on-surface-variant">
+                      No builds showcased yet. Click &quot;Showcase&quot; to share your first build.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {leadMyBuilds.map((b) => (
+                        <div
+                          key={b.id}
+                          className="rounded-xl border border-outline-variant bg-surface p-4 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <h3 className="font-headline text-sm font-bold text-on-surface">
+                              {b.title}
+                            </h3>
+                            <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
+                              {b.techStack} · {b.date}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            {b.link && (
+                              <a
+                                href={b.link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs font-semibold text-primary hover:underline"
+                              >
+                                Link ↗
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => deleteBuild(b.id)}
+                              className="text-xs font-semibold text-error hover:underline"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Expanded Section: Team Published Projects (List View) */}
+              {myExpandedSection === 'team-builds' && (
+                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-headline text-lg font-bold text-on-surface">
+                      Team Published Projects ({leadTeamPublishedProjects.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setMyExpandedSection(null)}
+                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
+                      aria-label="Close list"
+                    >
+                      <MaterialIcon name="close" className="text-[17px]" />
+                    </button>
+                  </div>
+                  {leadTeamPublishedProjects.length === 0 ? (
+                    <p className="text-sm text-on-surface-variant">
+                      No projects published by teammates yet.
+                    </p>
+                  ) : (
+                    <div className="rounded-xl border border-outline-variant overflow-hidden">
+                      <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-surface-container-low text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+                        <div className="col-span-3">Team Member</div>
+                        <div className="col-span-4">Project Title</div>
+                        <div className="col-span-5">Project Evidence</div>
+                      </div>
+                      <div className="divide-y divide-outline-variant">
+                        {leadTeamPublishedProjects.map((item) => {
+                          const hasEvidence =
+                            Boolean(item.evidenceLink) ||
+                            item.evidenceFiles.length > 0 ||
+                            Boolean(item.evidenceNotes);
+                          return (
+                            <div
+                              key={item.id}
+                              className="px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-3 items-start bg-surface hover:bg-surface-bright transition text-xs"
+                            >
+                              <div className="md:col-span-3 flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className="h-7 w-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                                  style={{
+                                    background: leadTheme.gradient,
+                                    color: leadTheme.onPrimary || '#FFFFFF',
+                                  }}
+                                >
+                                  {item.memberInitials}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-on-surface truncate">
+                                    {item.memberName}
+                                  </p>
+                                  {item.date && (
+                                    <p className="text-[11px] font-mono text-outline">
+                                      {item.date}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="md:col-span-4 min-w-0">
+                                <p className="font-headline text-sm font-bold text-on-surface break-words">
+                                  {item.title}
+                                </p>
+                                <p className="text-[11px] text-on-surface-variant mt-0.5 truncate">
+                                  {item.typeLabel}
+                                </p>
+                              </div>
+
+                              <div className="md:col-span-5 space-y-1.5 min-w-0">
+                                {!hasEvidence ? (
+                                  <span className="text-[11px] text-outline italic">
+                                    No evidence attached
+                                  </span>
+                                ) : (
+                                  <>
+                                    {item.evidenceLink && (
+                                      <a
+                                        href={item.evidenceLink}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline break-all"
+                                      >
+                                        <span>{item.evidenceLink}</span>
+                                        <span className="shrink-0">↗</span>
+                                      </a>
+                                    )}
+                                    {item.evidenceFiles.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {item.evidenceFiles.map((f, idx) => (
+                                          <span
+                                            key={idx}
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px] font-mono text-on-surface"
+                                          >
+                                            <MaterialIcon name="attach_file" className="text-[13px]" />
+                                            {f.name} ({f.sizeKb} KB)
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                    {item.evidenceNotes && (
+                                      <p className="text-xs text-on-surface-variant">
+                                        {item.evidenceNotes}
+                                      </p>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
             </div>
           )}
 
@@ -695,10 +1262,14 @@ export default function LeadModule() {
                     field&apos; panel
                   </p>
                 </div>
-                <Button3D bgColor={leadTheme.primary} onClick={() => openJobModal()}>
+                <button
+                  type="button"
+                  onClick={() => openJobModal()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold"
+                >
                   <MaterialIcon name="add" className="text-[18px]" />
                   Add Job Post
-                </Button3D>
+                </button>
               </div>
 
               <div className="relative max-w-md">
@@ -794,10 +1365,14 @@ export default function LeadModule() {
                     Manage skills tracked across your group
                   </p>
                 </div>
-                <Button3D bgColor={leadTheme.primary} onClick={() => setAddSkillOpen((o) => !o)}>
+                <button
+                  type="button"
+                  onClick={() => setAddSkillOpen((o) => !o)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold"
+                >
                   <MaterialIcon name="add" className="text-[18px]" />
                   Add Skill
-                </Button3D>
+                </button>
               </div>
 
               {addSkillOpen && (
@@ -959,7 +1534,7 @@ export default function LeadModule() {
                         setTaskForm({
                           title: '',
                           type: 'Task',
-                          dueDate: todayIso,
+                          dueDate: '2026-12-20',
                           instructions: '',
                           linkedSkills: [],
                           requireEvidence: true,
@@ -995,7 +1570,6 @@ export default function LeadModule() {
                         <input
                           type="date"
                           required
-                          min={todayIso}
                           value={taskForm.dueDate}
                           onChange={(e) =>
                             setTaskForm((p) => ({ ...p, dueDate: e.target.value }))
@@ -1374,7 +1948,6 @@ export default function LeadModule() {
                         <input
                           type="date"
                           required
-                          min={todayIso}
                           value={meetupForm.date}
                           onChange={(e) =>
                             setMeetupForm((p) => ({ ...p, date: e.target.value }))
@@ -1439,10 +2012,6 @@ export default function LeadModule() {
                       showToast('Meeting link copied.');
                     }}
                     onAddMeetupForDate={(dateStr) => {
-                      if (dateStr < todayIso) {
-                        showToast('Past dates cannot be scheduled.', 'error');
-                        return;
-                      }
                       setMeetupForm((p) => ({ ...p, date: dateStr }));
                       setNewMeetupOpen(true);
                     }}
@@ -1535,7 +2104,7 @@ export default function LeadModule() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-outline">
                             <span className="font-mono tabular-nums font-semibold text-on-surface-variant">
-                              {t.mandatory ? 'Mandatory' : `${t.votes.length} votes`}
+                              {t.votes.length} votes
                             </span>
                             <span>·</span>
                             <span>
@@ -1630,17 +2199,18 @@ export default function LeadModule() {
                     links or evidence files
                   </p>
                 </div>
-                <Button3D
-                  bgColor={leadTheme.primary}
-                  className="shrink-0"
+                <button
+                  type="button"
                   onClick={() => {
                     setAddMemberForm({ dno: '', name: '', email: '' });
                     setAddMemberOpen(true);
                   }}
+                  style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition shrink-0"
                 >
                   <MaterialIcon name="person_add" className="text-[17px]" />
                   Add Student
-                </Button3D>
+                </button>
               </div>
 
               {inactiveMember && (
@@ -1829,6 +2399,216 @@ export default function LeadModule() {
 
           {/* SCREEN 3G: GLOBAL WIKI */}
           {leadPage === 'wiki' && <GlobalWikiSection currentActor={leadActor} />}
+
+          {/* SCREEN 3H: LEAD PROFILE */}
+          {leadPage === 'profile' && (
+            <div className="space-y-6 animate-surface-enter max-w-2xl">
+              <div>
+                <h1 className="font-headline text-2xl font-bold text-on-surface">
+                  Team Lead Profile &amp; Security
+                </h1>
+                <p className="text-sm text-on-surface-variant">
+                  Update your display name and Team Lead login password across devices
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setLeadProfError('');
+                  setLeadProfSaved(false);
+                  if (leadProfForm.newPassword) {
+                    if (leadProfForm.newPassword.length < 4) {
+                      setLeadProfError('New password must be at least 4 characters.');
+                      return;
+                    }
+                    if (leadProfForm.newPassword !== leadProfForm.confirmPassword) {
+                      setLeadProfError('New password and confirmation do not match.');
+                      return;
+                    }
+                  }
+                  const res = updateLeadProfile({
+                    name: leadProfForm.name,
+                    currentPassword: leadProfForm.currentPassword,
+                    newPassword: leadProfForm.newPassword,
+                  });
+                  if (!res?.ok) {
+                    setLeadProfError(res?.error || 'Could not update profile.');
+                    return;
+                  }
+                  setLeadProfForm((prev) => ({
+                    ...prev,
+                    currentPassword: '',
+                    newPassword: '',
+                    confirmPassword: '',
+                  }));
+                  setLeadProfSaved(true);
+                }}
+                className="rounded-2xl bg-surface-bright border border-outline-variant p-6 shadow-subtle space-y-5"
+              >
+                <div className="flex items-center gap-3 pb-4 border-b border-outline-variant">
+                  <div
+                    className="h-12 w-12 rounded-2xl font-bold flex items-center justify-center text-base shadow-sm"
+                    style={{
+                      background: leadTheme.gradient,
+                      color: leadTheme.onPrimary || '#FFFFFF',
+                    }}
+                  >
+                    {(leadActor.name || 'TL')
+                      .split(/\s+/)
+                      .map((p) => p[0] || '')
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                  <div>
+                    <h2 className="font-headline text-base font-bold text-on-surface">
+                      {leadActor.name || 'Team Lead'}
+                    </h2>
+                    <p className="text-xs text-on-surface-variant font-mono">
+                      D.No: {leadActor.dno || '—'} · Team Lead ({leadGroup?.name || 'Cohort'})
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={leadProfForm.name}
+                      onChange={(e) => {
+                        setLeadProfForm((p) => ({ ...p, name: e.target.value }));
+                        setLeadProfError('');
+                        setLeadProfSaved(false);
+                      }}
+                      className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      D.No (Sign-In ID)
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      disabled
+                      value={leadActor.dno || ''}
+                      className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-mono text-on-surface-variant cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-outline-variant space-y-3">
+                  <div>
+                    <h3 className="font-headline text-sm font-bold text-on-surface">
+                      Change Lead Password
+                    </h3>
+                    <p className="text-xs text-on-surface-variant">
+                      Leave blank if you only want to update your display name.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      Current Lead Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showLeadCurrPass ? 'text' : 'password'}
+                        value={leadProfForm.currentPassword}
+                        onChange={(e) => {
+                          setLeadProfForm((p) => ({ ...p, currentPassword: e.target.value }));
+                          setLeadProfError('');
+                          setLeadProfSaved(false);
+                        }}
+                        placeholder="Enter current Lead password to confirm changes"
+                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowLeadCurrPass((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                        aria-label="Toggle current password"
+                      >
+                        <MaterialIcon
+                          name={showLeadCurrPass ? 'visibility_off' : 'visibility'}
+                          className="text-[17px]"
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-on-surface mb-1">
+                        New Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showLeadNewPass ? 'text' : 'password'}
+                          value={leadProfForm.newPassword}
+                          onChange={(e) => {
+                            setLeadProfForm((p) => ({ ...p, newPassword: e.target.value }));
+                            setLeadProfError('');
+                            setLeadProfSaved(false);
+                          }}
+                          placeholder="Min. 4 characters"
+                          className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowLeadNewPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                          aria-label="Toggle new password"
+                        >
+                          <MaterialIcon
+                            name={showLeadNewPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-on-surface mb-1">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type={showLeadNewPass ? 'text' : 'password'}
+                        value={leadProfForm.confirmPassword}
+                        onChange={(e) => {
+                          setLeadProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                          setLeadProfError('');
+                          setLeadProfSaved(false);
+                        }}
+                        placeholder="Re-enter new password"
+                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {leadProfError && (
+                  <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold">
+                    {leadProfError}
+                  </div>
+                )}
+
+                {leadProfSaved && (
+                  <div className="rounded-lg bg-success-container text-on-success-container px-3 py-2 text-xs font-semibold">
+                    Profile updated and synced to Supabase.
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <Button3D type="submit">Save Profile &amp; Password</Button3D>
+                </div>
+              </form>
+            </div>
+          )}
         </main>
       </div>
 
@@ -2067,8 +2847,8 @@ export default function LeadModule() {
                             setAddMemberOpen(false);
                           }}
                           className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${inTeam
-                              ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
-                              : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
+                            ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                            : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
                             }`}
                         >
                           <div className="min-w-0">
@@ -2081,8 +2861,8 @@ export default function LeadModule() {
                           </div>
                           <span
                             className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${inTeam
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-purple-100 text-purple-700'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-purple-100 text-purple-700'
                               }`}
                           >
                             {inTeam ? 'In team' : 'Add'}
@@ -2216,6 +2996,231 @@ export default function LeadModule() {
             >
               {leadPassBusy ? 'Updating...' : 'Update Password'}
             </button>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* MY TASK DETAIL MODAL (Lead My Tasks) */}
+      <ModalWrapper
+        open={Boolean(selectedMyTask)}
+        onClose={() => setSelectedMyTask(null)}
+        title={selectedMyTask?.title || ''}
+        subtitle={selectedMyTask ? `Due ${selectedMyTask.dueDate}` : ''}
+        maxWidth="max-w-xl"
+      >
+        {selectedMyTask && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-cyan-soft text-primary">
+                {selectedMyTask.type}
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                  selectedMyTask.studentStatus === 'Completed'
+                    ? 'bg-success-container text-on-success-container'
+                    : 'bg-warning-container text-on-warning-container'
+                }`}
+              >
+                {selectedMyTask.studentStatus}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-outline-variant bg-surface p-4 space-y-2.5">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-outline">
+                Project Brief from Team Lead
+              </h4>
+              <p className="text-sm text-on-surface">{selectedMyTask.instructions}</p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {(selectedMyTask.linkedSkills || []).map((sk) => (
+                  <span
+                    key={sk}
+                    className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-cyan-soft text-primary"
+                  >
+                    {sk}
+                  </span>
+                ))}
+              </div>
+              {selectedMyTask.referenceLinks?.length > 0 && (
+                <div className="pt-1">
+                  {selectedMyTask.referenceLinks.map((url) => (
+                    <a
+                      key={url}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-primary hover:underline block truncate"
+                    >
+                      Reference: {url}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {selectedMyTask.studentStatus === 'Completed' ? (
+              <div className="rounded-xl bg-success-container text-on-success-container p-4 text-xs font-semibold space-y-1.5">
+                <p>Completed — Your project submission has been recorded.</p>
+                {selectedMyTask.submission?.link && (
+                  <p className="font-normal break-all">
+                    Submitted link: {selectedMyTask.submission.link}
+                  </p>
+                )}
+                {selectedMyTask.submission?.images?.length > 0 && (
+                  <p className="font-normal">
+                    Submitted files:{' '}
+                    {selectedMyTask.submission.images
+                      .map((f) => `${f.name} (${f.sizeKb} KB)`)
+                      .join(', ')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleMySubmitEvidence} className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                  <h4 className="font-headline text-sm font-bold text-on-surface">
+                    Submit Project Evidence
+                  </h4>
+                  <span className="text-[11px] text-on-surface-variant">
+                    Provide a link or upload a document/file
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-on-surface mb-1">
+                    Project / GitHub / Live Demo Link (optional if file attached)
+                  </label>
+                  <input
+                    type="url"
+                    value={evLink}
+                    onChange={(e) => {
+                      setEvLink(e.target.value);
+                      if (evError) setEvError('');
+                    }}
+                    placeholder="https://github.com/..."
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-on-surface mb-1">
+                    Evidence Document or Image (PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP — up to 5)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.csv,image/png,image/jpeg,image/webp"
+                    multiple
+                    onChange={handleMyImageUpload}
+                    className="block w-full text-xs text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent-cyan-soft file:text-primary"
+                  />
+                  {evImages.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {evImages.map((img, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-[11px] flex items-center gap-2"
+                        >
+                          {img.previewUrl ? (
+                            <img
+                              src={img.previewUrl}
+                              alt={img.name}
+                              className="h-7 w-7 rounded object-cover"
+                            />
+                          ) : (
+                            <MaterialIcon name="description" className="text-[16px] text-primary" />
+                          )}
+                          <span className="truncate max-w-[120px]">{img.name}</span>
+                          <span className="text-outline font-mono">{img.sizeKb}KB</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEvImages((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            aria-label={`Remove ${img.name}`}
+                            className="text-outline hover:text-error"
+                          >
+                            <MaterialIcon name="close" className="text-[14px]" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {evError && (
+                  <p className="text-xs font-semibold text-error">{evError}</p>
+                )}
+                <div>
+                  <label className="block text-xs font-semibold text-on-surface mb-1">
+                    Notes (optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={evNotes}
+                    onChange={(e) => setEvNotes(e.target.value)}
+                    placeholder="What did you build or verify?"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                  />
+                </div>
+                <Button3D type="submit" className="w-full">
+                  Submit Evidence
+                </Button3D>
+              </form>
+            )}
+          </div>
+        )}
+      </ModalWrapper>
+
+      {/* SHOWCASE YOUR BUILD MODAL (Lead My Tasks) */}
+      <ModalWrapper
+        open={showcaseOpen}
+        onClose={() => setShowcaseOpen(false)}
+        title="Showcase Your Build"
+        subtitle="Share an independent project with your cohort"
+      >
+        <form onSubmit={handleMyPublishBuild} className="space-y-3.5">
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              Title With Description
+            </label>
+            <input
+              type="text"
+              required
+              value={buildTitle}
+              onChange={(e) => setBuildTitle(e.target.value)}
+              placeholder="e.g., Offline Flashcards PWA with IndexedDB Sync"
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              GitHub Link / Live Demo Link
+            </label>
+            <input
+              type="url"
+              required
+              value={buildLink}
+              onChange={(e) => setBuildLink(e.target.value)}
+              placeholder="https://github.com/..."
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              Technologies Used
+            </label>
+            <input
+              type="text"
+              required
+              value={buildTech}
+              onChange={(e) => setBuildTech(e.target.value)}
+              placeholder="React · Tailwind · Service Workers"
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setShowcaseOpen(false)}>
+              Cancel
+            </Button3D>
+            <Button3D type="submit" size="sm">
+              Publish
+            </Button3D>
           </div>
         </form>
       </ModalWrapper>

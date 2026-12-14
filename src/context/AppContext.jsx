@@ -520,7 +520,15 @@ export function AppProvider({ children }) {
       return null;
     }
   });
-  const [leadPage, setLeadPage] = useState(initialIsWiki ? 'wiki' : 'dashboard');
+  const [leadVerifiedTeamId, setLeadVerifiedTeamId] = useState(() => {
+    try {
+      const val = sessionStorage.getItem('g2r2_lead_verified_team');
+      return val && val !== 'null' ? val : null;
+    } catch {
+      return null;
+    }
+  });
+  const [leadPage, setLeadPage] = useState(initialIsWiki ? 'wiki' : 'mytasks');
   const [leadMeetupsTab, setLeadMeetupsTab] = useState('meetups');
 
   const [adminPage, setAdminPage] = useState(initialIsWiki ? 'wiki' : 'teams');
@@ -984,6 +992,18 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     try {
+      if (leadVerifiedTeamId) {
+        sessionStorage.setItem('g2r2_lead_verified_team', leadVerifiedTeamId);
+      } else {
+        sessionStorage.removeItem('g2r2_lead_verified_team');
+      }
+    } catch {
+      // ignore
+    }
+  }, [leadVerifiedTeamId]);
+
+  useEffect(() => {
+    try {
       if (activeGroupId) {
         localStorage.setItem('g2r2_active_group', activeGroupId);
         const url = new URL(window.location.href);
@@ -1140,8 +1160,25 @@ export function AppProvider({ children }) {
         lastActiveDaysAgo: 0,
       };
     }
-    return mergedData.students.find((s) => s.id === currentStudentId) || null;
-  }, [mergedData.students, currentStudentId, profile, memberships]);
+    const fromStudents = mergedData.students.find((s) => s.id === currentStudentId);
+    if (fromStudents) return fromStudents;
+    const leadTeam = mergedData.teams.find(
+      (t) => !t.archived && t.leadId === currentStudentId
+    );
+    if (leadTeam) {
+      return {
+        id: leadTeam.leadId,
+        dno: leadTeam.leadDno || '',
+        name: leadTeam.leadName || 'Team Lead',
+        initials: getInitials(leadTeam.leadName || 'TL'),
+        email: leadTeam.leadEmail || '',
+        college: 'Cohort 2026',
+        groupIds: [],
+        lastActiveDaysAgo: 0,
+      };
+    }
+    return null;
+  }, [mergedData.students, mergedData.teams, currentStudentId, profile, memberships]);
 
   const studentGroups = useMemo(() => {
     if (isSupabaseConfigured && authUser && profile?.role === 'student') {
@@ -1461,22 +1498,35 @@ export function AppProvider({ children }) {
     }
 
     if (appStateMatch?.type === 'lead') {
+      const linkedStu = (latestDataRef.current.students || []).find((s) =>
+        doesStudentMatchTeamLead(appStateMatch.team, s)
+      );
+      setCurrentStudentId(linkedStu ? linkedStu.id : appStateMatch.team.leadId);
       setLeadGroupId(appStateMatch.team.id);
-      setLeadPage('dashboard');
-      setAuthRole('lead');
-      showToast(`Signed in to ${appStateMatch.team.name}.`);
-      return { ok: true, role: 'lead' };
+      setLeadVerifiedTeamId(appStateMatch.team.id);
+      setActiveGroupId(null);
+      setStudentPage('overview');
+      setAuthRole('student');
+      showToast(`Welcome back, ${appStateMatch.team.leadName || linkedStu?.name || 'Team Lead'}.`);
+      return { ok: true, role: 'student' };
     }
 
     if (appStateMatch?.type === 'student') {
+      const matchedLeadTeam = (latestDataRef.current.teams || []).find((t) =>
+        doesStudentMatchTeamLead(t, appStateMatch.student)
+      );
       setCurrentStudentId(appStateMatch.student.id);
-      if (appStateMatch.student.groupIds.length === 1) {
-        setActiveGroupId(appStateMatch.student.groupIds[0]);
-        setStudentPage('tasks');
+      if (
+        matchedLeadTeam &&
+        (!matchedLeadTeam.temporaryPassword || pass === matchedLeadTeam.temporaryPassword)
+      ) {
+        setLeadGroupId(matchedLeadTeam.id);
+        setLeadVerifiedTeamId(matchedLeadTeam.id);
       } else {
-        setActiveGroupId(null);
-        setStudentPage('overview');
+        setLeadVerifiedTeamId(null);
       }
+      setActiveGroupId(null);
+      setStudentPage('overview');
       setAuthRole('student');
       showToast(`Welcome back, ${appStateMatch.student.name}.`);
       return { ok: true, role: 'student' };
@@ -1604,6 +1654,7 @@ export function AppProvider({ children }) {
     setCurrentStudentId(null);
     setActiveGroupId(null);
     setLeadGroupId(null);
+    setLeadVerifiedTeamId(null);
     setStudentPage('overview');
   };
 
@@ -1620,30 +1671,38 @@ export function AppProvider({ children }) {
     setRedirectNotice(withRedirectBanner);
   };
 
-  const switchToLeadSpace = (teamId, leadPassword) => {
+  const switchToLeadSpace = (teamId, leadPassword = '') => {
     const team = mergedData.teams.find((t) => t.id === teamId && !t.archived);
     if (!team) {
       return { ok: false, error: 'Team not found.' };
     }
-    if (team.temporaryPassword && String(leadPassword || '') !== team.temporaryPassword) {
+    const alreadyVerified = leadVerifiedTeamId === team.id;
+    if (
+      !alreadyVerified &&
+      team.temporaryPassword &&
+      String(leadPassword || '') !== team.temporaryPassword
+    ) {
       return {
         ok: false,
         error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
       };
     }
     setLeadGroupId(team.id);
-    setLeadPage('dashboard');
+    setLeadVerifiedTeamId(team.id);
+    setLeadPage('mytasks');
     setAuthRole('lead');
-    showToast(`Signed in to ${team.name} (Lead Space).`);
+    showToast(`Opened ${team.name} (Lead Space).`);
     return { ok: true };
   };
 
-  const switchToStudentTeam = (teamId) => {
+  const switchToStudentTeam = (teamId = null) => {
     const targetStudent = linkedStudentForLead || currentStudent;
     if (!targetStudent) {
       return { ok: false, error: 'No student profile linked to this account.' };
     }
-    const targetTeam = mergedData.teams.find((t) => t.id === teamId && !t.archived);
+    const targetTeam = teamId
+      ? mergedData.teams.find((t) => t.id === teamId && !t.archived)
+      : null;
     setCurrentStudentId(targetStudent.id);
     setActiveGroupId(targetTeam ? targetTeam.id : null);
     setStudentPage(targetTeam ? 'tasks' : 'overview');
@@ -1665,21 +1724,34 @@ export function AppProvider({ children }) {
     }));
   };
 
-  const submitTaskEvidence = ({ taskId, link, images, notes }) => {
-    if (!activeGroupId || !currentStudent) return;
+  const submitTaskEvidence = ({ taskId, link, images, notes, groupId: groupIdOverride, actor: actorOverride }) => {
+    const targetGroupId = groupIdOverride || (authRole === 'lead' ? leadGroupId : activeGroupId);
+    const targetActor =
+      actorOverride ||
+      (authRole === 'lead'
+        ? linkedStudentForLead ||
+          (leadGroup
+            ? {
+                id: leadGroup.leadId,
+                name: leadGroup.leadName || 'Team Lead',
+                initials: getInitials(leadGroup.leadName || 'TL'),
+              }
+            : null)
+        : currentStudent);
+    if (!targetGroupId || !targetActor) return;
     applyLocalChange(
       (prev) => {
         const existing = prev.submissions.find(
-          (s) => s.taskId === taskId && s.studentId === currentStudent.id
+          (s) => s.taskId === taskId && s.studentId === targetActor.id
         );
         const nextVer = existing ? `v${parseInt(existing.version.replace('v', ''), 10) + 1}` : 'v1';
         const newSub = {
           id: existing ? existing.id : makeId('sub'),
           taskId,
-          groupId: activeGroupId,
-          studentId: currentStudent.id,
-          studentName: currentStudent.name,
-          studentInitials: currentStudent.initials,
+          groupId: targetGroupId,
+          studentId: targetActor.id,
+          studentName: targetActor.name,
+          studentInitials: targetActor.initials || getInitials(targetActor.name),
           version: nextVer,
           status: 'Completed',
           link,
@@ -1701,13 +1773,25 @@ export function AppProvider({ children }) {
     showToast('Project submitted and marked as completed.');
   };
 
-  const publishBuild = ({ title, link, techStack }) => {
-    if (!activeGroupId || !currentStudent) return;
+  const publishBuild = ({ title, link, techStack, groupId: groupIdOverride, actor: actorOverride }) => {
+    const targetGroupId = groupIdOverride || (authRole === 'lead' ? leadGroupId : activeGroupId);
+    const targetActor =
+      actorOverride ||
+      (authRole === 'lead'
+        ? linkedStudentForLead ||
+          (leadGroup
+            ? {
+                id: leadGroup.leadId,
+                name: leadGroup.leadName || 'Team Lead',
+              }
+            : null)
+        : currentStudent);
+    if (!targetGroupId || !targetActor) return;
     const item = {
       id: makeId('build'),
-      groupId: activeGroupId,
-      studentId: currentStudent.id,
-      studentName: currentStudent.name,
+      groupId: targetGroupId,
+      studentId: targetActor.id,
+      studentName: targetActor.name,
       title,
       link,
       techStack,
@@ -3234,6 +3318,105 @@ export function AppProvider({ children }) {
     return { ok: true };
   };
 
+  const updateStudentProfile = async ({ name, currentPassword, newPassword }) => {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'Name is required.' };
+    }
+    if (!currentStudent) {
+      return { ok: false, error: 'Student account not found.' };
+    }
+
+    const storedStudent = latestDataRef.current.students.find((s) => s.id === currentStudent.id);
+    if (!storedStudent && ledTeamForStudent) {
+      return updateLeadProfile({ name: cleanName, currentPassword, newPassword });
+    }
+    if (!storedStudent) {
+      return { ok: false, error: 'Student account not found.' };
+    }
+
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return { ok: false, error: 'New password must be at least 6 characters.' };
+      }
+      if (currentPassword !== (storedStudent.password || '')) {
+        return { ok: false, error: 'Current password is incorrect.' };
+      }
+    }
+
+    const res = await applyLocalChange(
+      (prev) => ({
+        ...prev,
+        students: prev.students.map((s) =>
+          s.id === storedStudent.id
+            ? {
+                ...s,
+                name: cleanName,
+                initials: getInitials(cleanName),
+                password: newPassword ? newPassword : s.password,
+              }
+            : s
+        ),
+      }),
+      { immediate: true }
+    );
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    showToast(newPassword ? 'Profile and password updated.' : 'Profile updated.');
+    return { ok: true };
+  };
+
+  const updateLeadProfile = async ({ name, currentPassword, newPassword }) => {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'Name is required.' };
+    }
+    const targetTeam = leadGroup || ledTeamForStudent;
+    if (!targetTeam) {
+      return { ok: false, error: 'Team Lead profile not found.' };
+    }
+
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return { ok: false, error: 'New password must be at least 6 characters.' };
+      }
+      if (currentPassword !== (targetTeam.temporaryPassword || '')) {
+        return { ok: false, error: 'Current password is incorrect.' };
+      }
+    }
+
+    const res = await applyLocalChange(
+      (prev) => ({
+        ...prev,
+        teams: prev.teams.map((t) =>
+          t.id === targetTeam.id
+            ? {
+                ...t,
+                leadName: cleanName,
+                temporaryPassword: newPassword ? newPassword : t.temporaryPassword,
+              }
+            : t
+        ),
+        students: prev.students.map((s) =>
+          doesStudentMatchTeamLead(targetTeam, s)
+            ? {
+                ...s,
+                name: cleanName,
+                initials: getInitials(cleanName),
+              }
+            : s
+        ),
+      }),
+      { immediate: true }
+    );
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    showToast(newPassword ? 'Lead profile and password updated.' : 'Lead profile updated.');
+    return { ok: true };
+  };
+
   // ============================================================================
   // Community Wiki Navigation
   // ============================================================================
@@ -3289,6 +3472,7 @@ export function AppProvider({ children }) {
     setRedirectNotice,
     leadGroupId,
     setLeadGroupId,
+    leadVerifiedTeamId,
     leadGroup,
     ledTeamForStudent,
     linkedStudentForLead,
@@ -3349,6 +3533,8 @@ export function AppProvider({ children }) {
     addOrUpdateStudentUser,
     deleteStudentUser,
     updateAdminProfile,
+    updateStudentProfile,
+    updateLeadProfile,
     wikiRoute,
     navigateWiki,
     createAdminTalk,

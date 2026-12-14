@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
@@ -79,12 +79,14 @@ export default function StudentModule() {
     selectGroup,
     clearGroupToOverview,
     switchToLeadSpace,
+    leadVerifiedTeamId,
     markAllNotificationsRead,
     submitTaskEvidence,
     publishBuild,
     deleteBuild,
     submitTalkRequest,
     toggleTalkVote,
+    updateStudentProfile,
     signOut,
     showToast,
     isOnline,
@@ -124,6 +126,38 @@ export default function StudentModule() {
   // Jobs states
   const [jobSearch, setJobSearch] = useState('');
   const [jobTypeFilter, setJobTypeFilter] = useState('All');
+
+  // Student Profile states
+  const [stuProfForm, setStuProfForm] = useState({
+    name: '',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [showStuCurrPass, setShowStuCurrPass] = useState(false);
+  const [showStuNewPass, setShowStuNewPass] = useState(false);
+  const [stuProfError, setStuProfError] = useState('');
+  const [stuProfSaved, setStuProfSaved] = useState(false);
+
+  useEffect(() => {
+    setStuProfForm((prev) => ({
+      ...prev,
+      name: currentStudent?.name || '',
+    }));
+  }, [currentStudent?.name]);
+
+  const overviewTeams = useMemo(() => {
+    const items = [];
+    if (ledTeamForStudent) {
+      items.push({ group: ledTeamForStudent, isLead: true });
+    }
+    studentGroups.forEach((g) => {
+      if (g.id !== ledTeamForStudent?.id) {
+        items.push({ group: g, isLead: false });
+      }
+    });
+    return items;
+  }, [ledTeamForStudent, studentGroups]);
 
   const activeTheme = getTeamTheme(activeGroup);
   const studentActor = {
@@ -573,6 +607,29 @@ export default function StudentModule() {
           Wiki
         </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            setStudentPage('profile');
+            setMobileNavOpen(false);
+          }}
+          style={
+            studentPage === 'profile' && activeGroup
+              ? { backgroundColor: activeTheme.primary, color: activeTheme.onPrimary || '#FFFFFF' }
+              : undefined
+          }
+          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition ${
+            studentPage === 'profile'
+              ? activeGroup
+                ? 'shadow-sm'
+                : 'bg-primary text-on-primary shadow-sm'
+              : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+          }`}
+        >
+          <MaterialIcon name="manage_accounts" className="text-[19px]" />
+          Profile
+        </button>
+
         {studentPage !== 'overview' && (studentGroups.length > 0 || ledTeamForStudent) && (
           <div
             className="pt-4 mt-4 border-t px-1 relative"
@@ -662,12 +719,19 @@ export default function StudentModule() {
                     <button
                       type="button"
                       onClick={() => {
+                        setTeamSwitcherOpen(false);
+                        setMobileNavOpen(false);
+                        if (
+                          leadVerifiedTeamId === ledTeamForStudent.id ||
+                          !ledTeamForStudent.temporaryPassword
+                        ) {
+                          switchToLeadSpace(ledTeamForStudent.id);
+                          return;
+                        }
                         setLeadAuthTarget(ledTeamForStudent);
                         setLeadAuthPass('');
                         setLeadAuthError('');
                         setShowLeadAuthPass(false);
-                        setTeamSwitcherOpen(false);
-                        setMobileNavOpen(false);
                       }}
                       className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-on-surface hover:bg-surface transition"
                     >
@@ -679,7 +743,10 @@ export default function StudentModule() {
                         <span className="truncate">{ledTeamForStudent.name}</span>
                       </div>
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">
-                        <MaterialIcon name="lock" className="text-[11px]" />
+                        {leadVerifiedTeamId !== ledTeamForStudent.id &&
+                          Boolean(ledTeamForStudent.temporaryPassword) && (
+                            <MaterialIcon name="lock" className="text-[11px]" />
+                          )}
                         Lead
                       </span>
                     </button>
@@ -820,7 +887,7 @@ export default function StudentModule() {
                 </div>
               )}
 
-              {studentGroups.length === 0 ? (
+              {overviewTeams.length === 0 ? (
                 <div className="rounded-2xl bg-surface-bright border border-outline-variant p-10 text-center max-w-lg mx-auto my-8">
                   <div className="h-14 w-14 rounded-2xl bg-surface-container-low text-outline mx-auto flex items-center justify-center mb-4">
                     <MaterialIcon name="group_add" className="text-[30px]" />
@@ -838,7 +905,7 @@ export default function StudentModule() {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 auto-rows-fr">
-                  {studentGroups.map((group) => {
+                  {overviewTeams.map(({ group, isLead }) => {
                     const memberCount = (data.students || []).filter((s) =>
                       (s.groupIds || []).includes(group.id)
                     ).length;
@@ -852,9 +919,25 @@ export default function StudentModule() {
                     const theme = getTeamTheme(group);
                     return (
                       <button
-                        key={group.id}
+                        key={`${isLead ? 'lead' : 'member'}-${group.id}`}
                         type="button"
-                        onClick={() => selectGroup(group.id, 'tasks')}
+                        onClick={() => {
+                          if (isLead) {
+                            if (
+                              leadVerifiedTeamId === group.id ||
+                              !group.temporaryPassword
+                            ) {
+                              switchToLeadSpace(group.id);
+                            } else {
+                              setLeadAuthTarget(group);
+                              setLeadAuthPass('');
+                              setLeadAuthError('');
+                              setShowLeadAuthPass(false);
+                            }
+                          } else {
+                            selectGroup(group.id, 'tasks');
+                          }
+                        }}
                         style={{
                           background: theme.cardBg,
                           borderColor: theme.cardBorder,
@@ -869,12 +952,20 @@ export default function StudentModule() {
                             <MaterialIcon name={group.icon} className="text-[19px]" />
                           </span>
                           <div className="min-w-0 w-full">
-                            <h2
-                              className="font-headline text-xs sm:text-sm md:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
-                              style={{ color: theme.dark }}
-                            >
-                              {group.name}
-                            </h2>
+                            <div className="flex flex-wrap items-center justify-center md:justify-between gap-1.5">
+                              <h2
+                                className="font-headline text-xs sm:text-sm md:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
+                                style={{ color: theme.dark }}
+                              >
+                                {group.name}
+                              </h2>
+                              {isLead && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                  <MaterialIcon name="star" className="text-[11px]" />
+                                  Lead
+                                </span>
+                              )}
+                            </div>
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mt-0.5 md:mt-1">
                               <span className="text-[10px] sm:text-[11px] text-slate-700 tabular-nums font-medium">
                                 {memberCount} members
@@ -911,7 +1002,7 @@ export default function StudentModule() {
                               className="font-bold group-hover:translate-x-0.5 transition shrink-0"
                               style={{ color: theme.primary }}
                             >
-                              Open →
+                              {isLead ? 'Lead Space →' : 'Open →'}
                             </span>
                           </div>
                         </div>
@@ -1805,6 +1896,217 @@ export default function StudentModule() {
 
           {/* SCREEN 2E: GLOBAL WIKI */}
           {studentPage === 'wiki' && <GlobalWikiSection currentActor={studentActor} />}
+
+          {/* SCREEN 2F: PROFILE */}
+          {studentPage === 'profile' && (
+            <div className="space-y-6 animate-surface-enter max-w-2xl">
+              <div>
+                <h1 className="font-headline text-2xl font-bold text-on-surface">
+                  Student Profile &amp; Security
+                </h1>
+                <p className="text-sm text-on-surface-variant">
+                  Update your display name and login password across devices
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setStuProfError('');
+                  setStuProfSaved(false);
+                  if (stuProfForm.newPassword) {
+                    if (stuProfForm.newPassword.length < 4) {
+                      setStuProfError('New password must be at least 4 characters.');
+                      return;
+                    }
+                    if (stuProfForm.newPassword !== stuProfForm.confirmPassword) {
+                      setStuProfError('New password and confirmation do not match.');
+                      return;
+                    }
+                  }
+                  const res = updateStudentProfile({
+                    name: stuProfForm.name,
+                    currentPassword: stuProfForm.currentPassword,
+                    newPassword: stuProfForm.newPassword,
+                  });
+                  if (!res?.ok) {
+                    setStuProfError(res?.error || 'Could not update profile.');
+                    return;
+                  }
+                  setStuProfForm((prev) => ({
+                    ...prev,
+                    currentPassword: '',
+                    newPassword: '',
+                    confirmPassword: '',
+                  }));
+                  setStuProfSaved(true);
+                }}
+                className="rounded-2xl bg-surface-bright border border-outline-variant p-6 shadow-subtle space-y-5"
+              >
+                <div className="flex items-center gap-3 pb-4 border-b border-outline-variant">
+                  <div
+                    className="h-12 w-12 rounded-2xl text-white font-bold flex items-center justify-center text-base shadow-sm"
+                    style={{
+                      background: activeGroup ? activeTheme.gradient : undefined,
+                    }}
+                  >
+                    {!activeGroup ? (
+                      <span className="h-12 w-12 rounded-2xl bg-gradient-to-br from-purple-700 to-pink-600 text-white font-bold flex items-center justify-center text-base">
+                        {currentStudent?.initials || 'ST'}
+                      </span>
+                    ) : (
+                      currentStudent?.initials || 'ST'
+                    )}
+                  </div>
+                  <div>
+                    <h2 className="font-headline text-base font-bold text-on-surface">
+                      {currentStudent?.name || 'Student'}
+                    </h2>
+                    <p className="text-xs text-on-surface-variant font-mono">
+                      D.No: {currentStudent?.dno || profile?.dno || '—'} ·{' '}
+                      {ledTeamForStudent ? 'Team Lead & Student' : 'Student'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={stuProfForm.name}
+                      onChange={(e) => {
+                        setStuProfForm((p) => ({ ...p, name: e.target.value }));
+                        setStuProfError('');
+                        setStuProfSaved(false);
+                      }}
+                      className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      D.No (Sign-In ID)
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      disabled
+                      value={currentStudent?.dno || profile?.dno || ''}
+                      className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-mono text-on-surface-variant cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-outline-variant space-y-3">
+                  <div>
+                    <h3 className="font-headline text-sm font-bold text-on-surface">
+                      Change Password
+                    </h3>
+                    <p className="text-xs text-on-surface-variant">
+                      Leave blank if you only want to update your display name.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                      Current Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showStuCurrPass ? 'text' : 'password'}
+                        value={stuProfForm.currentPassword}
+                        onChange={(e) => {
+                          setStuProfForm((p) => ({ ...p, currentPassword: e.target.value }));
+                          setStuProfError('');
+                          setStuProfSaved(false);
+                        }}
+                        placeholder="Enter current password to confirm changes"
+                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowStuCurrPass((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                        aria-label="Toggle current password"
+                      >
+                        <MaterialIcon
+                          name={showStuCurrPass ? 'visibility_off' : 'visibility'}
+                          className="text-[17px]"
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-on-surface mb-1">
+                        New Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showStuNewPass ? 'text' : 'password'}
+                          value={stuProfForm.newPassword}
+                          onChange={(e) => {
+                            setStuProfForm((p) => ({ ...p, newPassword: e.target.value }));
+                            setStuProfError('');
+                            setStuProfSaved(false);
+                          }}
+                          placeholder="Min. 4 characters"
+                          className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowStuNewPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                          aria-label="Toggle new password"
+                        >
+                          <MaterialIcon
+                            name={showStuNewPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-on-surface mb-1">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type={showStuNewPass ? 'text' : 'password'}
+                        value={stuProfForm.confirmPassword}
+                        onChange={(e) => {
+                          setStuProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                          setStuProfError('');
+                          setStuProfSaved(false);
+                        }}
+                        placeholder="Re-enter new password"
+                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {stuProfError && (
+                  <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold">
+                    {stuProfError}
+                  </div>
+                )}
+
+                {stuProfSaved && (
+                  <div className="rounded-lg bg-success-container text-on-success-container px-3 py-2 text-xs font-semibold">
+                    Profile updated and synced to Supabase.
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <Button3D type="submit">Save Profile &amp; Password</Button3D>
+                </div>
+              </form>
+            </div>
+          )}
         </main>
       </div>
 
