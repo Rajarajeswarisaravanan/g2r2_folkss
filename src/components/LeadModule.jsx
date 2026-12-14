@@ -24,6 +24,7 @@ export default function LeadModule() {
     deleteJob,
     addSkill,
     renameSkill,
+    deleteSkill,
     createTask,
     submitTaskEvidence,
     publishBuild,
@@ -1202,10 +1203,16 @@ export default function LeadModule() {
                     field&apos; panel
                   </p>
                 </div>
-                <Button3D bgColor={leadTheme.primary} onClick={() => openJobModal()}>
-                  <MaterialIcon name="add" className="text-[18px]" />
-                  Add Job Post
-                </Button3D>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button3D variant="neutral" onClick={() => setLeadPage('skills')}>
+                    <MaterialIcon name="auto_stories" className="text-[17px]" />
+                    Skills Catalog
+                  </Button3D>
+                  <Button3D bgColor={leadTheme.primary} onClick={() => openJobModal()}>
+                    <MaterialIcon name="add" className="text-[18px]" />
+                    Add Job Post
+                  </Button3D>
+                </div>
               </div>
 
               <div className="relative max-w-md">
@@ -1222,11 +1229,11 @@ export default function LeadModule() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {groupJobs.map((job) => (
                   <div
                     key={job.id}
-                    className="rounded-2xl bg-surface-bright border border-outline-variant p-5 shadow-subtle flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-surface-bright border border-outline-variant p-4 shadow-subtle flex flex-col justify-between gap-3.5"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -1369,62 +1376,30 @@ export default function LeadModule() {
                 </form>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
                 {groupSkills.map((sk) => (
                   <div
                     key={sk.id}
-                    className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 shadow-subtle"
+                    className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[78px]"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-outline">
-                          {sk.category}
-                        </span>
-                        {renamingSkillId === sk.id ? (
-                          <div className="flex gap-2 mt-1">
-                            <input
-                              type="text"
-                              value={renameDraft}
-                              onChange={(e) => setRenameDraft(e.target.value)}
-                              className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1 text-sm"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                renameSkill(sk.id, renameDraft);
-                                setRenamingSkillId(null);
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-xs font-semibold"
-                            >
-                              Save
-                            </button>
-                          </div>
-                        ) : (
-                          <h2 className="font-headline text-base font-bold text-on-surface mt-0.5">
-                            {sk.name}
-                          </h2>
-                        )}
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container">
-                        {sk.status}
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
+                        {sk.category || 'Core'}
                       </span>
+                      <h2 className="font-headline text-xs font-bold text-on-surface mt-0.5 leading-snug break-words">
+                        {sk.name}
+                      </h2>
                     </div>
 
-                    <p className="text-xs text-on-surface-variant">{sk.description}</p>
-
-                    <div className="pt-2 border-t border-outline-variant flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-outline truncate">
-                        Recent updates: {sk.history?.[0] || 'Active'}
-                      </span>
+                    <div className="flex items-center justify-start">
                       <button
                         type="button"
-                        onClick={() => {
-                          setRenamingSkillId(sk.id);
-                          setRenameDraft(sk.name);
-                        }}
-                        className="text-xs font-semibold text-primary hover:underline shrink-0"
+                        onClick={() => deleteSkill(sk.id)}
+                        aria-label={`Delete ${sk.name}`}
+                        title="Delete skill"
+                        className="text-on-surface-variant hover:text-error inline-flex items-center justify-center rounded p-0.5 transition"
                       >
-                        Rename
+                        <MaterialIcon name="delete" className="text-[16px]" />
                       </button>
                     </div>
                   </div>
@@ -2161,13 +2136,10 @@ export default function LeadModule() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {groupMembers.map((mem) => {
                   const talksCount = groupTalks.filter(
                     (t) => t.requesterId === mem.id
-                  ).length;
-                  const wikiCount = groupWikiProposals.filter(
-                    (w) => w.authorId === mem.id
                   ).length;
                   const tasksCount = groupSubmissions.filter(
                     (s) => s.studentId === mem.id
@@ -2177,160 +2149,52 @@ export default function LeadModule() {
                       key={mem.id}
                       type="button"
                       onClick={() => setSelectedMemberId(mem.id)}
-                      className={`text-left rounded-2xl bg-surface-bright border p-5 shadow-subtle transition space-y-4 ${selectedMemberId === mem.id
+                      className={`text-left rounded-xl bg-surface-bright border p-3.5 shadow-subtle transition space-y-2.5 ${selectedMemberId === mem.id
                         ? 'border-primary ring-2 ring-primary/15'
                         : 'border-outline-variant hover:border-primary/40'
                         }`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="h-10 w-10 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="h-8 w-8 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                            style={{
+                              background: leadTheme.gradient,
+                              color: leadTheme.onPrimary || '#FFFFFF',
+                            }}
+                          >
                             {mem.initials}
                           </span>
-                          <div>
-                            <h2 className="font-headline text-sm font-bold text-on-surface">
+                          <div className="min-w-0">
+                            <h2 className="font-headline text-xs sm:text-sm font-bold text-on-surface truncate">
                               {mem.name}
                             </h2>
-                            <p className="text-xs text-on-surface-variant">
-                              {mem.college}
+                            <p className="text-[11px] text-on-surface-variant truncate">
+                              {mem.dno || mem.college}
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-semibold text-primary">View →</span>
+                        <span className="text-xs font-semibold text-primary shrink-0">View →</span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-3 border-t border-outline-variant text-center">
-                        <div className="rounded-lg bg-surface p-2">
-                          <span className="font-mono text-base font-bold text-on-surface tabular-nums block">
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant text-center">
+                        <div className="rounded-lg bg-surface p-1.5">
+                          <span className="font-mono text-sm font-bold text-on-surface tabular-nums block">
                             {talksCount}
                           </span>
-                          <span className="text-[11px] text-outline">Talks</span>
+                          <span className="text-[10px] text-outline">Talks</span>
                         </div>
-                        <div className="rounded-lg bg-surface p-2">
-                          <span className="font-mono text-base font-bold text-on-surface tabular-nums block">
+                        <div className="rounded-lg bg-surface p-1.5">
+                          <span className="font-mono text-sm font-bold text-on-surface tabular-nums block">
                             {tasksCount}
                           </span>
-                          <span className="text-[11px] text-outline">Tasks</span>
+                          <span className="text-[10px] text-outline">Tasks</span>
                         </div>
                       </div>
                     </button>
                   );
                 })}
               </div>
-
-              {selectedMember && (
-                <div className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter shadow-subtle">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="h-10 w-10 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">
-                        {selectedMember.initials}
-                      </span>
-                      <div>
-                        <h3 className="font-headline text-base font-bold text-on-surface">
-                          {selectedMember.name}
-                        </h3>
-                        <p className="text-xs text-on-surface-variant">
-                          {selectedMember.college}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMemberId(null)}
-                      className="px-3 py-1 rounded-lg border border-outline-variant text-xs font-semibold"
-                    >
-                      Close
-                    </button>
-                  </div>
-
-                  {(() => {
-                    const memSubs = groupSubmissions.filter(
-                      (s) => s.studentId === selectedMember.id
-                    );
-                    const memTalks = groupTalks.filter(
-                      (t) => t.requesterId === selectedMember.id
-                    ).length;
-                    const memWikis = groupWikiProposals.filter(
-                      (w) => w.authorId === selectedMember.id
-                    ).length;
-
-                    return (
-                      <>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="rounded-xl bg-surface p-3 border border-outline-variant">
-                            <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
-                              {memTalks}
-                            </span>
-                            <span className="text-xs text-on-surface-variant">
-                              Talk Requests
-                            </span>
-                          </div>
-                          <div className="rounded-xl bg-surface p-3 border border-outline-variant">
-                            <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
-                              {memSubs.length}
-                            </span>
-                            <span className="text-xs text-on-surface-variant">
-                              Tasks Submitted
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                          <h4 className="font-headline text-sm font-bold text-on-surface">
-                            Submitted Tasks
-                          </h4>
-                          {memSubs.length === 0 ? (
-                            <p className="text-xs text-on-surface-variant">
-                              No task submissions yet.
-                            </p>
-                          ) : (
-                            memSubs.map((sub) => {
-                              const taskObj = groupTasks.find((t) => t.id === sub.taskId);
-                              return (
-                                <div
-                                  key={sub.id}
-                                  className="rounded-xl border border-outline-variant bg-surface p-3.5 flex flex-wrap items-center justify-between gap-2"
-                                >
-                                  <div>
-                                    <p className="text-sm font-semibold text-on-surface">
-                                      {taskObj?.title || 'Assigned Task'}
-                                    </p>
-                                    <div className="flex flex-wrap items-center gap-2 mt-1">
-                                      {sub.link && (
-                                        <a
-                                          href={sub.link}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="text-xs font-semibold text-primary hover:underline"
-                                        >
-                                          {sub.link}
-                                        </a>
-                                      )}
-                                      {sub.images?.map((img, i) => (
-                                        <span
-                                          key={i}
-                                          className="text-[11px] font-mono text-outline"
-                                        >
-                                          {img.name} ({img.sizeKb} KB)
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container">
-                                    {['Completed', 'Approved', 'Submitted'].includes(sub.status)
-                                      ? 'Completed'
-                                      : sub.status}
-                                  </span>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
             </div>
           )}
 
@@ -3160,6 +3024,100 @@ export default function LeadModule() {
             </Button3D>
           </div>
         </form>
+      </ModalWrapper>
+
+      {/* MEMBER PROGRESS POPUP MODAL */}
+      <ModalWrapper
+        open={Boolean(selectedMember)}
+        onClose={() => setSelectedMemberId(null)}
+        title={selectedMember?.name || ''}
+        subtitle={selectedMember?.dno || selectedMember?.college || ''}
+        maxWidth="max-w-xl"
+      >
+        {selectedMember &&
+          (() => {
+            const memSubs = groupSubmissions.filter(
+              (s) => s.studentId === selectedMember.id
+            );
+            const memTalks = groupTalks.filter(
+              (t) => t.requesterId === selectedMember.id
+            ).length;
+
+            return (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-surface p-3 border border-outline-variant">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
+                      {memTalks}
+                    </span>
+                    <span className="text-xs text-on-surface-variant">
+                      Talk Requests
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-surface p-3 border border-outline-variant">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums block">
+                      {memSubs.length}
+                    </span>
+                    <span className="text-xs text-on-surface-variant">
+                      Tasks Submitted
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <h4 className="font-headline text-sm font-bold text-on-surface">
+                    Submitted Tasks
+                  </h4>
+                  {memSubs.length === 0 ? (
+                    <p className="text-xs text-on-surface-variant">
+                      No task submissions yet.
+                    </p>
+                  ) : (
+                    memSubs.map((sub) => {
+                      const taskObj = groupTasks.find((t) => t.id === sub.taskId);
+                      return (
+                        <div
+                          key={sub.id}
+                          className="rounded-xl border border-outline-variant bg-surface p-3.5 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <p className="text-sm font-semibold text-on-surface">
+                              {taskObj?.title || 'Assigned Task'}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              {sub.link && (
+                                <a
+                                  href={sub.link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs font-semibold text-primary hover:underline break-all"
+                                >
+                                  {sub.link}
+                                </a>
+                              )}
+                              {sub.images?.map((img, i) => (
+                                <span
+                                  key={i}
+                                  className="text-[11px] font-mono text-outline"
+                                >
+                                  {img.name} ({img.sizeKb} KB)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-container text-on-success-container">
+                            {['Completed', 'Approved', 'Submitted'].includes(sub.status)
+                              ? 'Completed'
+                              : sub.status}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })()}
       </ModalWrapper>
     </div>
   );

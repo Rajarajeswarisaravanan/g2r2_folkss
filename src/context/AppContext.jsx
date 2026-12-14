@@ -1993,6 +1993,17 @@ export function AppProvider({ children }) {
     showToast('Skill renamed.');
   };
 
+  const deleteSkill = (skillId) => {
+    applyLocalChange(
+      (prev) => ({
+        ...prev,
+        skills: (prev.skills || []).filter((s) => s.id !== skillId),
+      }),
+      { immediate: true }
+    );
+    showToast('Skill deleted.', 'info');
+  };
+
   const createTask = (taskInput) => {
     const todayIso = getLocalTodayIso();
     if (taskInput.dueDate && taskInput.dueDate < todayIso) {
@@ -3513,6 +3524,7 @@ export function AppProvider({ children }) {
     deleteJob,
     addSkill,
     renameSkill,
+    deleteSkill,
     createTask,
     assignAdminTask,
     reviewSubmission,
