@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  WIKI_CATEGORIES,
   deleteWikiPost,
   formatPostedDate,
   friendlyWikiError,
@@ -41,7 +40,20 @@ export default function WikiHomePage({
   const [actionError, setActionError] = useState('');
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
-  const hasFilters = Boolean(search.trim()) || selectedCategory !== 'All Posts';
+  const hasSearch = Boolean(search.trim());
+
+  const topLikedPostId = useMemo(() => {
+    const pool = [...(trendingPosts || []), ...(posts || [])];
+    let best = null;
+    for (const p of pool) {
+      const likes = Number(p?.likesCount || 0);
+      if (likes <= 0) continue;
+      if (!best || likes > Number(best.likesCount || 0)) {
+        best = p;
+      }
+    }
+    return best?.id || null;
+  }, [trendingPosts, posts]);
 
   const toggleComments = (postId) => {
     setExpandedComments((prev) => ({ ...prev, [postId]: !prev[postId] }));
@@ -80,25 +92,16 @@ export default function WikiHomePage({
           <div className="wiki-hero-actions">
             <button
               type="button"
-              onClick={onToggleMyPosts}
-              className={`wiki-btn-myposts ${myPostsOnly ? 'is-active' : ''}`}
-            >
-              <MaterialIcon name="person" className="text-[18px]" />
-              <span>My Posts</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => onNavigate('/wiki/new')}
               className="wiki-btn-sunset"
             >
               <MaterialIcon name="add" className="text-[19px]" />
-              <span>+ Add Post</span>
+              <span>Add Post</span>
             </button>
           </div>
         </div>
 
-        {/* Search Bar inside Hero */}
+        {/* Search Bar inside Hero (search by poster name) */}
         <div className="relative z-10">
           <MaterialIcon
             name="search"
@@ -108,122 +111,21 @@ export default function WikiHomePage({
             type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search posts by title, content, or author..."
-            aria-label="Search Community Wiki"
+            placeholder="Search by who posted (name)..."
+            aria-label="Search posts by poster name"
             className="wiki-search-input"
           />
         </div>
-
-        {/* Category Filter Chips */}
-        <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onCategoryChange('All Posts')}
-            className={`wiki-chip ${selectedCategory === 'All Posts' ? 'is-active' : ''}`}
-          >
-            All Posts
-          </button>
-          {WIKI_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.name;
-            return (
-              <button
-                key={cat.name}
-                type="button"
-                onClick={() => onCategoryChange(cat.name)}
-                className={`wiki-chip ${active ? 'is-active' : ''}`}
-              >
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: active ? cat.color : '#FFFFFF',
-                    boxShadow: active ? 'none' : '0 0 0 1px rgba(255,255,255,0.35)',
-                  }}
-                />
-                <span>{cat.name}</span>
-              </button>
-            );
-          })}
-        </div>
       </section>
-
-      {/* TRENDING ROW */}
-      {!myPostsOnly && trendingPosts.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center gap-2 px-1">
-            <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-[#C6E84A] text-[#11324D]">
-              <MaterialIcon name="trending_up" className="text-[16px]" />
-            </span>
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#11324D]">
-              Trending
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {trendingPosts.map((tp) => {
-              const catMeta = getCategoryMeta(tp.category);
-              return (
-                <button
-                  key={tp.id}
-                  type="button"
-                  onClick={() => onNavigate(`/wiki/${tp.id}`)}
-                  className="wiki-trending-pill text-left flex flex-col justify-between gap-2 min-w-0"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <span
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold"
-                      style={{ color: catMeta.textColor }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: catMeta.color }}
-                      />
-                      <span className="truncate">{catMeta.name}</span>
-                    </span>
-                    <p className="text-sm font-extrabold text-[#11324D] line-clamp-2 break-words">
-                      {tp.title}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#5B7186]">
-                    <span className="truncate">{tp.authorName}</span>
-                    <span className="inline-flex items-center gap-2 shrink-0">
-                      <span className="inline-flex items-center gap-0.5">
-                        <MaterialIcon name="favorite" className="text-[13px] text-[#E5407B]" />
-                        {tp.likesCount}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <MaterialIcon name="chat_bubble_outline" className="text-[13px]" />
-                        {tp.commentsCount}
-                      </span>
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* FEED HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <h2 className="text-base sm:text-lg font-extrabold text-[#11324D]">
-          {myPostsOnly
-            ? `My Posts (${totalCount})`
-            : selectedCategory !== 'All Posts'
-              ? `${selectedCategory} (${totalCount})`
-              : `Community Feed (${totalCount})`}
+          Community Feed
         </h2>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={() => {
-              onSearchChange('');
-              onCategoryChange('All Posts');
-            }}
-            className="text-xs font-bold text-[#0E7C86] hover:text-[#FF7A3D] underline"
-          >
-            Clear filters
-          </button>
-        )}
+        <span className="text-xs font-semibold text-[#5B7186] tabular-nums">
+          {totalCount} {totalCount === 1 ? 'post' : 'posts'}
+        </span>
       </div>
 
       {(error || actionError) && (
@@ -254,38 +156,17 @@ export default function WikiHomePage({
         </div>
       ) : posts.length === 0 ? (
         <div className="rounded-2xl bg-white border border-[#F0E4D2] p-8 sm:p-10 text-center space-y-3 shadow-[0_8px_24px_rgba(17,50,77,0.08)]">
-          {myPostsOnly && !hasFilters ? (
-            <>
-              <div className="h-12 w-12 rounded-2xl bg-[#FFF8EE] text-[#0E7C86] mx-auto flex items-center justify-center">
-                <MaterialIcon name="edit_note" className="text-[28px]" />
-              </div>
-              <h3 className="text-base sm:text-lg font-extrabold text-[#11324D]">
-                Your first post is waiting. Something you learned this week could save a classmate hours.
-              </h3>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/wiki/new')}
-                  className="wiki-btn-sunset"
-                >
-                  + Add Post
-                </button>
-              </div>
-            </>
-          ) : hasFilters ? (
+          {hasSearch ? (
             <>
               <div className="h-12 w-12 rounded-2xl bg-[#FFF8EE] text-[#0E7C86] mx-auto flex items-center justify-center">
                 <MaterialIcon name="search_off" className="text-[26px]" />
               </div>
               <h3 className="text-base sm:text-lg font-extrabold text-[#11324D]">
-                No posts match that search
+                No posts by &ldquo;{search.trim()}&rdquo;
               </h3>
               <button
                 type="button"
-                onClick={() => {
-                  onSearchChange('');
-                  onCategoryChange('All Posts');
-                }}
+                onClick={() => onSearchChange('')}
                 className="wiki-btn-lagoon"
               >
                 Show all posts
@@ -305,7 +186,8 @@ export default function WikiHomePage({
                   onClick={() => onNavigate('/wiki/new')}
                   className="wiki-btn-sunset"
                 >
-                  + Add Post
+                  <MaterialIcon name="add" className="text-[19px]" />
+                  <span>Add Post</span>
                 </button>
               </div>
             </>
@@ -320,6 +202,7 @@ export default function WikiHomePage({
               const isAuthor = Boolean(currentActor?.id && post.userId === currentActor.id);
               const canAdminRemove = Boolean(isAdmin && !isAuthor);
               const commentsExpanded = Boolean(expandedComments[post.id]);
+              const isTopTrending = Boolean(topLikedPostId && post.id === topLikedPostId);
 
               return (
                 <article
@@ -375,8 +258,14 @@ export default function WikiHomePage({
                       )}
                     </div>
 
-                    {/* Category & Attachment Chips */}
+                    {/* Category, #1 Trending & Attachment Chips */}
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {isTopTrending && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/40">
+                          <MaterialIcon name="local_fire_department" className="text-[13px] text-[#D97706]" />
+                          #1
+                        </span>
+                      )}
                       <span
                         className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                         style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}

@@ -295,11 +295,7 @@ export async function fetchWikiPostsPage({
         if (myPostsOnly && userId && String(p.userId) !== String(userId)) return false;
         if (category && category !== 'All Posts' && p.category !== category) return false;
         if (!q) return true;
-        return (
-          String(p.title || '').toLowerCase().includes(q) ||
-          htmlToPlainText(p.content).toLowerCase().includes(q) ||
-          String(p.authorName || '').toLowerCase().includes(q)
-        );
+        return String(p.authorName || '').toLowerCase().includes(q);
       })
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const posts = filtered.slice(offset, offset + limit);
@@ -322,7 +318,7 @@ export async function fetchWikiPostsPage({
   }
   const q = String(search || '').trim().replace(/[,%()]/g, ' ').trim();
   if (q) {
-    query = query.or(`title.ilike.%${q}%,content.ilike.%${q}%,author_name.ilike.%${q}%`);
+    query = query.ilike('author_name', `%${q}%`);
   }
 
   const { data, error, count } = await query.range(offset, offset + limit - 1);
@@ -342,7 +338,7 @@ export async function fetchTrendingWikiPosts(limit = 3) {
     const store = readLocalWikiStore();
     return [...store.posts]
       .sort((a, b) => {
-        const diff = Number(b.trendScore || 0) - Number(a.trendScore || 0);
+        const diff = Number(b.likesCount || 0) - Number(a.likesCount || 0);
         if (diff !== 0) return diff;
         return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       })
@@ -351,7 +347,7 @@ export async function fetchTrendingWikiPosts(limit = 3) {
   const { data, error } = await supabase
     .from('wiki_posts')
     .select(POST_COLUMNS)
-    .order('trend_score', { ascending: false })
+    .order('likes_count', { ascending: false })
     .order('created_at', { ascending: false })
     .limit(limit);
 
