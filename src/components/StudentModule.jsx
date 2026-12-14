@@ -923,17 +923,7 @@ export default function StudentModule() {
                         type="button"
                         onClick={() => {
                           if (isLead) {
-                            if (
-                              leadVerifiedTeamId === group.id ||
-                              !group.temporaryPassword
-                            ) {
-                              switchToLeadSpace(group.id);
-                            } else {
-                              setLeadAuthTarget(group);
-                              setLeadAuthPass('');
-                              setLeadAuthError('');
-                              setShowLeadAuthPass(false);
-                            }
+                            switchToLeadSpace(group.id);
                           } else {
                             selectGroup(group.id, 'tasks');
                           }

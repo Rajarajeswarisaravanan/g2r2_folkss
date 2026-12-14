@@ -1672,21 +1672,10 @@ export function AppProvider({ children }) {
     setRedirectNotice(withRedirectBanner);
   };
 
-  const switchToLeadSpace = (teamId, leadPassword = '') => {
+  const switchToLeadSpace = (teamId) => {
     const team = mergedData.teams.find((t) => t.id === teamId && !t.archived);
     if (!team) {
       return { ok: false, error: 'Team not found.' };
-    }
-    const alreadyVerified = leadVerifiedTeamId === team.id;
-    if (
-      !alreadyVerified &&
-      team.temporaryPassword &&
-      String(leadPassword || '') !== team.temporaryPassword
-    ) {
-      return {
-        ok: false,
-        error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
-      };
     }
     setLeadGroupId(team.id);
     setLeadVerifiedTeamId(team.id);
@@ -2556,7 +2545,7 @@ export function AppProvider({ children }) {
       leadDno: cleanLeadDno,
       leadName: leadName.trim(),
       leadEmail: resolvedLeadEmail,
-      temporaryPassword: tempPass || 'lead123',
+      temporaryPassword: tempPass,
       description: cleanDescription,
       icon: 'groups',
       progress: 0,

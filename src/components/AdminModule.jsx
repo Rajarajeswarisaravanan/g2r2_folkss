@@ -55,11 +55,9 @@ export default function AdminModule() {
     leadName: '',
     leadDno: '',
     leadEmail: '',
-    temporaryPassword: '',
   });
   const [teamBusy, setTeamBusy] = useState(false);
   const [teamError, setTeamError] = useState('');
-  const [showTempPass, setShowTempPass] = useState(false);
   const [leadSearchActive, setLeadSearchActive] = useState(false);
   const [leadSearchQuery, setLeadSearchQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -227,7 +225,6 @@ export default function AdminModule() {
 
   const openAddTeam = () => {
     setEditingTeam(null);
-    setShowTempPass(false);
     setLeadSearchActive(false);
     setLeadSearchQuery('');
     setTeamError('');
@@ -236,14 +233,12 @@ export default function AdminModule() {
       leadName: '',
       leadDno: '',
       leadEmail: '',
-      temporaryPassword: '',
     });
     setTeamModalOpen(true);
   };
 
   const openEditTeam = (team) => {
     setEditingTeam(team);
-    setShowTempPass(false);
     setLeadSearchActive(false);
     setLeadSearchQuery('');
     setTeamError('');
@@ -252,7 +247,6 @@ export default function AdminModule() {
       leadName: team.leadName,
       leadDno: team.leadDno || '',
       leadEmail: team.leadEmail || '',
-      temporaryPassword: team.temporaryPassword || '',
     });
     setTeamModalOpen(true);
   };
@@ -2276,38 +2270,6 @@ export default function AdminModule() {
               </>
             );
           })()}
-          <div>
-            <label className="block text-xs font-semibold mb-1">
-              Team Lead Password {editingTeam ? '(leave blank to keep current)' : '*'}
-            </label>
-            <div className="relative">
-              <input
-                type={showTempPass ? 'text' : 'password'}
-                required={!editingTeam}
-                minLength={6}
-                value={teamForm.temporaryPassword}
-                onChange={(e) =>
-                  setTeamForm((p) => ({ ...p, temporaryPassword: e.target.value }))
-                }
-                placeholder="Admin-provided password for Team Lead"
-                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 pr-10 text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setShowTempPass((s) => !s)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-admin-ink-variant hover:text-admin-ink"
-                aria-label="Toggle password visibility"
-              >
-                <MaterialIcon
-                  name={showTempPass ? 'visibility_off' : 'visibility'}
-                  className="text-[18px]"
-                />
-              </button>
-            </div>
-            <p className="text-[11px] text-admin-ink-variant mt-1">
-              Only this Admin-provided password is valid for Team Lead sign-in.
-            </p>
-          </div>
           {teamError && (
             <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-medium">
               {teamError}
