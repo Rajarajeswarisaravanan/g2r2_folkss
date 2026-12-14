@@ -11,7 +11,7 @@ import {
   getInitials,
   sanitizeWikiHtml,
 } from '../../lib/wikiService';
-import { MaterialIcon } from '../SharedUI';
+import { MaterialIcon, ModalWrapper } from '../SharedUI';
 import WikiComments from './WikiComments';
 
 export default function WikiPostPage({
@@ -32,6 +32,10 @@ export default function WikiPostPage({
   const [error, setError] = useState('');
   const [shareMsg, setShareMsg] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
@@ -71,6 +75,27 @@ export default function WikiPostPage({
     () => sanitizeWikiHtml(post?.content || ''),
     [post?.content]
   );
+
+  const handleOpenPreview = async () => {
+    if (!post?.attachmentUrl || previewLoading) return;
+    setPreviewOpen(true);
+    setPreviewLoading(true);
+    setError('');
+    try {
+      const signedUrl = await getCommunityAttachmentSignedUrl(post.attachmentUrl);
+      if (!signedUrl) {
+        setError('Attachment preview could not be loaded.');
+        setPreviewOpen(false);
+        return;
+      }
+      setPreviewUrl(signedUrl);
+    } catch (err) {
+      setError(friendlyWikiError(err, 'Could not load attachment preview.'));
+      setPreviewOpen(false);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   const handleDownload = async () => {
     if (!post?.attachmentUrl || downloading) return;
@@ -253,35 +278,6 @@ export default function WikiPostPage({
           dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         />
 
-        {post.attachmentUrl && (
-          <div className="rounded-2xl bg-[#FFF8EE] border border-[#F0E4D2] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="h-10 w-10 rounded-xl bg-white border border-[#F0E4D2] text-[#0E7C86] flex items-center justify-center shrink-0">
-                <MaterialIcon name="attach_file" className="text-[20px]" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold text-[#11324D] truncate">
-                  {post.attachmentName || 'Attachment'}
-                </p>
-                {post.attachmentSize ? (
-                  <p className="text-[11px] text-[#5B7186]">
-                    {formatFileSize(post.attachmentSize)}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={downloading}
-              onClick={handleDownload}
-              className="wiki-btn-lagoon min-h-[44px] disabled:opacity-50"
-            >
-              <MaterialIcon name="download" className="text-[18px]" />
-              {downloading ? 'Preparing...' : 'Download'}
-            </button>
-          </div>
-        )}
-
         <div className="pt-3 border-t border-[#F0E4D2] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -304,6 +300,18 @@ export default function WikiPostPage({
               <MaterialIcon name="share" className="text-[18px]" />
               <span>Share</span>
             </button>
+
+            {post.attachmentUrl && (
+              <button
+                type="button"
+                onClick={handleOpenPreview}
+                title={post.attachmentName || 'Preview attachment'}
+                aria-label="Preview attachment"
+                className="wiki-action-btn min-h-[44px] !px-3"
+              >
+                <span aria-hidden="true">📎</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -321,15 +329,43 @@ export default function WikiPostPage({
               </button>
             )}
 
-            {(isAuthor || canAdminRemove) && !confirmDelete && (
+            {isAuthor && !confirmDelete && (
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#C2255C]/30 bg-[#FCE9F0] text-[#9E1B49] text-xs font-bold hover:bg-[#C2255C] hover:text-white transition"
               >
                 <MaterialIcon name="delete_outline" className="text-[18px]" />
-                <span>{canAdminRemove ? 'Remove' : 'Delete'}</span>
+                <span>Delete</span>
               </button>
+            )}
+
+            {canAdminRemove && !confirmDelete && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAdminMenuOpen((o) => !o)}
+                  aria-label="Post options"
+                  className="h-10 w-10 rounded-xl border border-[#F0E4D2] bg-white text-[#5B7186] hover:text-[#11324D] hover:border-[#0E7C86] inline-flex items-center justify-center transition"
+                >
+                  <MaterialIcon name="more_vert" className="text-[19px]" />
+                </button>
+                {adminMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-36 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-20">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAdminMenuOpen(false);
+                        setConfirmDelete(true);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-[#9E1B49] hover:bg-[#FCE9F0] flex items-center gap-1.5"
+                    >
+                      <MaterialIcon name="delete_outline" className="text-[16px]" />
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -374,6 +410,89 @@ export default function WikiPostPage({
           }}
         />
       </article>
+      {/* ATTACHMENT PREVIEW MODAL */}
+      <ModalWrapper
+        open={previewOpen}
+        onClose={() => {
+          setPreviewOpen(false);
+          setPreviewUrl('');
+        }}
+        title={post.attachmentName || 'Attachment Preview'}
+        subtitle={post.attachmentSize ? formatFileSize(post.attachmentSize) : ''}
+        maxWidth="max-w-xl"
+      >
+        <div className="space-y-4">
+          {previewLoading ? (
+            <div className="h-52 rounded-xl bg-[#FFF8EE] animate-pulse flex items-center justify-center text-xs font-semibold text-[#5B7186]">
+              Loading preview...
+            </div>
+          ) : (
+            (() => {
+              const mime = String(post.attachmentMime || '').toLowerCase();
+              const name = String(post.attachmentName || '').toLowerCase();
+              const isImg =
+                mime.startsWith('image/') ||
+                /\.(png|jpe?g|webp|gif)$/i.test(name);
+              const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(name);
+              const isTxt = mime.startsWith('text/') || /\.txt$/i.test(name);
+
+              if (isImg && previewUrl) {
+                return (
+                  <div className="rounded-xl border border-[#F0E4D2] bg-[#FFF8EE]/50 p-2 flex justify-center">
+                    <img
+                      src={previewUrl}
+                      alt={post.attachmentName || 'Attachment'}
+                      className="max-h-80 rounded-lg object-contain"
+                    />
+                  </div>
+                );
+              }
+              if ((isPdf || isTxt) && previewUrl) {
+                return (
+                  <iframe
+                    src={previewUrl}
+                    title={post.attachmentName || 'Attachment preview'}
+                    className="w-full h-80 rounded-xl border border-[#F0E4D2] bg-white"
+                  />
+                );
+              }
+              return (
+                <div className="rounded-xl border border-[#F0E4D2] bg-[#FFF8EE]/70 p-6 text-center space-y-2">
+                  <MaterialIcon name="description" className="text-[36px] text-[#0E7C86]" />
+                  <p className="text-sm font-bold text-[#11324D]">
+                    {post.attachmentName || 'Attached file'}
+                  </p>
+                  <p className="text-xs text-[#5B7186]">
+                    Preview is not available for this file type. Use Download below to open it.
+                  </p>
+                </div>
+              );
+            })()
+          )}
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#F0E4D2]">
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewOpen(false);
+                setPreviewUrl('');
+              }}
+              className="px-4 py-2 rounded-xl border border-[#F0E4D2] bg-white text-xs font-bold text-[#5B7186]"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={handleDownload}
+              className="wiki-btn-lagoon min-h-[40px] disabled:opacity-50"
+            >
+              <MaterialIcon name="download" className="text-[17px]" />
+              {downloading ? 'Preparing...' : 'Download'}
+            </button>
+          </div>
+        </div>
+      </ModalWrapper>
     </div>
   );
 }

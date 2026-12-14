@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -8,6 +8,30 @@ import { MaterialIcon } from '../SharedUI';
 export default function WikiRichEditor({ initialContent = '', onChange, onEditorReady }) {
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const [selectionBar, setSelectionBar] = useState(null);
+  const wrapperRef = useRef(null);
+
+  const updateSelectionBar = (instance) => {
+    if (!instance || !wrapperRef.current) return;
+    const { empty, from, to } = instance.state.selection;
+    if (empty) {
+      if (!linkModalOpen) setSelectionBar(null);
+      return;
+    }
+    try {
+      const start = instance.view.coordsAtPos(from);
+      const end = instance.view.coordsAtPos(to);
+      const rect = wrapperRef.current.getBoundingClientRect();
+      const centerX = (start.left + end.right) / 2 - rect.left;
+      const topY = Math.min(start.top, end.top) - rect.top;
+      setSelectionBar({
+        left: Math.max(120, Math.min(rect.width - 120, centerX)),
+        top: Math.max(8, topY - 48),
+      });
+    } catch {
+      setSelectionBar(null);
+    }
+  };
 
   const editor = useEditor({
     extensions: [
@@ -24,12 +48,24 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
         },
       }),
       Placeholder.configure({
-        placeholder: 'Write your explanation, code tips, or key takeaways here...',
+        placeholder: 'Write your explanation, code tips, or key takeaways here... (Select text to format)',
       }),
     ],
     content: initialContent || '',
     onUpdate: ({ editor: instance }) => {
       onChange?.(instance.getHTML());
+    },
+    onSelectionUpdate: ({ editor: instance }) => {
+      updateSelectionBar(instance);
+    },
+    onBlur: () => {
+      if (!linkModalOpen) {
+        window.setTimeout(() => {
+          if (!wrapperRef.current?.contains(document.activeElement)) {
+            setSelectionBar(null);
+          }
+        }, 120);
+      }
     },
   });
 
@@ -44,12 +80,13 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
   }
 
   const applyLink = (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     const raw = linkUrl.trim();
     if (!raw) {
       editor.chain().focus().unsetLink().run();
       setLinkModalOpen(false);
       setLinkUrl('');
+      setSelectionBar(null);
       return;
     }
     const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
@@ -58,98 +95,106 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
     setLinkUrl('');
   };
 
-  const ToolbarButton = ({ active, onClick, label, icon, textLabel }) => (
+  const PopButton = ({ active, onClick, label, icon, textLabel }) => (
     <button
       type="button"
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`inline-flex items-center justify-center min-w-[36px] min-h-[36px] px-2 rounded-xl text-xs font-extrabold transition ${
+      className={`inline-flex items-center justify-center min-w-[30px] h-[30px] px-1.5 rounded-lg text-xs font-extrabold transition ${
         active
           ? 'bg-[#0E7C86] text-white'
-          : 'bg-white text-[#11324D] border border-[#F0E4D2] hover:border-[#FF7A3D]'
+          : 'bg-transparent text-[#11324D] hover:bg-[#FFF8EE]'
       }`}
     >
-      {icon ? <MaterialIcon name={icon} className="text-[18px]" /> : textLabel}
+      {icon ? <MaterialIcon name={icon} className="text-[16px]" /> : textLabel}
     </button>
   );
 
   return (
-    <div className="rounded-2xl border border-[#F0E4D2] bg-white overflow-hidden">
-      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#FFF8EE] border-b border-[#F0E4D2]">
-        <ToolbarButton
-          label="Bold"
-          textLabel="B"
-          active={editor.isActive('bold')}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-        />
-        <ToolbarButton
-          label="Italic"
-          icon="format_italic"
-          active={editor.isActive('italic')}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-        />
-        <ToolbarButton
-          label="Heading"
-          textLabel="H2"
-          active={editor.isActive('heading', { level: 2 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-        />
-        <ToolbarButton
-          label="Bullet List"
-          icon="format_list_bulleted"
-          active={editor.isActive('bulletList')}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-        />
-        <ToolbarButton
-          label="Numbered List"
-          icon="format_list_numbered"
-          active={editor.isActive('orderedList')}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        />
-        <ToolbarButton
-          label="Insert Link"
-          icon="link"
-          active={editor.isActive('link') || linkModalOpen}
-          onClick={() => {
-            const existingHref = editor.getAttributes('link')?.href || '';
-            setLinkUrl(existingHref);
-            setLinkModalOpen((o) => !o);
-          }}
-        />
-      </div>
-
-      {linkModalOpen && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#FFF8EE]/70 border-b border-[#F0E4D2]">
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') applyLink(e);
-            }}
-            placeholder="https://example.com/resource"
-            className="flex-1 min-w-[180px] rounded-xl border border-[#F0E4D2] bg-white px-3 py-1.5 text-xs sm:text-sm text-[#11324D]"
-          />
-          <button
-            type="button"
-            onClick={applyLink}
-            className="px-3 py-1.5 rounded-xl bg-[#0E7C86] text-white text-xs font-bold"
-          >
-            Apply Link
-          </button>
-          {editor.isActive('link') && (
-            <button
-              type="button"
+    <div ref={wrapperRef} className="relative rounded-2xl border border-[#F0E4D2] bg-white">
+      {selectionBar && (
+        <div
+          style={{ left: `${selectionBar.left}px`, top: `${selectionBar.top}px` }}
+          className="absolute -translate-x-1/2 z-30 rounded-xl bg-white border border-[#E5D4BA] shadow-xl px-2 py-1.5 flex flex-col gap-1.5 animate-surface-enter"
+        >
+          <div className="flex items-center gap-0.5">
+            <PopButton
+              label="Bold"
+              textLabel="B"
+              active={editor.isActive('bold')}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+            />
+            <PopButton
+              label="Italic"
+              icon="format_italic"
+              active={editor.isActive('italic')}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+            />
+            <PopButton
+              label="Heading"
+              textLabel="H2"
+              active={editor.isActive('heading', { level: 2 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+            />
+            <PopButton
+              label="Bullet List"
+              icon="format_list_bulleted"
+              active={editor.isActive('bulletList')}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+            />
+            <PopButton
+              label="Numbered List"
+              icon="format_list_numbered"
+              active={editor.isActive('orderedList')}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            />
+            <PopButton
+              label="Insert Link"
+              icon="link"
+              active={editor.isActive('link') || linkModalOpen}
               onClick={() => {
-                editor.chain().focus().unsetLink().run();
-                setLinkModalOpen(false);
-                setLinkUrl('');
+                const existingHref = editor.getAttributes('link')?.href || '';
+                setLinkUrl(existingHref);
+                setLinkModalOpen((o) => !o);
               }}
-              className="px-3 py-1.5 rounded-xl bg-white border border-[#F0E4D2] text-xs font-bold text-[#C2255C]"
-            >
-              Remove
-            </button>
+            />
+          </div>
+
+          {linkModalOpen && (
+            <div className="flex items-center gap-1.5 pt-1 border-t border-[#F0E4D2]">
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyLink(e);
+                }}
+                placeholder="https://..."
+                className="w-44 rounded-lg border border-[#F0E4D2] bg-[#FFF8EE]/50 px-2 py-1 text-xs text-[#11324D]"
+              />
+              <button
+                type="button"
+                onClick={applyLink}
+                className="px-2.5 py-1 rounded-lg bg-[#0E7C86] text-white text-[11px] font-bold"
+              >
+                Apply
+              </button>
+              {editor.isActive('link') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor.chain().focus().unsetLink().run();
+                    setLinkModalOpen(false);
+                    setLinkUrl('');
+                  }}
+                  className="px-2 py-1 rounded-lg bg-[#FCE9F0] text-[#C2255C] text-[11px] font-bold"
+                >
+                  Unlink
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
