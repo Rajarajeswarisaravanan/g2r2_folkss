@@ -1816,11 +1816,15 @@ export default function LeadModule() {
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (!meetupForm.title.trim()) return;
+                        if (!meetupForm.meetingLink.trim() && !meetupForm.location.trim()) {
+                          showToast('Please enter a meeting link or a venue/location.', 'info');
+                          return;
+                        }
                         scheduleMeetup(meetupForm);
                         setMeetupForm({
                           title: '',
                           location: '',
-                          date: '2026-12-16',
+                          date: todayIso,
                           time: '05:00 PM',
                           meetingLink: '',
                           linkEnabled: true,
@@ -1840,17 +1844,16 @@ export default function LeadModule() {
                           onChange={(e) =>
                             setMeetupForm((p) => ({ ...p, title: e.target.value }))
                           }
-                          placeholder="Title"
+                          placeholder="Title *"
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                         <input
-                          type="text"
-                          required
-                          value={meetupForm.location}
+                          type="url"
+                          value={meetupForm.meetingLink}
                           onChange={(e) =>
-                            setMeetupForm((p) => ({ ...p, location: e.target.value }))
+                            setMeetupForm((p) => ({ ...p, meetingLink: e.target.value }))
                           }
-                          placeholder="Location (e.g., Google Meet Room A)"
+                          placeholder="Meeting Link (https://meet.google.com/...)"
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                         <input
@@ -1870,17 +1873,22 @@ export default function LeadModule() {
                           onChange={(e) =>
                             setMeetupForm((p) => ({ ...p, time: e.target.value }))
                           }
-                          placeholder="Time (e.g., 05:00 PM)"
+                          placeholder="Time (e.g., 05:00 PM or 17:30)"
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                       </div>
                       <input
-                        type="url"
-                        value={meetupForm.meetingLink}
+                        type="text"
+                        required={!meetupForm.meetingLink.trim()}
+                        value={meetupForm.location}
                         onChange={(e) =>
-                          setMeetupForm((p) => ({ ...p, meetingLink: e.target.value }))
+                          setMeetupForm((p) => ({ ...p, location: e.target.value }))
                         }
-                        placeholder="Optional Meeting Link (https://meet.google.com/...)"
+                        placeholder={
+                          meetupForm.meetingLink.trim()
+                            ? 'Venue / Location (optional when link is added)'
+                            : 'Venue / Location (required when no link)'
+                        }
                         className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                       />
                       <label className="flex items-center gap-2 text-xs text-on-surface cursor-pointer">
@@ -2006,94 +2014,98 @@ export default function LeadModule() {
                     </form>
                   )}
 
-                  {sortedTalks.map((t) => {
-                    const isPending = t.status === 'Pending';
-                    const talkNote = talkReviewNotes[t.id] ?? t.leadNote ?? '';
-                    return (
-                      <div
-                        key={t.id}
-                        className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 shadow-subtle"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-outline">
-                            <span className="font-mono tabular-nums font-semibold text-on-surface-variant">
-                              {t.mandatory ? 'Mandatory' : `${t.votes.length} votes`}
-                            </span>
-                            <span>·</span>
-                            <span>
-                              Requested by {t.requesterName} · Speaker: {t.preferredSpeaker}
-                            </span>
-                            {(t.status === 'Scheduled' || t.status === 'Completed') &&
-                              t.scheduledDate && (
-                                <span className="font-mono tabular-nums text-on-surface-variant">
-                                  · {t.scheduledDate}
-                                  {t.scheduledTime ? ` (${t.scheduledTime})` : ''}
-                                </span>
-                              )}
-                          </div>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${t.status === 'Pending'
-                              ? 'bg-warning-container text-on-warning-container'
-                              : t.status === 'Scheduled' || t.status === 'Completed'
-                                ? 'bg-success-container text-on-success-container'
-                                : t.status === 'Lead approved'
-                                  ? 'bg-accent-cyan-soft text-primary'
-                                  : 'bg-error-container text-on-error-container'
-                              }`}
+                  {sortedTalks.length === 0 ? (
+                    <div className="rounded-xl bg-surface-bright border border-outline-variant p-6 text-center text-xs text-on-surface-variant">
+                      No talk requests in your team yet.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {sortedTalks.map((t) => {
+                        const isPending = t.status === 'Pending';
+                        const voteCount = (t.votes || []).length;
+                        const statusStyle =
+                          t.status === 'Pending'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : t.status === 'Scheduled' || t.status === 'Completed'
+                              ? 'bg-success-container text-on-success-container'
+                              : t.status === 'Lead approved'
+                                ? 'bg-accent-cyan-soft text-primary'
+                                : 'bg-error-container text-on-error-container';
+                        return (
+                          <div
+                            key={t.id}
+                            className="rounded-xl bg-surface-bright border border-outline-variant p-4 shadow-subtle flex flex-col justify-between gap-2.5 min-w-0"
                           >
-                            {t.status}
-                          </span>
-                        </div>
-
-                        <h3 className="font-headline text-base font-bold text-on-surface">
-                          {t.topic}
-                        </h3>
-                        <p className="text-xs text-on-surface-variant">{t.reason}</p>
-
-                        {isPending && (
-                          <div className="pt-2 border-t border-outline-variant grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-                            <div className="md:col-span-8">
-                              <label className="block text-[10px] font-semibold uppercase text-outline mb-0.5">
-                                Note for Admin
-                              </label>
-                              <input
-                                type="text"
-                                value={talkNote}
-                                onChange={(e) =>
-                                  setTalkReviewNotes((p) => ({
-                                    ...p,
-                                    [t.id]: e.target.value,
-                                  }))
-                                }
-                                placeholder="Optional note for Admin..."
-                                className="w-full rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs"
-                              />
+                            <div className="space-y-1.5 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <h3 className="font-headline text-sm font-bold text-on-surface leading-snug break-words">
+                                  {t.topic}
+                                  {t.preferredSpeaker ? ` — ${t.preferredSpeaker}` : ''}
+                                </h3>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${statusStyle}`}
+                                >
+                                  {t.status}
+                                </span>
+                              </div>
+                              <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2">
+                                {t.reason}
+                              </p>
+                              {(t.status === 'Scheduled' || t.status === 'Completed') &&
+                                t.scheduledDate && (
+                                  <p className="text-[11px] font-mono text-on-surface-variant tabular-nums">
+                                    {t.scheduledDate}
+                                    {t.scheduledTime ? ` · ${t.scheduledTime}` : ''}
+                                  </p>
+                                )}
                             </div>
-                            <div className="md:col-span-4 flex flex-wrap justify-end gap-2 md:pt-4">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  reviewTalkRequest(t.id, 'reject', '', talkNote)
-                                }
-                                className="px-3 py-1.5 rounded-lg border border-error text-error text-xs font-semibold"
-                              >
-                                Reject
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  reviewTalkRequest(t.id, 'approve', '', talkNote)
-                                }
-                                className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold"
-                              >
-                                Approve &amp; Send to Admin
-                              </button>
+
+                            <div className="pt-2 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {t.mandatory ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-purple-200 bg-purple-100 text-purple-800 text-[10px] font-bold shrink-0">
+                                    <MaterialIcon name="campaign" className="text-[13px]" />
+                                    Mandatory
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-outline-variant bg-surface text-xs font-bold font-mono tabular-nums text-on-surface shrink-0">
+                                    <MaterialIcon name="arrow_upward" className="text-[14px] text-primary" />
+                                    {voteCount}
+                                  </span>
+                                )}
+                                <span className="text-[11px] text-outline truncate">
+                                  {t.requesterName}
+                                </span>
+                              </div>
+
+                              {isPending && (
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      reviewTalkRequest(t.id, 'reject', '', talkReviewNotes[t.id] || '')
+                                    }
+                                    className="px-2.5 py-1 rounded-lg border border-error text-error text-[11px] font-semibold hover:bg-error-container/40 transition"
+                                  >
+                                    Reject
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      reviewTalkRequest(t.id, 'approve', '', talkReviewNotes[t.id] || '')
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-semibold hover:opacity-90 transition"
+                                  >
+                                    Send to Admin
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -104,6 +104,62 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+export function parseMeetupDateTime(dateStr, timeStr) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const dateParts = dateStr.trim().split('-').map(Number);
+  if (dateParts.length !== 3 || dateParts.some(Number.isNaN)) return null;
+  const [y, m, d] = dateParts;
+
+  let hours = 17;
+  let minutes = 0;
+  if (timeStr && typeof timeStr === 'string') {
+    const match = timeStr
+      .trim()
+      .match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(AM|PM)?$/i);
+    if (match) {
+      hours = Number(match[1]);
+      minutes = match[2] ? Number(match[2]) : 0;
+      const meridiem = (match[3] || '').toUpperCase();
+      if (meridiem === 'PM' && hours < 12) hours += 12;
+      if (meridiem === 'AM' && hours === 12) hours = 0;
+    }
+  }
+  const start = new Date(y, m - 1, d, hours, minutes, 0, 0);
+  if (Number.isNaN(start.getTime())) return null;
+  return start;
+}
+
+export function getMeetupTimeWindow(dateStr, timeStr, fallbackStartAt, fallbackEndAt) {
+  const parsedStart = parseMeetupDateTime(dateStr, timeStr);
+  const start =
+    parsedStart ||
+    (fallbackStartAt && !Number.isNaN(new Date(fallbackStartAt).getTime())
+      ? new Date(fallbackStartAt)
+      : null);
+  if (!start) return null;
+
+  const twoHoursLater = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+  const parsedEnd =
+    fallbackEndAt && !Number.isNaN(new Date(fallbackEndAt).getTime())
+      ? new Date(fallbackEndAt)
+      : null;
+  const end =
+    parsedEnd && parsedEnd.getTime() > start.getTime()
+      ? new Date(Math.max(parsedEnd.getTime(), twoHoursLater.getTime()))
+      : twoHoursLater;
+
+  const toLocalIso = (dt) =>
+    `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:00`;
+
+  return {
+    start,
+    end,
+    fifteenMinBefore: new Date(start.getTime() - 15 * 60 * 1000),
+    startAt: toLocalIso(start),
+    endAt: toLocalIso(end),
+  };
+}
+
 export function GroupCalendar({
   meetups,
   talks,
@@ -115,10 +171,16 @@ export function GroupCalendar({
   onCancelMeetup,
 }) {
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'meetups' | 'talks'
-  const now = new Date();
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const now = new Date(nowTick);
   const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  const [year, setYear] = useState(2026);
-  const [month, setMonth] = useState(11); // 0-indexed -> 11 = December 2026
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState(() => new Date().getMonth());
   const [selectedDate, setSelectedDate] = useState(todayIso);
   const [editingNotesId, setEditingNotesId] = useState(null);
   const [notesDraft, setNotesDraft] = useState('');
@@ -163,15 +225,14 @@ export function GroupCalendar({
 
   const selectedEvents = eventsByDate[selectedDate] || { meetups: [], talks: [] };
 
-  // Demo time window check: allow join if linkEnabled and within 15 min of startAt or simulated Dec 10/12 active demo
-  const isJoinWindowOpen = (m) => {
-    if (!m.meetingLink || m.linkEnabled === false) return false;
-    const now = new Date();
-    const start = new Date(m.startAt);
-    const end = new Date(m.endAt);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
-    const fifteenMinBefore = new Date(start.getTime() - 15 * 60 * 1000);
-    return now >= fifteenMinBefore && now <= end;
+  // Time window check: allow join if linkEnabled and within 15 min before scheduled start through end
+  const getJoinWindowState = (m) => {
+    if (!m.meetingLink || m.linkEnabled === false) return 'disabled';
+    const win = getMeetupTimeWindow(m.date, m.time, m.startAt, m.endAt);
+    if (!win) return 'open';
+    if (nowTick < win.fifteenMinBefore.getTime()) return 'upcoming';
+    if (nowTick > win.end.getTime()) return 'ended';
+    return 'open';
   };
 
   const upcomingMeetups = [...meetups].sort((a, b) => a.date.localeCompare(b.date));
@@ -314,30 +375,29 @@ export function GroupCalendar({
             ) : (
               <div className="space-y-3">
                 {selectedEvents.meetups.map((m) => {
-                  const joinReady = isJoinWindowOpen(m);
+                  const joinState = getJoinWindowState(m);
+                  const joinReady = joinState === 'open';
                   return (
                     <div
                       key={m.id}
                       className="rounded-lg border border-purple-200 bg-purple-50/70 p-3 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-600 text-white">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-600 text-white shrink-0">
                             Meetup · {m.status}
                           </span>
-                          <span className="text-xs font-mono text-on-surface-variant tabular-nums">
-                            {m.time}
+                          <span className="text-sm font-semibold text-on-surface truncate">
+                            {m.title}
                           </span>
                         </div>
-                        <span className="text-xs text-on-surface-variant">{m.location}</span>
+                        <span className="text-xs font-mono text-on-surface-variant tabular-nums shrink-0">
+                          {m.time}
+                        </span>
                       </div>
-                      <p className="text-sm font-semibold text-on-surface">{m.title}</p>
-                      {m.description && (
-                        <p className="text-xs text-on-surface-variant">{m.description}</p>
-                      )}
 
-                      {m.meetingLink && (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {m.meetingLink ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           <a
                             href={joinReady ? m.meetingLink : undefined}
                             target="_blank"
@@ -354,7 +414,11 @@ export function GroupCalendar({
                             <MaterialIcon name="videocam" className="text-[15px]" />
                             {joinReady
                               ? 'Join meeting'
-                              : 'Link opens 15 minutes before start'}
+                              : joinState === 'ended'
+                                ? 'Meeting ended'
+                                : joinState === 'disabled'
+                                  ? 'Event disabled'
+                                  : 'Link opens 15 minutes before start'}
                           </a>
                           <button
                             type="button"
@@ -364,6 +428,16 @@ export function GroupCalendar({
                             <MaterialIcon name="content_copy" className="text-[14px]" />
                             Copy link
                           </button>
+                          {m.location && (
+                            <span className="text-[11px] text-on-surface-variant">
+                              · {m.location}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-on-surface pt-0.5">
+                          <MaterialIcon name="location_on" className="text-[15px] text-purple-600 shrink-0" />
+                          <span>Venue: {m.location || 'Venue TBD'}</span>
                         </div>
                       )}
 

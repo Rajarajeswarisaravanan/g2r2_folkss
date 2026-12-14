@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { pickRandomTeamTheme } from '../data/teamThemes';
+import { getMeetupTimeWindow } from '../components/SharedUI';
 import {
   ADMIN_ACCOUNTS,
   ALL_TEAM_CATALOG,
@@ -2229,8 +2230,12 @@ export function AppProvider({ children }) {
       showToast('Past dates cannot be scheduled. Choose today or an upcoming date.', 'error');
       return;
     }
-    const format = meetingLink ? 'Online' : 'In-person';
-    const isEnabled = linkEnabled !== undefined ? Boolean(linkEnabled) : Boolean(meetingLink);
+    const cleanLink = (meetingLink || '').trim();
+    const cleanLocation = (location || '').trim();
+    const cleanTime = (time || '').trim() || '05:00 PM';
+    const timeWin = getMeetupTimeWindow(date, cleanTime);
+    const format = cleanLink ? 'Online' : 'In-person';
+    const isEnabled = linkEnabled !== undefined ? Boolean(linkEnabled) : Boolean(cleanLink);
     const item = {
       id: makeId('meet'),
       groupId: leadGroupId,
@@ -2239,12 +2244,12 @@ export function AppProvider({ children }) {
       title,
       description: `Cohort meetup led by ${leadGroup?.leadName || 'Team Lead'}.`,
       date,
-      time: time || '05:00 PM',
-      startAt: `${date}T17:00:00`,
-      endAt: `${date}T18:00:00`,
+      time: cleanTime,
+      startAt: timeWin?.startAt || `${date}T17:00:00`,
+      endAt: timeWin?.endAt || `${date}T19:00:00`,
       format,
-      location: location || 'Online Room',
-      meetingLink: meetingLink || '',
+      location: cleanLocation || (cleanLink ? '' : 'Venue TBD'),
+      meetingLink: cleanLink,
       linkEnabled: isEnabled,
       status: 'Scheduled',
       notes: '',
@@ -2259,7 +2264,7 @@ export function AppProvider({ children }) {
           teamName: leadGroup?.name || 'Team',
           icon: 'event',
           title: `Meetup Event Enabled: ${title}`,
-          body: `${title} on ${date} at ${time || '05:00 PM'} (${format}) for ${leadGroup?.name || 'your team'}.`,
+          body: `${title} on ${date} at ${cleanTime} (${format}) for ${leadGroup?.name || 'your team'}.`,
           time: 'Just now',
           read: false,
         }
@@ -2289,6 +2294,15 @@ export function AppProvider({ children }) {
         const targetGroupId = target?.groupId || leadGroupId;
         const targetTeamName = target?.teamName || leadGroup?.name || 'Team';
         const justEnabled = patch.linkEnabled === true && !target?.linkEnabled;
+        const nextDate = patch.date ?? target?.date;
+        const nextTime = patch.time ?? target?.time;
+        const nextWin =
+          patch.date !== undefined || patch.time !== undefined
+            ? getMeetupTimeWindow(nextDate, nextTime)
+            : null;
+        const nextPatch = nextWin
+          ? { ...patch, startAt: nextWin.startAt, endAt: nextWin.endAt }
+          : patch;
         const notif =
           justEnabled && targetGroupId
             ? {
@@ -2300,14 +2314,14 @@ export function AppProvider({ children }) {
                 teamName: targetTeamName,
                 icon: 'event',
                 title: `Meetup Event Enabled: ${patch.title || target?.title || 'Meetup'}`,
-                body: `${patch.title || target?.title || 'Meetup'} on ${target?.date || ''} at ${target?.time || ''} is now live for ${targetTeamName}.`,
+                body: `${patch.title || target?.title || 'Meetup'} on ${nextDate || ''} at ${nextTime || ''} is now live for ${targetTeamName}.`,
                 time: 'Just now',
                 read: false,
               }
             : null;
         return {
           ...prev,
-          meetups: prev.meetups.map((m) => (m.id === meetupId ? { ...m, ...patch } : m)),
+          meetups: prev.meetups.map((m) => (m.id === meetupId ? { ...m, ...nextPatch } : m)),
           notifications: notif ? [notif, ...(prev.notifications || [])] : prev.notifications,
         };
       },
