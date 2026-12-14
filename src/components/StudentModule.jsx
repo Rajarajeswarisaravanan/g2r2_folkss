@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { GroupCalendar, MaterialIcon, ModalWrapper, PwaBar } from './SharedUI';
+import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell, PwaBar } from './SharedUI';
 
 function GroupSwitcherChip({ groups, activeGroup, onSelectGroup, onAllGroups }) {
   const [open, setOpen] = useState(false);
@@ -93,7 +93,6 @@ export default function StudentModule() {
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [teamSwitcherOpen, setTeamSwitcherOpen] = useState(false);
   const [leadAuthTarget, setLeadAuthTarget] = useState(null);
   const [leadAuthPass, setLeadAuthPass] = useState('');
@@ -148,6 +147,7 @@ export default function StudentModule() {
   const visibleNotifications = useMemo(
     () =>
       (data.notifications || []).filter((n) => {
+        if (n.scope === 'admin') return false;
         if (n.scope === 'user') {
           return (
             (n.recipientId && myNotifIds.has(n.recipientId)) ||
@@ -163,7 +163,38 @@ export default function StudentModule() {
     [data.notifications, studentGroupIdSet, myNotifIds, currentStudent?.name]
   );
 
-  const unreadCount = visibleNotifications.filter((n) => !n.read).length;
+  const handleNotificationClick = (notif, meta) => {
+    markAllNotificationsRead([notif.id]);
+    const tag = meta?.tag;
+    if (tag === 'wiki') {
+      const targetPath =
+        notif.wikiRoute || (notif.wikiSlug ? `/wiki/${notif.wikiSlug}` : '/wiki');
+      navigateWiki(targetPath);
+      return;
+    }
+    const targetGroupId =
+      notif.groupId && studentGroupIdSet.has(notif.groupId)
+        ? notif.groupId
+        : activeGroupId || studentGroups[0]?.id || null;
+    if (tag === 'talkup') {
+      if (targetGroupId) selectGroup(targetGroupId, 'hub');
+      else setStudentPage('hub');
+      setStudentHubTab('talks');
+      return;
+    }
+    if (tag === 'meetup') {
+      if (targetGroupId) selectGroup(targetGroupId, 'hub');
+      else setStudentPage('hub');
+      setStudentHubTab('meetups');
+      return;
+    }
+    if (tag === 'task') {
+      if (targetGroupId) selectGroup(targetGroupId, 'tasks');
+      else setStudentPage('tasks');
+      return;
+    }
+    setStudentPage('overview');
+  };
 
   const hasAccessToActiveGroup = useMemo(() => {
     if (!activeGroupId) return false;
@@ -174,7 +205,11 @@ export default function StudentModule() {
   const groupTasks = useMemo(() => {
     if (!activeGroupId) return [];
     return data.tasks
-      .filter((t) => t.groupId === activeGroupId)
+      .filter(
+        (t) =>
+          t.groupId === activeGroupId &&
+          (!t.assignedStudentId || t.assignedStudentId === currentStudent?.id)
+      )
       .map((task) => {
         const sub = data.submissions.find(
           (s) => s.taskId === task.id && s.studentId === currentStudent?.id
@@ -747,83 +782,12 @@ export default function StudentModule() {
 
           <div className="flex items-center gap-2 shrink-0">
             <PwaBar isOnline={isOnline} canInstall={canInstall} onInstall={promptInstall} />
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notifications"
-                className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
-              >
-                <MaterialIcon name="notifications" className="text-[20px]" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
-                  <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
-                    <span className="font-headline text-sm font-semibold text-on-surface">
-                      Recent Updates
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        markAllNotificationsRead(visibleNotifications.map((n) => n.id))
-                      }
-                      className="text-xs font-semibold text-primary hover:underline"
-                    >
-                      Mark all read
-                    </button>
-                  </div>
-                  <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-                    {visibleNotifications.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-on-surface-variant">
-                        No notifications for your teams or Global Wiki yet.
-                      </p>
-                    ) : (
-                      visibleNotifications.map((n) => {
-                        const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
-                        return (
-                          <div
-                            key={n.id}
-                            className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}
-                          >
-                            <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
-                              <MaterialIcon name={n.icon} className="text-[16px]" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-semibold text-on-surface">
-                                  {n.title}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-                                    isWikiGlobal
-                                      ? 'bg-purple-100 text-purple-800'
-                                      : 'bg-slate-100 text-slate-700'
-                                  }`}
-                                >
-                                  {isWikiGlobal ? 'Global Wiki' : n.teamName || 'Team'}
-                                </span>
-                                <span className="text-[10px] text-outline ml-auto">
-                                  {n.time}
-                                </span>
-                              </div>
-                              <p className="text-xs text-on-surface-variant mt-0.5">
-                                {n.body}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            <NotificationBell
+              notifications={visibleNotifications}
+              onMarkAllRead={markAllNotificationsRead}
+              onNotificationClick={handleNotificationClick}
+              emptyText="No notifications for your teams or Global Wiki yet."
+            />
           </div>
         </header>
 
@@ -1573,12 +1537,9 @@ export default function StudentModule() {
                         className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                       />
                     </div>
-                    <button
-                      type="submit"
-                      className="w-full rounded-lg bg-primary text-on-primary py-2.5 text-sm font-semibold hover:bg-primary-container transition"
-                    >
+                    <Button3D type="submit" className="w-full">
                       Submit Talk Request
-                    </button>
+                    </Button3D>
                   </form>
 
                   <div className="lg:col-span-7 space-y-4">
@@ -1605,20 +1566,29 @@ export default function StudentModule() {
                             key={t.id}
                             className="rounded-xl bg-surface-bright border border-outline-variant p-4 flex gap-3.5"
                           >
-                            <button
-                              type="button"
-                              onClick={() => toggleTalkVote(t.id)}
-                              className={`h-14 w-12 rounded-xl border flex flex-col items-center justify-center shrink-0 transition ${
-                                voted
-                                  ? 'bg-primary text-on-primary border-primary'
-                                  : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary/50'
-                              }`}
-                            >
-                              <MaterialIcon name="arrow_upward" className="text-[17px]" />
-                              <span className="text-xs font-bold font-mono tabular-nums">
-                                {t.votes.length}
-                              </span>
-                            </button>
+                            {t.mandatory ? (
+                              <div className="h-14 w-16 rounded-xl border border-purple-200 bg-purple-100 text-purple-800 flex flex-col items-center justify-center shrink-0 px-1">
+                                <MaterialIcon name="campaign" className="text-[17px]" />
+                                <span className="text-[9px] font-bold uppercase tracking-wide">
+                                  Mandatory
+                                </span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => toggleTalkVote(t.id)}
+                                className={`h-14 w-12 rounded-xl border flex flex-col items-center justify-center shrink-0 transition ${
+                                  voted
+                                    ? 'bg-primary text-on-primary border-primary'
+                                    : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary/50'
+                                }`}
+                              >
+                                <MaterialIcon name="arrow_upward" className="text-[17px]" />
+                                <span className="text-xs font-bold font-mono tabular-nums">
+                                  {t.votes.length}
+                                </span>
+                              </button>
+                            )}
 
                             <div className="flex-1 min-w-0 space-y-1.5">
                               <div className="flex items-start justify-between gap-2">
@@ -1996,12 +1966,9 @@ export default function StudentModule() {
                     className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="w-full rounded-lg bg-primary text-on-primary py-2.5 text-sm font-semibold hover:bg-primary-container transition"
-                >
+                <Button3D type="submit" className="w-full">
                   Submit Evidence
-                </button>
+                </Button3D>
               </form>
             )}
           </div>
@@ -2056,19 +2023,12 @@ export default function StudentModule() {
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowcaseOpen(false)}
-              className="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface-variant"
-            >
+            <Button3D variant="neutral" size="sm" onClick={() => setShowcaseOpen(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold"
-            >
+            </Button3D>
+            <Button3D type="submit" size="sm">
               Publish
-            </button>
+            </Button3D>
           </div>
         </form>
       </ModalWrapper>

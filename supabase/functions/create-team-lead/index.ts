@@ -1,4 +1,10 @@
+// @ts-ignore: Deno URL import (resolved at runtime by Supabase Edge Functions / Deno LSP)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+declare const Deno: {
+  serve: (handler: (req: Request) => Response | Promise<Response>) => void;
+  env: { get: (key: string) => string | undefined };
+};
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

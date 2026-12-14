@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { MaterialIcon, ModalWrapper } from './SharedUI';
+import { Button3D, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -35,6 +35,9 @@ export default function AdminModule() {
     updateAdminProfile,
     acceptTalkUp,
     declineTalkUp,
+    createAdminTalk,
+    assignAdminTask,
+    markAllNotificationsRead,
     signOut,
     clearAllData,
     showToast,
@@ -67,6 +70,8 @@ export default function AdminModule() {
 
   // User Management (CSV/Excel + Unique D.No) state
   const [userSearch, setUserSearch] = useState('');
+  const [userTeamFilter, setUserTeamFilter] = useState('all');
+  const [userPage, setUserPage] = useState(1);
   const [excelRows, setExcelRows] = useState([]);
   const [excelFileName, setExcelFileName] = useState('');
   const [manualUserOpen, setManualUserOpen] = useState(false);
@@ -79,6 +84,26 @@ export default function AdminModule() {
   });
   const [manualUserError, setManualUserError] = useState('');
   const [deleteUserTarget, setDeleteUserTarget] = useState(null);
+  const [adminTaskOpen, setAdminTaskOpen] = useState(false);
+  const [adminTaskError, setAdminTaskError] = useState('');
+  const [jobSearch, setJobSearch] = useState('');
+  const [jobTeamFilter, setJobTeamFilter] = useState('all');
+  const [adminTalkOpen, setAdminTalkOpen] = useState(false);
+  const [adminTalkError, setAdminTalkError] = useState('');
+  const [adminTalkForm, setAdminTalkForm] = useState({
+    topic: '',
+    speaker: '',
+    description: '',
+    teamId: 'all',
+  });
+  const [adminTaskForm, setAdminTaskForm] = useState({
+    scope: 'all', // 'all' | 'team' | 'student'
+    title: '',
+    description: '',
+    teamId: '',
+    studentId: '',
+    dueDate: '',
+  });
 
   // Admin Profile state
   const [adminProfForm, setAdminProfForm] = useState({
@@ -287,6 +312,54 @@ export default function AdminModule() {
     groups: activeTeams,
   };
 
+  const adminNotifIds = useMemo(
+    () => new Set([profile?.user_id, data.adminConfig?.id, adminActor.id, 'admin'].filter(Boolean)),
+    [profile?.user_id, data.adminConfig?.id, adminActor.id]
+  );
+
+  const visibleNotifications = useMemo(
+    () =>
+      (data.notifications || []).filter((n) => {
+        if (n.scope === 'user') {
+          return (
+            (n.recipientId && adminNotifIds.has(n.recipientId)) ||
+            (!n.recipientId && n.recipientName === adminActor.name)
+          );
+        }
+        return true;
+      }),
+    [data.notifications, adminNotifIds, adminActor.name]
+  );
+
+  const handleNotificationClick = (notif, meta) => {
+    markAllNotificationsRead([notif.id]);
+    const tag = meta?.tag;
+    if (tag === 'wiki') {
+      const targetPath =
+        notif.wikiRoute || (notif.wikiSlug ? `/wiki/${notif.wikiSlug}` : '/wiki');
+      navigateWiki(targetPath);
+      return;
+    }
+    if (tag === 'talkup') {
+      setAdminPage('hub');
+      setAdminHubTab('talkups');
+      return;
+    }
+    if (tag === 'meetup') {
+      setAdminPage('hub');
+      setAdminHubTab('meetups');
+      return;
+    }
+    if (tag === 'task') {
+      if (notif.groupId && activeTeams.some((t) => t.id === notif.groupId)) {
+        setSelectedTeamId(notif.groupId);
+      }
+      setAdminPage('teams');
+      return;
+    }
+    setAdminPage('hub');
+  };
+
   const navContent = (
     <div className="flex flex-col h-full bg-white border-r border-admin-outline-variant">
       <div className="p-4 border-b border-admin-outline-variant flex items-center justify-between gap-2">
@@ -391,6 +464,21 @@ export default function AdminModule() {
         <button
           type="button"
           onClick={() => {
+            setAdminPage('jobs');
+            setMobileNavOpen(false);
+          }}
+          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition ${adminPage === 'jobs'
+            ? 'bg-admin-primary text-white shadow-sm'
+            : 'text-admin-ink-variant hover:bg-admin-surface-low hover:text-admin-ink'
+            }`}
+        >
+          <MaterialIcon name="work" className="text-[19px]" />
+          Jobs
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
             setAdminProfError('');
             setAdminProfSuccess('');
             setAdminProfForm({
@@ -478,12 +566,12 @@ export default function AdminModule() {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="lg:hidden sticky top-0 z-20 bg-admin-surface/95 backdrop-blur border-b border-admin-outline-variant px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-admin-surface/95 backdrop-blur border-b border-admin-outline-variant px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="p-1.5 rounded-lg border border-admin-outline-variant bg-white text-admin-ink"
+              className="lg:hidden p-1.5 rounded-lg border border-admin-outline-variant bg-white text-admin-ink"
               aria-label="Open menu"
             >
               <MaterialIcon name="menu" />
@@ -492,6 +580,13 @@ export default function AdminModule() {
               G2R2 Folks Admin
             </span>
           </div>
+
+          <NotificationBell
+            notifications={visibleNotifications}
+            onMarkAllRead={markAllNotificationsRead}
+            onNotificationClick={handleNotificationClick}
+            emptyText="No cohort notifications yet."
+          />
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
@@ -509,14 +604,10 @@ export default function AdminModule() {
                         Create squads, assign team leads, and manage student rosters
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={openAddTeam}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-purple-pink-gradient text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition shadow-admin-card"
-                    >
+                    <Button3D onClick={openAddTeam}>
                       <MaterialIcon name="add" className="text-[17px]" />
                       Add New Team
-                    </button>
+                    </Button3D>
                   </div>
 
                   <div className="relative max-w-md">
@@ -597,30 +688,29 @@ export default function AdminModule() {
                               className="pt-2 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[11px] sm:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
-                              <button
-                                type="button"
+                              <Button3D
+                                size="sm"
+                                bgColor={theme.primary}
                                 onClick={() => setSelectedTeamId(team.id)}
-                                className="font-bold hover:underline truncate"
-                                style={{ color: theme.dark }}
                               >
                                 <span className="md:hidden">Open ▾</span>
                                 <span className="hidden md:inline">View roster →</span>
-                              </button>
-                              <div className="flex items-center gap-2 md:gap-3 shrink-0">
-                                <button
-                                  type="button"
+                              </Button3D>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Button3D
+                                  variant="neutral"
+                                  size="sm"
                                   onClick={() => openEditTeam(team)}
-                                  className="font-semibold text-slate-700 hover:text-slate-950"
                                 >
                                   Edit
-                                </button>
-                                <button
-                                  type="button"
+                                </Button3D>
+                                <Button3D
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => setDeleteTarget(team)}
-                                  className="font-semibold text-error hover:underline"
                                 >
                                   Delete
-                                </button>
+                                </Button3D>
                               </div>
                             </div>
                           </div>
@@ -648,32 +738,32 @@ export default function AdminModule() {
                   return (
                     <div className="space-y-6 animate-surface-enter">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <button
-                          type="button"
+                        <Button3D
+                          variant="neutral"
+                          size="sm"
                           onClick={() => setSelectedTeamId(null)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-admin-primary hover:underline"
                         >
                           ← All teams
-                        </button>
+                        </Button3D>
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                          <Button3D
+                            variant="neutral"
+                            size="sm"
                             onClick={() => openEditTeam(selectedTeam)}
-                            className="px-3.5 py-2 rounded-lg border border-admin-outline-variant bg-white text-xs font-semibold text-admin-ink"
                           >
                             Edit
-                          </button>
-                          <button
-                            type="button"
+                          </Button3D>
+                          <Button3D
+                            size="sm"
+                            variant="purple"
                             onClick={() => {
                               setStudentForm({ dno: '', name: '', email: '', password: '' });
                               setAddStudentOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold hover:bg-admin-primary-container"
                           >
                             <MaterialIcon name="person_add" className="text-[16px]" />
                             Add student
-                          </button>
+                          </Button3D>
                         </div>
                       </div>
 
@@ -747,7 +837,7 @@ export default function AdminModule() {
                             <div className="flex items-center justify-between gap-2">
                               <div>
                                 <h2 className="font-admin-headline text-base font-bold text-admin-ink">
-                                  Active Tasks (Due Date Open) ({activeDueTasks.length})
+                                  Active Tasks
                                 </h2>
                                 <p className="text-xs text-admin-ink-variant">
                                   Tasks assigned to this team whose due date has not ended yet
@@ -845,24 +935,24 @@ export default function AdminModule() {
                                       </p>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
-                                      <button
-                                        type="button"
+                                      <Button3D
+                                        variant="danger"
+                                        size="sm"
                                         onClick={() =>
                                           rejectMembership(selectedTeam.id, req.user_id)
                                         }
-                                        className="px-3 py-1.5 rounded-lg border border-error text-error text-xs font-semibold hover:bg-error-container/40"
                                       >
                                         Reject
-                                      </button>
-                                      <button
-                                        type="button"
+                                      </Button3D>
+                                      <Button3D
+                                        variant="purple"
+                                        size="sm"
                                         onClick={() =>
                                           approveMembership(selectedTeam.id, req.user_id)
                                         }
-                                        className="px-3 py-1.5 rounded-lg bg-admin-primary text-white text-xs font-semibold hover:bg-admin-primary-container"
                                       >
                                         Approve
-                                      </button>
+                                      </Button3D>
                                     </div>
                                   </div>
                                 );
@@ -876,7 +966,7 @@ export default function AdminModule() {
                       <div className="space-y-3">
                         <div>
                           <h2 className="font-admin-headline text-lg font-bold text-admin-ink">
-                            Student roster ({roster.length} students)
+                            Student roster
                           </h2>
                           <p className="text-xs text-admin-ink-variant">
                             Tap a student card to view details
@@ -910,16 +1000,17 @@ export default function AdminModule() {
                                 className="pt-2 border-t border-admin-outline-variant flex items-center justify-between text-xs"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <button
-                                  type="button"
+                                <Button3D
+                                  variant="neutral"
+                                  size="sm"
                                   onClick={() => setProfileStudent(stu)}
-                                  className="font-semibold text-admin-primary hover:underline"
                                 >
                                   View profile
-                                </button>
-                                <div className="flex items-center gap-3">
-                                  <button
-                                    type="button"
+                                </Button3D>
+                                <div className="flex items-center gap-1.5">
+                                  <Button3D
+                                    variant="neutral"
+                                    size="sm"
                                     onClick={() => {
                                       const other = activeTeams.find(
                                         (t) => t.id !== selectedTeam.id
@@ -927,17 +1018,16 @@ export default function AdminModule() {
                                       setTransferTarget(stu);
                                       setTransferDestId(other?.id || '');
                                     }}
-                                    className="font-semibold text-admin-ink-variant hover:text-admin-ink"
                                   >
                                     Transfer
-                                  </button>
-                                  <button
-                                    type="button"
+                                  </Button3D>
+                                  <Button3D
+                                    variant="danger"
+                                    size="sm"
                                     onClick={() => setRemoveTarget(stu)}
-                                    className="font-semibold text-error hover:underline"
                                   >
                                     Remove
-                                  </button>
+                                  </Button3D>
                                 </div>
                               </div>
                             </div>
@@ -979,25 +1069,57 @@ export default function AdminModule() {
                 </div>
               </div>
 
-              {/* 3-Tab Segmented Control */}
-              <div className="inline-flex flex-wrap max-w-full rounded-xl bg-admin-surface-low p-1 border border-admin-outline-variant gap-1">
-                {[
-                  { id: 'calendar', label: 'Calendar' },
-                  { id: 'talkups', label: `TalkUps (${pendingTalkUps.length} pending)` },
-                  { id: 'meetups', label: `Meetups (${upcomingMeetups.length} upcoming)` },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setAdminHubTab(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${adminHubTab === tab.id
-                      ? 'bg-admin-primary text-white shadow-sm'
-                      : 'text-admin-ink-variant hover:text-admin-ink'
-                      }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+              {/* 3-Tab Segmented Control + TalkUp Status Filter */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'calendar', label: 'Calendar' },
+                    { id: 'talkups', label: 'TalkUps' },
+                    { id: 'meetups', label: 'Meetups' },
+                  ].map((tab) => (
+                    <Button3D
+                      key={tab.id}
+                      size="sm"
+                      variant={adminHubTab === tab.id ? 'purple' : 'neutral'}
+                      onClick={() => setAdminHubTab(tab.id)}
+                    >
+                      {tab.label}
+                    </Button3D>
+                  ))}
+                </div>
+
+                {adminHubTab === 'talkups' && (
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <select
+                      aria-label="Filter TalkUps by status"
+                      value={hubTalkFilter}
+                      onChange={(e) => setHubTalkFilter(e.target.value)}
+                      className="w-full sm:w-44 rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-xs font-semibold text-admin-ink"
+                    >
+                      <option value="All">All</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Scheduled">Scheduled</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                    <Button3D
+                      size="sm"
+                      onClick={() => {
+                        setAdminTalkError('');
+                        setAdminTalkForm({
+                          topic: '',
+                          speaker: '',
+                          description: '',
+                          teamId: 'all',
+                        });
+                        setAdminTalkOpen(true);
+                      }}
+                    >
+                      <MaterialIcon name="add" className="text-[15px]" />
+                      New TalkUp
+                    </Button3D>
+                  </div>
+                )}
               </div>
 
               {/* TAB 1: CALENDAR */}
@@ -1248,113 +1370,79 @@ export default function AdminModule() {
               {/* TAB 2: TALKUPS */}
               {adminHubTab === 'talkups' && (
                 <div className="space-y-4">
-                  {/* Status Filter Pills */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {[
-                      { id: 'All', label: `All (${hubTalkUps.length})` },
-                      {
-                        id: 'Pending',
-                        label: `Pending (${hubTalkUps.filter((t) => t.status === 'Pending' || t.status === 'Lead approved').length})`,
-                      },
-                      {
-                        id: 'Scheduled',
-                        label: `Scheduled (${hubTalkUps.filter((t) => t.status === 'Scheduled').length})`,
-                      },
-                      {
-                        id: 'Completed',
-                        label: `Completed (${hubTalkUps.filter((t) => t.status === 'Completed').length})`,
-                      },
-                      {
-                        id: 'Rejected',
-                        label: `Rejected (${hubTalkUps.filter((t) => t.status === 'Rejected').length})`,
-                      },
-                    ].map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setHubTalkFilter(f.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${hubTalkFilter === f.id
-                          ? 'bg-admin-primary text-white shadow-sm'
-                          : 'bg-white border border-admin-outline-variant text-admin-ink-variant hover:text-admin-ink'
-                          }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-
                   {filteredTalkUps.length === 0 ? (
                     <div className="rounded-2xl bg-white border border-admin-outline-variant p-8 text-center text-sm text-admin-ink-variant">
                       No {hubTalkFilter === 'All' ? '' : hubTalkFilter.toLowerCase()} TalkUps match right now.
                     </div>
                   ) : (
-                    filteredTalkUps.map((t) => {
-                      const teamObj = activeTeams.find(
-                        (tm) => tm.id === t.groupId || tm.name === t.teamName
-                      );
-                      const theme = getTeamTheme(teamObj);
-                      const statusLabel =
-                        t.status === 'Lead approved'
-                          ? 'Pending Approval'
-                          : t.status === 'Pending'
-                            ? 'Awaiting Lead'
-                            : t.status;
-                      const statusBadgeClass =
-                        t.status === 'Completed'
-                          ? 'bg-success-container text-on-success-container'
-                          : t.status === 'Scheduled'
-                            ? 'bg-white text-admin-ink border border-admin-outline-variant'
-                            : t.status === 'Rejected'
-                              ? 'bg-error-container text-on-error-container'
-                              : 'bg-warning-container text-on-warning-container';
-                      return (
-                        <div
-                          key={t.id}
-                          style={{
-                            background: theme.cardBg,
-                            borderColor: theme.cardBorder,
-                          }}
-                          className="rounded-xl border p-3.5 sm:p-4 shadow-admin-card space-y-2.5"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <span
-                                className="text-sm font-bold"
-                                style={{ color: theme.dark }}
-                              >
-                                {t.requesterName}
-                              </span>
-                              <span
-                                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/85"
-                                style={{ color: theme.text }}
-                              >
-                                {t.teamName}
-                              </span>
-                            </div>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${statusBadgeClass}`}
-                            >
-                              {statusLabel}
-                            </span>
-                          </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {filteredTalkUps.map((t) => {
+                        const teamObj = activeTeams.find(
+                          (tm) => tm.id === t.groupId || tm.name === t.teamName
+                        );
+                        const theme = getTeamTheme(teamObj);
+                        const statusLabel =
+                          t.status === 'Lead approved'
+                            ? 'Pending Approval'
+                            : t.status === 'Pending'
+                              ? 'Awaiting Lead'
+                              : t.status;
+                        const statusBadgeClass =
+                          t.status === 'Completed'
+                            ? 'bg-success-container text-on-success-container'
+                            : t.status === 'Scheduled'
+                              ? 'bg-white text-admin-ink border border-admin-outline-variant'
+                              : t.status === 'Rejected'
+                                ? 'bg-error-container text-on-error-container'
+                                : 'bg-warning-container text-on-warning-container';
+                        return (
+                          <div
+                            key={t.id}
+                            style={{
+                              background: theme.cardBg,
+                              borderColor: theme.cardBorder,
+                            }}
+                            className="rounded-2xl border p-5 shadow-admin-card flex flex-col justify-between gap-4"
+                          >
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${statusBadgeClass}`}
+                                >
+                                  {statusLabel}
+                                </span>
+                                {(t.status === 'Scheduled' || t.status === 'Completed') &&
+                                t.scheduledDate ? (
+                                  <span
+                                    className="text-xs font-admin-mono font-semibold tabular-nums"
+                                    style={{ color: theme.dark }}
+                                  >
+                                    {t.scheduledDate}
+                                    {t.scheduledTime ? ` · ${t.scheduledTime}` : ''}
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/85 truncate"
+                                    style={{ color: theme.text }}
+                                  >
+                                    {t.teamName}
+                                  </span>
+                                )}
+                              </div>
 
-                          <div className="flex flex-wrap items-end justify-between gap-3">
-                            <div className="space-y-1 flex-1 min-w-0">
                               <h3
                                 className="font-admin-headline text-base font-bold"
                                 style={{ color: theme.dark }}
                               >
                                 {t.topic}
                               </h3>
-                              <p className="text-xs text-slate-700">{t.reason}</p>
-                              <p className="text-[11px] font-admin-mono text-slate-600 tabular-nums">
-                                Requested by {t.requesterName} · Speaker: {t.preferredSpeaker}
-                                {(t.status === 'Scheduled' || t.status === 'Completed') &&
-                                  t.scheduledDate
-                                  ? ` · Date: ${t.scheduledDate}${t.scheduledTime ? ` (${t.scheduledTime})` : ''
-                                  }`
-                                  : ''}
+
+                              <p className="text-xs text-slate-700">
+                                {t.teamName} · Speaker: {t.preferredSpeaker}
                               </p>
+
+                              <p className="text-xs text-slate-700">{t.reason}</p>
+
                               {t.status === 'Rejected' && (t.adminDeclineReason || t.leadNote) && (
                                 <p className="text-xs bg-white/80 rounded-lg px-2.5 py-1.5 text-on-error-container">
                                   <span className="font-semibold">Reason: </span>
@@ -1363,43 +1451,65 @@ export default function AdminModule() {
                               )}
                             </div>
 
-                            {t.status === 'Lead approved' && (
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setDeclineTarget(t);
-                                    setDeclineReason('');
+                            <div
+                              className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+                              style={{ borderColor: theme.cardBorder }}
+                            >
+                              <span className="text-[11px] text-slate-600">
+                                Requested by {t.requesterName}
+                              </span>
+
+                              {t.status === 'Lead approved' ? (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <Button3D
+                                    variant="danger"
+                                    size="sm"
+                                    onClick={() => {
+                                      setDeclineTarget(t);
+                                      setDeclineReason('');
+                                    }}
+                                  >
+                                    Decline
+                                  </Button3D>
+                                  <Button3D
+                                    bgColor={theme.primary}
+                                    size="sm"
+                                    onClick={() => {
+                                      setScheduleTarget(t);
+                                      setScheduleError('');
+                                      setScheduleForm({
+                                        date:
+                                          t.scheduledDate && t.scheduledDate >= todayIso
+                                            ? t.scheduledDate
+                                            : '',
+                                        time: t.scheduledTime || '06:00 PM',
+                                        meetingLink: t.meetingLink || '',
+                                      });
+                                    }}
+                                  >
+                                    Schedule TalkUp
+                                  </Button3D>
+                                </div>
+                              ) : t.meetingLink &&
+                                (t.status === 'Scheduled' || t.status === 'Completed') ? (
+                                <a
+                                  href={t.meetingLink}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{
+                                    backgroundColor: theme.primary,
+                                    color: theme.onPrimary || '#FFFFFF',
                                   }}
-                                  className="px-3.5 py-2 rounded-lg bg-white/85 border border-error text-error text-xs font-semibold hover:bg-error-container/40 transition"
+                                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90"
                                 >
-                                  Decline
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setScheduleTarget(t);
-                                    setScheduleError('');
-                                    setScheduleForm({
-                                      date:
-                                        t.scheduledDate && t.scheduledDate >= todayIso
-                                          ? t.scheduledDate
-                                          : '',
-                                      time: t.scheduledTime || '06:00 PM',
-                                      meetingLink: t.meetingLink || '',
-                                    });
-                                  }}
-                                  style={{ backgroundColor: theme.primary, color: theme.onPrimary || '#FFFFFF' }}
-                                  className="px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition"
-                                >
-                                  Schedule TalkUp
-                                </button>
-                              </div>
-                            )}
+                                  Join TalkUp
+                                </a>
+                              ) : null}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               )}
@@ -1507,9 +1617,26 @@ export default function AdminModule() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button3D
+                    variant="purple"
+                    onClick={() => {
+                      setAdminTaskError('');
+                      setAdminTaskForm({
+                        scope: 'all',
+                        title: '',
+                        description: '',
+                        teamId: 'all',
+                        studentId: '',
+                        dueDate: '',
+                      });
+                      setAdminTaskOpen(true);
+                    }}
+                  >
+                    <MaterialIcon name="add_task" className="text-[16px]" />
+                    Add New Task
+                  </Button3D>
+                  <Button3D
                     onClick={() => {
                       setManualUserError('');
                       setManualUserForm({ dno: '', name: '', email: '', password: '' });
@@ -1518,20 +1645,54 @@ export default function AdminModule() {
                       setAddStudentMode('choose');
                       setManualUserOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold hover:bg-admin-primary-container shadow-sm"
                   >
                     <MaterialIcon name="person_add" className="text-[16px]" />
                     Add Student
-                  </button>
+                  </Button3D>
                 </div>
               </div>
 
               {/* Student Directory (List View) */}
+              {(() => {
+                const filteredSortedStudents = data.students
+                  .filter((s) => {
+                    if (userTeamFilter === 'unassigned') {
+                      if ((s.groupIds || []).length > 0) return false;
+                    } else if (userTeamFilter !== 'all') {
+                      if (!(s.groupIds || []).includes(userTeamFilter)) return false;
+                    }
+                    const q = userSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      (s.dno || '').toLowerCase().includes(q) ||
+                      s.name.toLowerCase().includes(q)
+                    );
+                  })
+                  .slice()
+                  .sort((a, b) => {
+                    const dnoCmp = String(a.dno || '').localeCompare(
+                      String(b.dno || ''),
+                      undefined,
+                      { numeric: true, sensitivity: 'base' }
+                    );
+                    if (dnoCmp !== 0) return dnoCmp;
+                    return String(a.name || '').localeCompare(
+                      String(b.name || ''),
+                      undefined,
+                      { sensitivity: 'base' }
+                    );
+                  });
+                const pageSize = 10;
+                const totalPages = Math.max(1, Math.ceil(filteredSortedStudents.length / pageSize));
+                const safePage = Math.min(userPage, totalPages);
+                const pagedStudents = filteredSortedStudents.slice(
+                  (safePage - 1) * pageSize,
+                  safePage * pageSize
+                );
+
+                return (
               <div className="rounded-2xl bg-white border border-admin-outline-variant p-5 shadow-admin-card space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-admin-headline text-base font-bold text-admin-ink">
-                    Students ({data.students.length})
-                  </h2>
                   <div className="relative w-full sm:w-72">
                     <MaterialIcon
                       name="search"
@@ -1540,10 +1701,32 @@ export default function AdminModule() {
                     <input
                       type="search"
                       value={userSearch}
-                      onChange={(e) => setUserSearch(e.target.value)}
+                      onChange={(e) => {
+                        setUserSearch(e.target.value);
+                        setUserPage(1);
+                      }}
                       placeholder="Search by D.No or name"
                       className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface pl-9 pr-3 py-2 text-sm"
                     />
+                  </div>
+                  <div className="w-full sm:w-56">
+                    <select
+                      aria-label="Filter students by team"
+                      value={userTeamFilter}
+                      onChange={(e) => {
+                        setUserTeamFilter(e.target.value);
+                        setUserPage(1);
+                      }}
+                      className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface px-3 py-2 text-sm text-admin-ink"
+                    >
+                      <option value="all">All Teams</option>
+                      <option value="unassigned">Unassigned</option>
+                      {activeTeams.map((team) => (
+                        <option key={team.id} value={team.id}>
+                          {team.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -1558,16 +1741,12 @@ export default function AdminModule() {
                       </div>
 
                       <div className="divide-y divide-admin-outline-variant">
-                        {data.students
-                          .filter((s) => {
-                            const q = userSearch.trim().toLowerCase();
-                            if (!q) return true;
-                            return (
-                              (s.dno || '').toLowerCase().includes(q) ||
-                              s.name.toLowerCase().includes(q)
-                            );
-                          })
-                          .map((stu) => (
+                        {pagedStudents.length === 0 ? (
+                          <div className="px-4 py-8 text-center text-xs text-admin-ink-variant">
+                            No students match the current filter.
+                          </div>
+                        ) : (
+                          pagedStudents.map((stu) => (
                             <div
                               key={stu.id}
                               className="px-3 sm:px-4 py-3 grid grid-cols-12 gap-2 sm:gap-3 items-center hover:bg-admin-surface/60 transition text-xs"
@@ -1587,26 +1766,204 @@ export default function AdminModule() {
                               </div>
 
                               <div className="col-span-2 text-right">
-                                <button
-                                  type="button"
+                                <Button3D
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => setDeleteUserTarget(stu)}
-                                  className="text-xs font-semibold text-error hover:underline"
                                 >
                                   Remove
-                                </button>
+                                </Button3D>
                               </div>
                             </div>
-                          ))}
+                          ))
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-semibold text-admin-ink-variant tabular-nums">
+                    Page {safePage} of {totalPages}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button3D
+                      variant="neutral"
+                      size="sm"
+                      disabled={safePage <= 1}
+                      onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </Button3D>
+                    <Button3D
+                      variant="neutral"
+                      size="sm"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setUserPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </Button3D>
+                  </div>
+                </div>
               </div>
+                );
+              })()}
             </div>
           )}
 
           {/* SCREEN E: GLOBAL WIKI */}
           {adminPage === 'wiki' && <GlobalWikiSection currentActor={adminActor} />}
+
+          {/* SCREEN G: ALL TEAM JOBS */}
+          {adminPage === 'jobs' && (
+            <div className="space-y-5 animate-surface-enter">
+              <div>
+                <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
+                  Jobs
+                </h1>
+                <p className="text-xs sm:text-sm text-admin-ink-variant mt-0.5">
+                  All job openings and opportunities posted by all teams
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative w-full sm:w-72">
+                  <MaterialIcon
+                    name="search"
+                    className="text-[18px] text-admin-outline absolute left-3 top-1/2 -translate-y-1/2"
+                  />
+                  <input
+                    type="search"
+                    value={jobSearch}
+                    onChange={(e) => setJobSearch(e.target.value)}
+                    placeholder="Search jobs, companies, skills, or teams"
+                    className="w-full rounded-lg border border-admin-outline-variant bg-white pl-9 pr-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="w-full sm:w-56">
+                  <select
+                    aria-label="Filter jobs by team"
+                    value={jobTeamFilter}
+                    onChange={(e) => setJobTeamFilter(e.target.value)}
+                    className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm text-admin-ink"
+                  >
+                    <option value="all">All Teams</option>
+                    {activeTeams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {(() => {
+                const q = jobSearch.trim().toLowerCase();
+                const allJobs = (data.jobs || []).filter((job) => {
+                  if (jobTeamFilter !== 'all' && job.groupId !== jobTeamFilter) return false;
+                  if (!q) return true;
+                  const teamObj = activeTeams.find((t) => t.id === job.groupId);
+                  const teamName = (job.teamName || teamObj?.name || '').toLowerCase();
+                  return (
+                    (job.title || '').toLowerCase().includes(q) ||
+                    (job.company || '').toLowerCase().includes(q) ||
+                    (job.location || '').toLowerCase().includes(q) ||
+                    teamName.includes(q) ||
+                    (job.skills || []).some((sk) => sk.toLowerCase().includes(q))
+                  );
+                });
+
+                if (allJobs.length === 0) {
+                  return (
+                    <div className="rounded-2xl bg-white border border-admin-outline-variant p-10 text-center text-sm text-admin-ink-variant shadow-admin-card">
+                      No jobs posted yet matching your filter.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {allJobs.map((job) => {
+                      const teamObj = activeTeams.find((t) => t.id === job.groupId);
+                      const theme = getTeamTheme(teamObj);
+                      return (
+                        <div
+                          key={job.id}
+                          style={{
+                            background: theme.cardBg,
+                            borderColor: theme.cardBorder,
+                          }}
+                          className="rounded-xl border p-3.5 shadow-admin-card flex flex-col justify-between gap-2.5"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/85 truncate"
+                                style={{ color: theme.text }}
+                              >
+                                {job.teamName || teamObj?.name || 'Team'}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/85 text-slate-700 shrink-0">
+                                {job.type || 'Full-time'}
+                              </span>
+                            </div>
+
+                            <div>
+                              <h2
+                                className="font-admin-headline text-sm font-bold leading-snug"
+                                style={{ color: theme.dark }}
+                              >
+                                {job.title}
+                              </h2>
+                              <p className="text-[11px] text-slate-700 mt-0.5 truncate">
+                                {job.company} · {job.location}
+                              </p>
+                            </div>
+
+                            <p className="text-[11px] text-slate-700 leading-snug line-clamp-2">
+                              {job.description}
+                            </p>
+
+                            {(job.skills || []).length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {job.skills.map((sk) => (
+                                  <span
+                                    key={sk}
+                                    className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/85"
+                                    style={{ color: theme.dark }}
+                                  >
+                                    {sk}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div
+                            className="pt-2 border-t flex items-center justify-between gap-2"
+                            style={{ borderColor: theme.cardBorder }}
+                          >
+                            <span className="text-[10px] text-slate-600 truncate">
+                              Posted by {teamObj?.leadName || 'Team Lead'}
+                            </span>
+                            {job.link && (
+                              <button
+                                type="button"
+                                disabled
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/60 text-slate-400 border border-slate-200/80 cursor-not-allowed opacity-75 shrink-0"
+                              >
+                                Apply link →
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 
           {/* SCREEN F: ADMIN PROFILE & PASSWORD */}
           {adminPage === 'profile' && (
@@ -1695,7 +2052,7 @@ export default function AdminModule() {
                   </h2>
                   <div>
                     <label className="block text-xs font-semibold mb-1">
-                      Current Password {adminProfForm.newPassword ? '*' : '(optional)'}
+                      Current Password {adminProfForm.newPassword ? '*' : ''}
                     </label>
                     <input
                       type="password"
@@ -1756,13 +2113,13 @@ export default function AdminModule() {
                 )}
 
                 <div className="flex justify-end pt-2">
-                  <button
+                  <Button3D
                     type="submit"
+                    variant="purple"
                     disabled={adminProfBusy}
-                    className="px-5 py-2.5 rounded-lg bg-admin-primary text-white text-xs font-semibold hover:bg-admin-primary-container disabled:opacity-60"
                   >
                     {adminProfBusy ? 'Saving...' : 'Save Profile'}
-                  </button>
+                  </Button3D>
                 </div>
               </form>
             </div>
@@ -1957,24 +2314,16 @@ export default function AdminModule() {
             </div>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setTeamModalOpen(false)}
-              className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-            >
+            <Button3D variant="neutral" size="sm" onClick={() => setTeamModalOpen(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={teamBusy}
-              className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold disabled:opacity-60"
-            >
+            </Button3D>
+            <Button3D type="submit" variant="purple" size="sm" disabled={teamBusy}>
               {teamBusy
                 ? 'Saving...'
                 : editingTeam
                   ? 'Save Changes'
                   : 'Create Team'}
-            </button>
+            </Button3D>
           </div>
         </form>
       </ModalWrapper>
@@ -1992,15 +2341,12 @@ export default function AdminModule() {
           permanently removed. Global Wiki pages will remain intact.
         </p>
         <div className="flex justify-end gap-2 mt-4">
-          <button
-            type="button"
-            onClick={() => setDeleteTarget(null)}
-            className="px-3.5 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-          >
+          <Button3D variant="neutral" size="sm" onClick={() => setDeleteTarget(null)}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
             onClick={() => {
               if (deleteTarget) {
                 if (selectedTeamId === deleteTarget.id) setSelectedTeamId(null);
@@ -2008,10 +2354,9 @@ export default function AdminModule() {
               }
               setDeleteTarget(null);
             }}
-            className="px-3.5 py-2 rounded-lg bg-error text-white text-xs font-semibold"
           >
             Delete Team
-          </button>
+          </Button3D>
         </div>
       </ModalWrapper>
 
@@ -2169,20 +2514,17 @@ export default function AdminModule() {
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddStudentOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-                >
+                <Button3D variant="neutral" size="sm" onClick={() => setAddStudentOpen(false)}>
                   Cancel
-                </button>
-                <button
+                </Button3D>
+                <Button3D
                   type="submit"
+                  variant="purple"
+                  size="sm"
                   disabled={exactInSelectedTeam}
-                  className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Add Student
-                </button>
+                </Button3D>
               </div>
             </form>
           );
@@ -2215,25 +2557,21 @@ export default function AdminModule() {
             </select>
           </div>
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setTransferTarget(null)}
-              className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-            >
+            <Button3D variant="neutral" size="sm" onClick={() => setTransferTarget(null)}>
               Cancel
-            </button>
-            <button
-              type="button"
+            </Button3D>
+            <Button3D
+              variant="purple"
+              size="sm"
               onClick={() => {
                 if (transferTarget && selectedTeam && transferDestId) {
                   transferStudent(transferTarget.id, selectedTeam.id, transferDestId);
                 }
                 setTransferTarget(null);
               }}
-              className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold"
             >
               Transfer
-            </button>
+            </Button3D>
           </div>
         </div>
       </ModalWrapper>
@@ -2250,25 +2588,21 @@ export default function AdminModule() {
           <strong>{selectedTeam?.name}</strong>?
         </p>
         <div className="flex justify-end gap-2 mt-4">
-          <button
-            type="button"
-            onClick={() => setRemoveTarget(null)}
-            className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-          >
+          <Button3D variant="neutral" size="sm" onClick={() => setRemoveTarget(null)}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
             onClick={() => {
               if (removeTarget && selectedTeam) {
                 removeStudentFromTeam(removeTarget.id, selectedTeam.id);
               }
               setRemoveTarget(null);
             }}
-            className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold"
           >
             Remove
-          </button>
+          </Button3D>
         </div>
       </ModalWrapper>
 
@@ -2514,19 +2848,12 @@ export default function AdminModule() {
               </div>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setManualUserOpen(false)}
-                className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-              >
+              <Button3D variant="neutral" size="sm" onClick={() => setManualUserOpen(false)}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold"
-              >
+              </Button3D>
+              <Button3D type="submit" variant="purple" size="sm">
                 Save Student
-              </button>
+              </Button3D>
             </div>
           </form>
         )}
@@ -2601,15 +2928,12 @@ export default function AdminModule() {
             )}
 
             <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setManualUserOpen(false)}
-                className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-              >
+              <Button3D variant="neutral" size="sm" onClick={() => setManualUserOpen(false)}>
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button3D>
+              <Button3D
+                variant="purple"
+                size="sm"
                 disabled={excelRows.filter((r) => r.valid).length === 0}
                 onClick={async () => {
                   await importStudentsFromExcel(excelRows);
@@ -2617,10 +2941,9 @@ export default function AdminModule() {
                   setExcelFileName('');
                   setManualUserOpen(false);
                 }}
-                className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold disabled:opacity-50"
               >
                 Import Students
-              </button>
+              </Button3D>
             </div>
           </div>
         )}
@@ -2640,25 +2963,21 @@ export default function AdminModule() {
           Student Management? This will also remove them from all assigned teams.
         </p>
         <div className="flex justify-end gap-2 mt-4">
-          <button
-            type="button"
-            onClick={() => setDeleteUserTarget(null)}
-            className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-          >
+          <Button3D variant="neutral" size="sm" onClick={() => setDeleteUserTarget(null)}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
             onClick={() => {
               if (deleteUserTarget) {
                 deleteStudentUser(deleteUserTarget.id);
               }
               setDeleteUserTarget(null);
             }}
-            className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold"
           >
             Remove Student
-          </button>
+          </Button3D>
         </div>
       </ModalWrapper>
 
@@ -2734,19 +3053,12 @@ export default function AdminModule() {
             <p className="text-xs font-semibold text-error">{scheduleError}</p>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setScheduleTarget(null)}
-              className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-            >
+            <Button3D variant="neutral" size="sm" onClick={() => setScheduleTarget(null)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-admin-primary text-white text-xs font-semibold"
-            >
+            </Button3D>
+            <Button3D type="submit" variant="purple" size="sm">
               Confirm &amp; Schedule
-            </button>
+            </Button3D>
           </div>
         </form>
       </ModalWrapper>
@@ -2781,19 +3093,231 @@ export default function AdminModule() {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setDeclineTarget(null)}
-              className="px-4 py-2 rounded-lg border border-admin-outline-variant text-xs font-semibold"
-            >
+            <Button3D variant="neutral" size="sm" onClick={() => setDeclineTarget(null)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-error text-white text-xs font-semibold"
-            >
+            </Button3D>
+            <Button3D type="submit" variant="danger" size="sm">
               Confirm Decline
-            </button>
+            </Button3D>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* ADD NEW TASK MODAL (STUDENT MANAGEMENT) */}
+      <ModalWrapper
+        open={adminTaskOpen}
+        onClose={() => setAdminTaskOpen(false)}
+        title="Add New Task"
+        subtitle="Assign a task to all teams or a specific team"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const resolvedScope = adminTaskForm.teamId === 'all' ? 'all' : 'team';
+            const res = assignAdminTask({
+              ...adminTaskForm,
+              scope: resolvedScope,
+            });
+            if (!res.ok) {
+              setAdminTaskError(res.error || 'Could not assign task.');
+              return;
+            }
+            setAdminTaskOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Task Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={adminTaskForm.title}
+                onChange={(e) =>
+                  setAdminTaskForm((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="e.g. Weekly Sprint Demo"
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Description (optional)
+              </label>
+              <input
+                type="text"
+                value={adminTaskForm.description}
+                onChange={(e) =>
+                  setAdminTaskForm((prev) => ({ ...prev, description: e.target.value }))
+                }
+                placeholder="Short task instructions..."
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Team Name *
+              </label>
+              <select
+                required
+                value={adminTaskForm.teamId || 'all'}
+                onChange={(e) =>
+                  setAdminTaskForm((prev) => ({
+                    ...prev,
+                    teamId: e.target.value,
+                    scope: e.target.value === 'all' ? 'all' : 'team',
+                  }))
+                }
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              >
+                <option value="all">All Teams</option>
+                {activeTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Due Date
+              </label>
+              <input
+                type="date"
+                min={todayIso}
+                value={adminTaskForm.dueDate}
+                onChange={(e) =>
+                  setAdminTaskForm((prev) => ({ ...prev, dueDate: e.target.value }))
+                }
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {adminTaskError && (
+            <p className="text-xs font-semibold text-error bg-error-container/50 rounded-lg px-3 py-2">
+              {adminTaskError}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button3D variant="neutral" size="sm" onClick={() => setAdminTaskOpen(false)}>
+              Cancel
+            </Button3D>
+            <Button3D type="submit" variant="purple" size="sm">
+              Assign Task
+            </Button3D>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* NEW TALKUP MODAL (ADMIN MANDATORY TALKUP) */}
+      <ModalWrapper
+        open={adminTalkOpen}
+        onClose={() => setAdminTalkOpen(false)}
+        title="New TalkUp"
+        subtitle="Post a mandatory TalkUp directly without voting"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const res = createAdminTalk(adminTalkForm);
+            if (!res?.ok) {
+              setAdminTalkError(res?.error || 'Could not post TalkUp.');
+              return;
+            }
+            setAdminTalkOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Topic *
+            </label>
+            <input
+              type="text"
+              required
+              value={adminTalkForm.topic}
+              onChange={(e) =>
+                setAdminTalkForm((prev) => ({ ...prev, topic: e.target.value }))
+              }
+              placeholder="e.g. System Design & Production Readiness"
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Speaker *
+            </label>
+            <input
+              type="text"
+              required
+              value={adminTalkForm.speaker}
+              onChange={(e) =>
+                setAdminTalkForm((prev) => ({ ...prev, speaker: e.target.value }))
+              }
+              placeholder="e.g. Program Admin / Guest Speaker"
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Description (optional)
+            </label>
+            <textarea
+              rows={3}
+              value={adminTalkForm.description}
+              onChange={(e) =>
+                setAdminTalkForm((prev) => ({ ...prev, description: e.target.value }))
+              }
+              placeholder="Describe the session agenda and expectations..."
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Choose Team Name *
+            </label>
+            <select
+              required
+              value={adminTalkForm.teamId}
+              onChange={(e) =>
+                setAdminTalkForm((prev) => ({ ...prev, teamId: e.target.value }))
+              }
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">All Teams (Mandatory for Everyone)</option>
+              {activeTeams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {adminTalkError && (
+            <p className="text-xs font-semibold text-error bg-error-container/50 rounded-lg px-3 py-2">
+              {adminTalkError}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button3D variant="neutral" size="sm" onClick={() => setAdminTalkOpen(false)}>
+              Cancel
+            </Button3D>
+            <Button3D type="submit" variant="purple" size="sm">
+              Post TalkUp
+            </Button3D>
           </div>
         </form>
       </ModalWrapper>
