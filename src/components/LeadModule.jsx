@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { getLocalTodayIso, useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { GroupCalendar, MaterialIcon, ModalWrapper } from './SharedUI';
+import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
 export default function LeadModule() {
   const {
@@ -41,7 +41,6 @@ export default function LeadModule() {
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [leadSwitcherOpen, setLeadSwitcherOpen] = useState(false);
   const [newLeadPass, setNewLeadPass] = useState('');
   const [confirmLeadPass, setConfirmLeadPass] = useState('');
@@ -70,12 +69,13 @@ export default function LeadModule() {
   const [renameDraft, setRenameDraft] = useState('');
 
   // Tasks states
+  const todayIso = getLocalTodayIso();
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [taskForm, setTaskForm] = useState({
     title: '',
     type: 'Task',
-    dueDate: '2026-12-20',
+    dueDate: todayIso,
     instructions: '',
     linkedSkills: [],
     requireEvidence: true,
@@ -86,7 +86,7 @@ export default function LeadModule() {
   const [meetupForm, setMeetupForm] = useState({
     title: '',
     location: '',
-    date: '2026-12-16',
+    date: todayIso,
     time: '05:00 PM',
     meetingLink: '',
     linkEnabled: true,
@@ -162,6 +162,7 @@ export default function LeadModule() {
   const visibleNotifications = useMemo(
     () =>
       (data.notifications || []).filter((n) => {
+        if (n.scope === 'admin') return false;
         if (n.scope === 'user') {
           return (
             (n.recipientId && myNotifIds.has(n.recipientId)) ||
@@ -176,7 +177,6 @@ export default function LeadModule() {
       }),
     [data.notifications, leadGroupId, myNotifIds, leadActor.name]
   );
-  const unreadNotifCount = visibleNotifications.filter((n) => !n.read).length;
 
   const handleNotificationClick = (notif, meta) => {
     markAllNotificationsRead([notif.id]);
@@ -210,36 +210,36 @@ export default function LeadModule() {
   const [addMemberForm, setAddMemberForm] = useState({ dno: '', name: '', email: '' });
 
   const groupMembers = useMemo(
-    () => data.students.filter((s) => s.groupIds.includes(leadGroupId)),
+    () => (data.students || []).filter((s) => (s.groupIds || []).includes(leadGroupId)),
     [data.students, leadGroupId]
   );
 
   const groupSkills = useMemo(
-    () => data.skills.filter((s) => s.groupId === leadGroupId),
+    () => (data.skills || []).filter((s) => s.groupId === leadGroupId),
     [data.skills, leadGroupId]
   );
 
   const groupJobs = useMemo(() => {
     const q = jobSearch.trim().toLowerCase();
-    return data.jobs
+    return (data.jobs || [])
       .filter((j) => j.groupId === leadGroupId)
       .filter((j) => {
         if (!q) return true;
         return (
-          j.title.toLowerCase().includes(q) ||
-          j.company.toLowerCase().includes(q) ||
-          j.skills.some((s) => s.toLowerCase().includes(q))
+          (j.title || '').toLowerCase().includes(q) ||
+          (j.company || '').toLowerCase().includes(q) ||
+          (j.skills || []).some((s) => s.toLowerCase().includes(q))
         );
       });
   }, [data.jobs, leadGroupId, jobSearch]);
 
   const groupTasks = useMemo(
-    () => data.tasks.filter((t) => t.groupId === leadGroupId),
+    () => (data.tasks || []).filter((t) => t.groupId === leadGroupId),
     [data.tasks, leadGroupId]
   );
 
   const groupSubmissions = useMemo(
-    () => data.submissions.filter((s) => s.groupId === leadGroupId),
+    () => (data.submissions || []).filter((s) => s.groupId === leadGroupId),
     [data.submissions, leadGroupId]
   );
 
@@ -250,19 +250,19 @@ export default function LeadModule() {
   const pendingTasksCount = Math.max(0, totalTaskSlots - completedSubmissionsCount);
 
   const groupTalks = useMemo(
-    () => data.talks.filter((t) => t.groupId === leadGroupId),
+    () => (data.talks || []).filter((t) => t.groupId === leadGroupId),
     [data.talks, leadGroupId]
   );
 
   const pendingTalksCount = groupTalks.filter((t) => t.status === 'Pending').length;
 
   const groupMeetups = useMemo(
-    () => data.meetups.filter((m) => m.groupId === leadGroupId),
+    () => (data.meetups || []).filter((m) => m.groupId === leadGroupId),
     [data.meetups, leadGroupId]
   );
 
   const groupWikiProposals = useMemo(
-    () => data.wikiProposals.filter((w) => w.groupId === leadGroupId),
+    () => (data.wikiProposals || []).filter((w) => w.groupId === leadGroupId),
     [data.wikiProposals, leadGroupId]
   );
 
@@ -270,7 +270,7 @@ export default function LeadModule() {
     (w) => w.status === 'pending'
   ).length;
 
-  const liveWiki = data.wikis[leadGroupId] || {
+  const liveWiki = (data.wikis || {})[leadGroupId] || {
     revision: 'rev-1',
     guidelines: [],
   };
@@ -738,72 +738,12 @@ export default function LeadModule() {
             </span>
           </div>
 
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((o) => !o)}
-              aria-label="Notifications"
-              className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
-            >
-              <MaterialIcon name="notifications" className="text-[20px]" />
-              {unreadNotifCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
-                  {unreadNotifCount}
-                </span>
-              )}
-            </button>
-
-            {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-surface-bright border border-outline-variant shadow-xl p-4 z-30">
-                <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
-                  <span className="font-headline text-sm font-semibold text-on-surface">
-                    Notifications
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      markAllNotificationsRead(visibleNotifications.map((n) => n.id))
-                    }
-                    className="text-xs font-semibold text-primary hover:underline"
-                  >
-                    Mark all read
-                  </button>
-                </div>
-                <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-                  {visibleNotifications.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-on-surface-variant">
-                      No notifications for your team or Global Wiki yet.
-                    </p>
-                  ) : (
-                    visibleNotifications.map((n) => {
-                      const isWikiGlobal = n.scope === 'global' || (!n.scope && !n.groupId);
-                      return (
-                        <div key={n.id} className={`py-2.5 flex gap-2.5 ${n.read ? 'opacity-65' : ''}`}>
-                          <span className="h-7 w-7 rounded-lg bg-accent-cyan-soft text-primary flex items-center justify-center shrink-0">
-                            <MaterialIcon name={n.icon || 'notifications'} className="text-[16px]" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="text-xs font-semibold text-on-surface">{n.title}</p>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isWikiGlobal
-                                  ? 'bg-purple-100 text-purple-800'
-                                  : 'bg-slate-100 text-slate-700'
-                                  }`}
-                              >
-                                {isWikiGlobal ? 'Global Wiki' : n.teamName || leadGroup?.name || 'Team'}
-                              </span>
-                            </div>
-                            <p className="text-xs text-on-surface-variant mt-0.5">{n.body}</p>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+          <NotificationBell
+            notifications={visibleNotifications}
+            onMarkAllRead={markAllNotificationsRead}
+            onNotificationClick={handleNotificationClick}
+            emptyText="No notifications for your team or Global Wiki yet."
+          />
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
@@ -1262,14 +1202,10 @@ export default function LeadModule() {
                     field&apos; panel
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openJobModal()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold"
-                >
+                <Button3D bgColor={leadTheme.primary} onClick={() => openJobModal()}>
                   <MaterialIcon name="add" className="text-[18px]" />
                   Add Job Post
-                </button>
+                </Button3D>
               </div>
 
               <div className="relative max-w-md">
@@ -1365,14 +1301,10 @@ export default function LeadModule() {
                     Manage skills tracked across your group
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAddSkillOpen((o) => !o)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold"
-                >
+                <Button3D bgColor={leadTheme.primary} onClick={() => setAddSkillOpen((o) => !o)}>
                   <MaterialIcon name="add" className="text-[18px]" />
                   Add Skill
-                </button>
+                </Button3D>
               </div>
 
               {addSkillOpen && (
@@ -1534,7 +1466,7 @@ export default function LeadModule() {
                         setTaskForm({
                           title: '',
                           type: 'Task',
-                          dueDate: '2026-12-20',
+                          dueDate: todayIso,
                           instructions: '',
                           linkedSkills: [],
                           requireEvidence: true,
@@ -1570,6 +1502,7 @@ export default function LeadModule() {
                         <input
                           type="date"
                           required
+                          min={todayIso}
                           value={taskForm.dueDate}
                           onChange={(e) =>
                             setTaskForm((p) => ({ ...p, dueDate: e.target.value }))
@@ -1948,6 +1881,7 @@ export default function LeadModule() {
                         <input
                           type="date"
                           required
+                          min={todayIso}
                           value={meetupForm.date}
                           onChange={(e) =>
                             setMeetupForm((p) => ({ ...p, date: e.target.value }))
@@ -2012,6 +1946,10 @@ export default function LeadModule() {
                       showToast('Meeting link copied.');
                     }}
                     onAddMeetupForDate={(dateStr) => {
+                      if (dateStr < todayIso) {
+                        showToast('Past dates cannot be scheduled.', 'error');
+                        return;
+                      }
                       setMeetupForm((p) => ({ ...p, date: dateStr }));
                       setNewMeetupOpen(true);
                     }}
@@ -2104,7 +2042,7 @@ export default function LeadModule() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-outline">
                             <span className="font-mono tabular-nums font-semibold text-on-surface-variant">
-                              {t.votes.length} votes
+                              {t.mandatory ? 'Mandatory' : `${t.votes.length} votes`}
                             </span>
                             <span>·</span>
                             <span>
@@ -2199,18 +2137,17 @@ export default function LeadModule() {
                     links or evidence files
                   </p>
                 </div>
-                <button
-                  type="button"
+                <Button3D
+                  bgColor={leadTheme.primary}
+                  className="shrink-0"
                   onClick={() => {
                     setAddMemberForm({ dno: '', name: '', email: '' });
                     setAddMemberOpen(true);
                   }}
-                  style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition shrink-0"
                 >
                   <MaterialIcon name="person_add" className="text-[17px]" />
                   Add Student
-                </button>
+                </Button3D>
               </div>
 
               {inactiveMember && (
@@ -2847,8 +2784,8 @@ export default function LeadModule() {
                             setAddMemberOpen(false);
                           }}
                           className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${inTeam
-                            ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
-                            : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
+                              ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                              : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
                             }`}
                         >
                           <div className="min-w-0">
@@ -2861,8 +2798,8 @@ export default function LeadModule() {
                           </div>
                           <span
                             className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${inTeam
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-purple-100 text-purple-700'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-purple-100 text-purple-700'
                               }`}
                           >
                             {inTeam ? 'In team' : 'Add'}
