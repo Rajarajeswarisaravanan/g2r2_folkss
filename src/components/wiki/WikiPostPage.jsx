@@ -11,7 +11,7 @@ import {
   getInitials,
   sanitizeWikiHtml,
 } from '../../lib/wikiService';
-import { MaterialIcon, ModalWrapper } from '../SharedUI';
+import { MaterialIcon, ModalWrapper, WikiMoreMenu } from '../SharedUI';
 import WikiComments from './WikiComments';
 
 export default function WikiPostPage({
@@ -35,7 +35,6 @@ export default function WikiPostPage({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
@@ -309,63 +308,47 @@ export default function WikiPostPage({
                 aria-label="Preview attachment"
                 className="wiki-action-btn min-h-[44px] !px-3"
               >
-                <span aria-hidden="true">📎</span>
+                <MaterialIcon name="image" className="text-[19px] text-[#0E7C86]" />
               </button>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isAuthor && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (inModal) onClose?.();
-                  onNavigate(`/wiki/edit/${post.id}`);
-                }}
-                className="wiki-action-btn min-h-[44px]"
-              >
-                <MaterialIcon name="edit" className="text-[17px]" />
-                <span>Edit</span>
-              </button>
-            )}
-
-            {isAuthor && !confirmDelete && (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#C2255C]/30 bg-[#FCE9F0] text-[#9E1B49] text-xs font-bold hover:bg-[#C2255C] hover:text-white transition"
-              >
-                <MaterialIcon name="delete_outline" className="text-[18px]" />
-                <span>Delete</span>
-              </button>
-            )}
-
-            {canAdminRemove && !confirmDelete && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setAdminMenuOpen((o) => !o)}
-                  aria-label="Post options"
-                  className="h-10 w-10 rounded-xl border border-[#F0E4D2] bg-white text-[#5B7186] hover:text-[#11324D] hover:border-[#0E7C86] inline-flex items-center justify-center transition"
-                >
-                  <MaterialIcon name="more_vert" className="text-[19px]" />
-                </button>
-                {adminMenuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-36 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-20">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdminMenuOpen(false);
-                        setConfirmDelete(true);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-[#9E1B49] hover:bg-[#FCE9F0] flex items-center gap-1.5"
-                    >
-                      <MaterialIcon name="delete_outline" className="text-[16px]" />
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
+            {(isAuthor || canAdminRemove) && !confirmDelete && (
+              <WikiMoreMenu
+                ariaLabel="Post options"
+                buttonClassName="!h-10 !w-10 !rounded-xl"
+                items={[
+                  ...(isAuthor
+                    ? [
+                        {
+                          label: 'Edit',
+                          icon: 'edit',
+                          onClick: () => {
+                            if (inModal) onClose?.();
+                            onNavigate(`/wiki/edit/${post.id}`);
+                          },
+                        },
+                        {
+                          label: 'Delete',
+                          icon: 'delete_outline',
+                          danger: true,
+                          onClick: () => setConfirmDelete(true),
+                        },
+                      ]
+                    : []),
+                  ...(canAdminRemove
+                    ? [
+                        {
+                          label: 'Remove',
+                          icon: 'delete_outline',
+                          danger: true,
+                          onClick: () => setConfirmDelete(true),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             )}
           </div>
         </div>

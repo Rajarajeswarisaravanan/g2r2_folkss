@@ -870,3 +870,67 @@ export function Button3D({
     </button>
   );
 }
+
+export function WikiMoreMenu({ items = [], ariaLabel = 'More options', buttonClassName = '' }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  if (!items.length) return null;
+
+  return (
+    <div ref={menuRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        className={`h-8 w-8 rounded-lg border border-[#F0E4D2] bg-white text-[#5B7186] hover:text-[#11324D] hover:border-[#0E7C86] inline-flex items-center justify-center transition ${buttonClassName}`.trim()}
+      >
+        <MaterialIcon name="more_vert" className="text-[18px]" />
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-1.5 w-32 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-30">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                item.onClick?.();
+              }}
+              className={`w-full text-left px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition ${
+                item.danger
+                  ? 'text-[#9E1B49] hover:bg-[#FCE9F0]'
+                  : 'text-[#0E7C86] hover:bg-[#FFF8EE]'
+              }`}
+            >
+              {item.icon && <MaterialIcon name={item.icon} className="text-[15px]" />}
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

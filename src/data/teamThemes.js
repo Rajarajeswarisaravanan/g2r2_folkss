@@ -1,7 +1,37 @@
 export const TEAM_COLOR_THEMES = [
   {
+    id: 'red',
+    name: 'Red',
+    primary: '#DC2626',
+    onPrimary: '#FFFFFF',
+    dark: '#7F1D1D',
+    gradient: 'linear-gradient(135deg, #DC2626 0%, #991B1B 100%)',
+    cardBg: 'linear-gradient(145deg, #FECACA 0%, #FEF2F2 100%)',
+    cardBorder: '#DC2626',
+    pageBg: '#FEF2F2',
+    sidebarBg: 'linear-gradient(180deg, #FEE2E2 0%, #FFFFFF 100%)',
+    soft: '#FECACA',
+    border: '#F87171',
+    text: '#7F1D1D',
+  },
+  {
+    id: 'brown',
+    name: 'Brown',
+    primary: '#8B4513',
+    onPrimary: '#FFFFFF',
+    dark: '#5C2D0C',
+    gradient: 'linear-gradient(135deg, #8B4513 0%, #5C2D0C 100%)',
+    cardBg: 'linear-gradient(145deg, #E7D2C1 0%, #FBF6F1 100%)',
+    cardBorder: '#8B4513',
+    pageBg: '#FBF6F1',
+    sidebarBg: 'linear-gradient(180deg, #F3E5D8 0%, #FFFFFF 100%)',
+    soft: '#E7D2C1',
+    border: '#B87A4B',
+    text: '#5C2D0C',
+  },
+  {
     id: 'orange',
-    name: 'Burnt Orange',
+    name: 'Orange',
     primary: '#EA580C',
     onPrimary: '#FFFFFF',
     dark: '#9A3412',
@@ -15,59 +45,14 @@ export const TEAM_COLOR_THEMES = [
     text: '#9A3412',
   },
   {
-    id: 'crimson',
-    name: 'Deep Crimson',
-    primary: '#BE123C',
-    onPrimary: '#FFFFFF',
-    dark: '#881337',
-    gradient: 'linear-gradient(135deg, #BE123C 0%, #9F1239 100%)',
-    cardBg: 'linear-gradient(145deg, #FECDD3 0%, #FFF1F2 100%)',
-    cardBorder: '#BE123C',
-    pageBg: '#FFF5F7',
-    sidebarBg: 'linear-gradient(180deg, #FFE4E6 0%, #FFFFFF 100%)',
-    soft: '#FECDD3',
-    border: '#FB7185',
-    text: '#881337',
-  },
-  {
-    id: 'pink',
-    name: 'Deep Rose',
-    primary: '#DB2777',
-    onPrimary: '#FFFFFF',
-    dark: '#831843',
-    gradient: 'linear-gradient(135deg, #DB2777 0%, #9D174D 100%)',
-    cardBg: 'linear-gradient(145deg, #FBCFE8 0%, #FDF2F8 100%)',
-    cardBorder: '#DB2777',
-    pageBg: '#FDF2F8',
-    sidebarBg: 'linear-gradient(180deg, #FCE7F3 0%, #FFFFFF 100%)',
-    soft: '#FBCFE8',
-    border: '#F472B6',
-    text: '#831843',
-  },
-  {
-    id: 'indigo',
-    name: 'Deep Indigo',
-    primary: '#4338CA',
-    onPrimary: '#FFFFFF',
-    dark: '#312E81',
-    gradient: 'linear-gradient(135deg, #4338CA 0%, #312E81 100%)',
-    cardBg: 'linear-gradient(145deg, #C7D2FE 0%, #EEF2FF 100%)',
-    cardBorder: '#4338CA',
-    pageBg: '#F5F7FF',
-    sidebarBg: 'linear-gradient(180deg, #E0E7FF 0%, #FFFFFF 100%)',
-    soft: '#C7D2FE',
-    border: '#818CF8',
-    text: '#312E81',
-  },
-  {
-    id: 'royal',
-    name: 'Royal Blue',
-    primary: '#1D4ED8',
+    id: 'blue',
+    name: 'Blue',
+    primary: '#2563EB',
     onPrimary: '#FFFFFF',
     dark: '#1E3A8A',
-    gradient: 'linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%)',
+    gradient: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
     cardBg: 'linear-gradient(145deg, #BFDBFE 0%, #EFF6FF 100%)',
-    cardBorder: '#1D4ED8',
+    cardBorder: '#2563EB',
     pageBg: '#F4F7FF',
     sidebarBg: 'linear-gradient(180deg, #DBEAFE 0%, #FFFFFF 100%)',
     soft: '#BFDBFE',
@@ -76,7 +61,7 @@ export const TEAM_COLOR_THEMES = [
   },
   {
     id: 'purple',
-    name: 'Rich Violet',
+    name: 'Purple',
     primary: '#7C3AED',
     onPrimary: '#FFFFFF',
     dark: '#4C1D95',
@@ -90,23 +75,146 @@ export const TEAM_COLOR_THEMES = [
     text: '#4C1D95',
   },
   {
-    id: 'emerald',
-    name: 'Deep Emerald',
-    primary: '#047857',
+    id: 'pink',
+    name: 'Pink',
+    primary: '#DB2777',
     onPrimary: '#FFFFFF',
-    dark: '#064E3B',
-    gradient: 'linear-gradient(135deg, #047857 0%, #065F46 100%)',
-    cardBg: 'linear-gradient(145deg, #A7F3D0 0%, #ECFDF5 100%)',
-    cardBorder: '#047857',
-    pageBg: '#F2FCF8',
-    sidebarBg: 'linear-gradient(180deg, #D1FAE5 0%, #FFFFFF 100%)',
-    soft: '#A7F3D0',
-    border: '#34D399',
-    text: '#064E3B',
+    dark: '#831843',
+    gradient: 'linear-gradient(135deg, #DB2777 0%, #9D174D 100%)',
+    cardBg: 'linear-gradient(145deg, #FBCFE8 0%, #FDF2F8 100%)',
+    cardBorder: '#DB2777',
+    pageBg: '#FDF2F8',
+    sidebarBg: 'linear-gradient(180deg, #FCE7F3 0%, #FFFFFF 100%)',
+    soft: '#FBCFE8',
+    border: '#F472B6',
+    text: '#831843',
+  },
+  {
+    id: 'green',
+    name: 'Green',
+    primary: '#16A34A',
+    onPrimary: '#FFFFFF',
+    dark: '#14532D',
+    gradient: 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)',
+    cardBg: 'linear-gradient(145deg, #BBF7D0 0%, #F0FDF4 100%)',
+    cardBorder: '#16A34A',
+    pageBg: '#F0FDF4',
+    sidebarBg: 'linear-gradient(180deg, #DCFCE7 0%, #FFFFFF 100%)',
+    soft: '#BBF7D0',
+    border: '#4ADE80',
+    text: '#14532D',
+  },
+  {
+    id: 'dark-grey',
+    name: 'Dark Grey',
+    primary: '#374151',
+    onPrimary: '#FFFFFF',
+    dark: '#111827',
+    gradient: 'linear-gradient(135deg, #374151 0%, #1F2937 100%)',
+    cardBg: 'linear-gradient(145deg, #D1D5DB 0%, #F3F4F6 100%)',
+    cardBorder: '#374151',
+    pageBg: '#F3F4F6',
+    sidebarBg: 'linear-gradient(180deg, #E5E7EB 0%, #FFFFFF 100%)',
+    soft: '#D1D5DB',
+    border: '#6B7280',
+    text: '#111827',
+  },
+];
+
+export const TEAM_SHADE_THEMES = [
+  {
+    id: 'maroon',
+    name: 'Maroon (Red Shade)',
+    primary: '#9F1239',
+    onPrimary: '#FFFFFF',
+    dark: '#4C0519',
+    gradient: 'linear-gradient(135deg, #9F1239 0%, #881337 100%)',
+    cardBg: 'linear-gradient(145deg, #FECDD3 0%, #FFF1F2 100%)',
+    cardBorder: '#9F1239',
+    pageBg: '#FFF1F2',
+    sidebarBg: 'linear-gradient(180deg, #FFE4E6 0%, #FFFFFF 100%)',
+    soft: '#FECDD3',
+    border: '#FB7185',
+    text: '#881337',
+  },
+  {
+    id: 'copper',
+    name: 'Copper (Brown Shade)',
+    primary: '#A16207',
+    onPrimary: '#FFFFFF',
+    dark: '#713F12',
+    gradient: 'linear-gradient(135deg, #A16207 0%, #854D0E 100%)',
+    cardBg: 'linear-gradient(145deg, #EDE0CC 0%, #FAF5EC 100%)',
+    cardBorder: '#A16207',
+    pageBg: '#FAF5EC',
+    sidebarBg: 'linear-gradient(180deg, #F3EAD8 0%, #FFFFFF 100%)',
+    soft: '#EDE0CC',
+    border: '#CA8A04',
+    text: '#713F12',
+  },
+  {
+    id: 'terracotta',
+    name: 'Terracotta (Orange Shade)',
+    primary: '#C2410C',
+    onPrimary: '#FFFFFF',
+    dark: '#7C2D12',
+    gradient: 'linear-gradient(135deg, #C2410C 0%, #9A3412 100%)',
+    cardBg: 'linear-gradient(145deg, #FDBA74 0%, #FFF7ED 100%)',
+    cardBorder: '#C2410C',
+    pageBg: '#FFF7ED',
+    sidebarBg: 'linear-gradient(180deg, #FFEDD5 0%, #FFFFFF 100%)',
+    soft: '#FDBA74',
+    border: '#F97316',
+    text: '#7C2D12',
+  },
+  {
+    id: 'navy',
+    name: 'Navy (Blue Shade)',
+    primary: '#1E40AF',
+    onPrimary: '#FFFFFF',
+    dark: '#172554',
+    gradient: 'linear-gradient(135deg, #1E40AF 0%, #1E3A8A 100%)',
+    cardBg: 'linear-gradient(145deg, #C7D2FE 0%, #EEF2FF 100%)',
+    cardBorder: '#1E40AF',
+    pageBg: '#EEF2FF',
+    sidebarBg: 'linear-gradient(180deg, #E0E7FF 0%, #FFFFFF 100%)',
+    soft: '#C7D2FE',
+    border: '#818CF8',
+    text: '#1E3A8A',
+  },
+  {
+    id: 'indigo',
+    name: 'Indigo (Purple Shade)',
+    primary: '#4338CA',
+    onPrimary: '#FFFFFF',
+    dark: '#312E81',
+    gradient: 'linear-gradient(135deg, #4338CA 0%, #3730A3 100%)',
+    cardBg: 'linear-gradient(145deg, #C7D2FE 0%, #EEF2FF 100%)',
+    cardBorder: '#4338CA',
+    pageBg: '#F5F7FF',
+    sidebarBg: 'linear-gradient(180deg, #E0E7FF 0%, #FFFFFF 100%)',
+    soft: '#C7D2FE',
+    border: '#818CF8',
+    text: '#312E81',
+  },
+  {
+    id: 'plum',
+    name: 'Plum (Pink Shade)',
+    primary: '#A21CAF',
+    onPrimary: '#FFFFFF',
+    dark: '#701A75',
+    gradient: 'linear-gradient(135deg, #A21CAF 0%, #86198F 100%)',
+    cardBg: 'linear-gradient(145deg, #F5D0FE 0%, #FDF4FF 100%)',
+    cardBorder: '#A21CAF',
+    pageBg: '#FDF4FF',
+    sidebarBg: 'linear-gradient(180deg, #FAE8FF 0%, #FFFFFF 100%)',
+    soft: '#F5D0FE',
+    border: '#E879F9',
+    text: '#701A75',
   },
   {
     id: 'teal',
-    name: 'Ocean Teal',
+    name: 'Teal (Green Shade)',
     primary: '#0F766E',
     onPrimary: '#FFFFFF',
     dark: '#134E4A',
@@ -119,17 +227,37 @@ export const TEAM_COLOR_THEMES = [
     border: '#2DD4BF',
     text: '#134E4A',
   },
+  {
+    id: 'charcoal',
+    name: 'Slate (Grey Shade)',
+    primary: '#475569',
+    onPrimary: '#FFFFFF',
+    dark: '#0F172A',
+    gradient: 'linear-gradient(135deg, #475569 0%, #334155 100%)',
+    cardBg: 'linear-gradient(145deg, #CBD5E1 0%, #F8FAFC 100%)',
+    cardBorder: '#475569',
+    pageBg: '#F8FAFC',
+    sidebarBg: 'linear-gradient(180deg, #E2E8F0 0%, #FFFFFF 100%)',
+    soft: '#CBD5E1',
+    border: '#94A3B8',
+    text: '#0F172A',
+  },
 ];
+
+const ALL_TEAM_THEMES = [...TEAM_COLOR_THEMES, ...TEAM_SHADE_THEMES];
 
 const LEGACY_THEME_MAP = {
   sunset: 'orange',
-  rose: 'crimson',
+  rose: 'red',
+  crimson: 'red',
   magenta: 'pink',
-  amber: 'indigo',
-  gold: 'indigo',
-  cobalt: 'royal',
+  amber: 'brown',
+  gold: 'brown',
+  cobalt: 'blue',
+  royal: 'blue',
   violet: 'purple',
-  forest: 'emerald',
+  emerald: 'green',
+  forest: 'green',
   mint: 'teal',
   cyan: 'teal',
 };
@@ -137,7 +265,7 @@ const LEGACY_THEME_MAP = {
 export function getTeamTheme(team) {
   const rawId = team?.themeColor;
   const resolvedId = LEGACY_THEME_MAP[rawId] || rawId;
-  const found = TEAM_COLOR_THEMES.find((t) => t.id === resolvedId);
+  const found = ALL_TEAM_THEMES.find((t) => t.id === resolvedId);
   if (found) return found;
   if (team?.id) {
     let hash = 0;
@@ -146,7 +274,7 @@ export function getTeamTheme(team) {
     }
     return TEAM_COLOR_THEMES[Math.abs(hash) % TEAM_COLOR_THEMES.length];
   }
-  return TEAM_COLOR_THEMES[4];
+  return TEAM_COLOR_THEMES[3];
 }
 
 export function pickRandomTeamTheme(existingTeams = []) {
@@ -155,8 +283,13 @@ export function pickRandomTeamTheme(existingTeams = []) {
       .filter((t) => !t.archived && t.themeColor)
       .map((t) => LEGACY_THEME_MAP[t.themeColor] || t.themeColor)
   );
-  const available = TEAM_COLOR_THEMES.filter((t) => !used.has(t.id));
-  const pool = available.length > 0 ? available : TEAM_COLOR_THEMES;
-  const idx = Math.floor(Math.random() * pool.length);
-  return pool[idx].id;
+  const unusedPrimary = TEAM_COLOR_THEMES.filter((t) => !used.has(t.id));
+  if (unusedPrimary.length > 0) {
+    return unusedPrimary[0].id;
+  }
+  const unusedShades = TEAM_SHADE_THEMES.filter((t) => !used.has(t.id));
+  if (unusedShades.length > 0) {
+    return unusedShades[0].id;
+  }
+  return ALL_TEAM_THEMES[existingTeams.length % ALL_TEAM_THEMES.length].id;
 }

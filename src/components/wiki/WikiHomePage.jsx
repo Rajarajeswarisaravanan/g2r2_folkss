@@ -8,7 +8,7 @@ import {
   getInitials,
   truncatePreview,
 } from '../../lib/wikiService';
-import { MaterialIcon, ModalWrapper } from '../SharedUI';
+import { MaterialIcon, ModalWrapper, WikiMoreMenu } from '../SharedUI';
 import WikiPostPage from './WikiPostPage';
 
 export default function WikiHomePage({
@@ -35,7 +35,6 @@ export default function WikiHomePage({
   onCommentCountSync,
 }) {
   const [modalPostId, setModalPostId] = useState(null);
-  const [adminMenuPostId, setAdminMenuPostId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -231,64 +230,38 @@ export default function WikiHomePage({
                         </div>
                       </div>
 
-                      {(isAuthor || canAdminRemove) && (
-                        <div className="flex items-center gap-1 shrink-0 relative">
-                          {isAuthor && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onNavigate(`/wiki/edit/${post.id}`)}
-                                aria-label="Edit post"
-                                title="Edit post"
-                                className="h-7 w-7 rounded-lg bg-[#FFF8EE] border border-[#F0E4D2] text-[#0E7C86] hover:border-[#0E7C86] inline-flex items-center justify-center transition"
-                              >
-                                <MaterialIcon name="edit" className="text-[14px]" />
-                              </button>
-                              {confirmDeleteId !== post.id && (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(post.id)}
-                                  aria-label="Delete post"
-                                  title="Delete post"
-                                  className="h-7 w-7 rounded-lg bg-[#FCE9F0] border border-[#C2255C]/25 text-[#9E1B49] hover:bg-[#C2255C] hover:text-white inline-flex items-center justify-center transition"
-                                >
-                                  <MaterialIcon name="delete_outline" className="text-[14px]" />
-                                </button>
-                              )}
-                            </>
-                          )}
-                          {canAdminRemove && confirmDeleteId !== post.id && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setAdminMenuPostId((curr) =>
-                                    curr === post.id ? null : post.id
-                                  )
-                                }
-                                aria-label="Post options"
-                                className="h-7 w-7 rounded-lg bg-white border border-[#F0E4D2] text-[#5B7186] hover:text-[#11324D] inline-flex items-center justify-center transition"
-                              >
-                                <MaterialIcon name="more_vert" className="text-[16px]" />
-                              </button>
-                              {adminMenuPostId === post.id && (
-                                <div className="absolute right-0 top-8 w-32 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-20">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAdminMenuPostId(null);
-                                      setConfirmDeleteId(post.id);
-                                    }}
-                                    className="w-full text-left px-3 py-1.5 text-xs font-bold text-[#9E1B49] hover:bg-[#FCE9F0] flex items-center gap-1.5"
-                                  >
-                                    <MaterialIcon name="delete_outline" className="text-[14px]" />
-                                    Remove
-                                  </button>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
+                      {(isAuthor || canAdminRemove) && confirmDeleteId !== post.id && (
+                        <WikiMoreMenu
+                          ariaLabel="Post options"
+                          buttonClassName="!h-7 !w-7"
+                          items={[
+                            ...(isAuthor
+                              ? [
+                                  {
+                                    label: 'Edit',
+                                    icon: 'edit',
+                                    onClick: () => onNavigate(`/wiki/edit/${post.id}`),
+                                  },
+                                  {
+                                    label: 'Delete',
+                                    icon: 'delete_outline',
+                                    danger: true,
+                                    onClick: () => setConfirmDeleteId(post.id),
+                                  },
+                                ]
+                              : []),
+                            ...(canAdminRemove
+                              ? [
+                                  {
+                                    label: 'Remove',
+                                    icon: 'delete_outline',
+                                    danger: true,
+                                    onClick: () => setConfirmDeleteId(post.id),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
                       )}
                     </div>
 
@@ -317,9 +290,9 @@ export default function WikiHomePage({
                           onClick={() => setModalPostId(post.id)}
                           title={post.attachmentName}
                           aria-label="View attached file"
-                          className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#FFF8EE] border border-[#F0E4D2] text-[11px] hover:border-[#0E7C86] transition"
+                          className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#FFF8EE] border border-[#F0E4D2] text-[#0E7C86] hover:border-[#0E7C86] transition"
                         >
-                          <span aria-hidden="true">📎</span>
+                          <MaterialIcon name="image" className="text-[14px]" />
                         </button>
                       )}
                     </div>

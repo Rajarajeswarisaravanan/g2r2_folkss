@@ -9,7 +9,7 @@ import {
   getInitials,
   updateWikiComment,
 } from '../../lib/wikiService';
-import { MaterialIcon } from '../SharedUI';
+import { MaterialIcon, WikiMoreMenu } from '../SharedUI';
 
 function CommentItem({
   comment,
@@ -26,7 +26,6 @@ function CommentItem({
   const [editOpen, setEditOpen] = useState(false);
   const [editText, setEditText] = useState(comment.content);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const isAuthor = Boolean(currentActor?.id && comment.userId === currentActor.id);
@@ -102,56 +101,46 @@ function CommentItem({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 relative">
-            {isAuthor && !editOpen && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditText(comment.content);
-                  setEditOpen(true);
-                }}
-                className="text-xs font-semibold text-[#0E7C86] hover:underline px-1.5 py-1"
-              >
-                Edit
-              </button>
-            )}
-            {isAuthor && !confirmDelete && (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="text-xs font-semibold text-[#C2255C] hover:underline px-1.5 py-1"
-              >
-                Delete
-              </button>
-            )}
-            {canAdminRemove && !confirmDelete && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setAdminMenuOpen((o) => !o)}
-                  aria-label="Comment options"
-                  className="h-7 w-7 rounded-lg text-[#5B7186] hover:bg-white hover:text-[#11324D] inline-flex items-center justify-center transition"
-                >
-                  <MaterialIcon name="more_vert" className="text-[16px]" />
-                </button>
-                {adminMenuOpen && (
-                  <div className="absolute right-0 top-7 w-28 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-20">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdminMenuOpen(false);
-                        setConfirmDelete(true);
-                      }}
-                      className="w-full text-left px-3 py-1.5 text-xs font-bold text-[#9E1B49] hover:bg-[#FCE9F0] flex items-center gap-1.5"
-                    >
-                      <MaterialIcon name="delete_outline" className="text-[14px]" />
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+          {(isAuthor || canAdminRemove) && !confirmDelete && (
+            <WikiMoreMenu
+              ariaLabel="Comment options"
+              buttonClassName="!h-7 !w-7"
+              items={[
+                ...(isAuthor && !editOpen
+                  ? [
+                      {
+                        label: 'Edit',
+                        icon: 'edit',
+                        onClick: () => {
+                          setEditText(comment.content);
+                          setEditOpen(true);
+                        },
+                      },
+                    ]
+                  : []),
+                ...(isAuthor
+                  ? [
+                      {
+                        label: 'Delete',
+                        icon: 'delete_outline',
+                        danger: true,
+                        onClick: () => setConfirmDelete(true),
+                      },
+                    ]
+                  : []),
+                ...(canAdminRemove
+                  ? [
+                      {
+                        label: 'Remove',
+                        icon: 'delete_outline',
+                        danger: true,
+                        onClick: () => setConfirmDelete(true),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
         </div>
 
         {editOpen ? (

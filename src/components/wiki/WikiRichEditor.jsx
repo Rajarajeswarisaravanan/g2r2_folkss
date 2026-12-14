@@ -11,11 +11,11 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
   const [selectionBar, setSelectionBar] = useState(null);
   const wrapperRef = useRef(null);
 
-  const updateSelectionBar = (instance) => {
+  const updateSelectionBar = (instance, isLinkOpen = linkModalOpen) => {
     if (!instance || !wrapperRef.current) return;
     const { empty, from, to } = instance.state.selection;
     if (empty) {
-      if (!linkModalOpen) setSelectionBar(null);
+      if (!isLinkOpen) setSelectionBar(null);
       return;
     }
     try {
@@ -24,9 +24,10 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
       const rect = wrapperRef.current.getBoundingClientRect();
       const centerX = (start.left + end.right) / 2 - rect.left;
       const topY = Math.min(start.top, end.top) - rect.top;
+      const barHeight = isLinkOpen ? 94 : 46;
       setSelectionBar({
-        left: Math.max(120, Math.min(rect.width - 120, centerX)),
-        top: Math.max(8, topY - 48),
+        left: Math.max(140, Math.min(Math.max(140, rect.width - 140), centerX)),
+        top: topY - barHeight - 10,
       });
     } catch {
       setSelectionBar(null);
@@ -157,7 +158,9 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
               onClick={() => {
                 const existingHref = editor.getAttributes('link')?.href || '';
                 setLinkUrl(existingHref);
-                setLinkModalOpen((o) => !o);
+                const nextOpen = !linkModalOpen;
+                setLinkModalOpen(nextOpen);
+                updateSelectionBar(editor, nextOpen);
               }}
             />
           </div>
