@@ -207,10 +207,76 @@ function mapCommentRow(row) {
   };
 }
 
-function assertSupabaseReady() {
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase is not configured. Check your environment variables.');
+const LOCAL_WIKI_STORAGE_KEY = 'g2r2_local_community_wiki_v1';
+
+function useLocalWikiMode() {
+  return !isSupabaseConfigured || !supabase;
+}
+
+const SAMPLE_LOCAL_WIKI_IDS = new Set([
+  'local-wiki-1',
+  'local-wiki-2',
+  'local-wiki-3',
+]);
+
+function buildLocalWikiSeed() {
+  return {
+    posts: [],
+    comments: [],
+    likesByUser: {},
+  };
+}
+
+function readLocalWikiStore() {
+  if (typeof window === 'undefined') return buildLocalWikiSeed();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_WIKI_STORAGE_KEY);
+    if (!raw) {
+      const seed = buildLocalWikiSeed();
+      window.localStorage.setItem(LOCAL_WIKI_STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      posts: Array.isArray(parsed?.posts)
+        ? parsed.posts.filter((p) => !SAMPLE_LOCAL_WIKI_IDS.has(p?.id))
+        : [],
+      comments: Array.isArray(parsed?.comments)
+        ? parsed.comments.filter((c) => !SAMPLE_LOCAL_WIKI_IDS.has(c?.postId))
+        : [],
+      likesByUser:
+        parsed?.likesByUser && typeof parsed.likesByUser === 'object'
+          ? parsed.likesByUser
+          : {},
+    };
+  } catch {
+    return buildLocalWikiSeed();
   }
+}
+
+function writeLocalWikiStore(store) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_WIKI_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function makeLocalId(prefix) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read attachment file.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 export async function fetchWikiPostsPage({
@@ -221,7 +287,28 @@ export async function fetchWikiPostsPage({
   offset = 0,
   limit = WIKI_PAGE_SIZE,
 } = {}) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    const q = String(search || '').trim().toLowerCase();
+    const filtered = store.posts
+      .filter((p) => {
+        if (myPostsOnly && userId && String(p.userId) !== String(userId)) return false;
+        if (category && category !== 'All Posts' && p.category !== category) return false;
+        if (!q) return true;
+        return (
+          String(p.title || '').toLowerCase().includes(q) ||
+          htmlToPlainText(p.content).toLowerCase().includes(q) ||
+          String(p.authorName || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const posts = filtered.slice(offset, offset + limit);
+    return {
+      posts,
+      totalCount: filtered.length,
+      hasMore: offset + posts.length < filtered.length,
+    };
+  }
   let query = supabase
     .from('wiki_posts')
     .select(POST_COLUMNS, { count: 'exact' })
@@ -251,7 +338,16 @@ export async function fetchWikiPostsPage({
 }
 
 export async function fetchTrendingWikiPosts(limit = 3) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    return [...store.posts]
+      .sort((a, b) => {
+        const diff = Number(b.trendScore || 0) - Number(a.trendScore || 0);
+        if (diff !== 0) return diff;
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      })
+      .slice(0, limit);
+  }
   const { data, error } = await supabase
     .from('wiki_posts')
     .select(POST_COLUMNS)
@@ -264,7 +360,10 @@ export async function fetchTrendingWikiPosts(limit = 3) {
 }
 
 export async function fetchWikiPostById(postId) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    return store.posts.find((p) => p.id === postId) || null;
+  }
   const { data, error } = await supabase
     .from('wiki_posts')
     .select(POST_COLUMNS)
@@ -276,7 +375,13 @@ export async function fetchWikiPostById(postId) {
 }
 
 export async function fetchUserLikedPostIds(userId) {
-  if (!isSupabaseConfigured || !supabase || !userId) return [];
+  if (!userId) return [];
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    return Array.isArray(store.likesByUser[String(userId)])
+      ? store.likesByUser[String(userId)]
+      : [];
+  }
   const { data, error } = await supabase
     .from('wiki_post_likes')
     .select('post_id')
@@ -286,10 +391,18 @@ export async function fetchUserLikedPostIds(userId) {
 }
 
 export async function uploadCommunityAttachment(file, userId) {
-  assertSupabaseReady();
   const validation = validateAttachmentFile(file);
   if (!validation.ok) {
     throw new Error(validation.error);
+  }
+  if (useLocalWikiMode()) {
+    const dataUrl = await readFileAsDataUrl(file);
+    return {
+      attachmentUrl: dataUrl,
+      attachmentName: file.name,
+      attachmentSize: file.size,
+      attachmentMime: file.type || 'application/octet-stream',
+    };
   }
   const safeUser = String(userId || 'member').replace(/[^a-zA-Z0-9._-]+/g, '_');
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '_');
@@ -317,8 +430,8 @@ export async function removeCommunityAttachment(storagePath) {
 }
 
 export async function getCommunityAttachmentSignedUrl(storagePath, downloadName = null) {
-  assertSupabaseReady();
   if (!storagePath) return null;
+  if (useLocalWikiMode()) return storagePath;
   const options = downloadName ? { download: downloadName } : undefined;
   const { data, error } = await supabase.storage
     .from(WIKI_BUCKET)
@@ -334,7 +447,6 @@ export async function createWikiPost({
   file,
   actor,
 }) {
-  assertSupabaseReady();
   const cleanTitle = String(title || '').trim();
   const cleanContent = sanitizeWikiHtml(content);
   if (!cleanTitle) throw new Error('Post title is required.');
@@ -350,6 +462,32 @@ export async function createWikiPost({
 
   if (file) {
     attachment = await uploadCommunityAttachment(file, userId);
+  }
+
+  if (useLocalWikiMode()) {
+    const now = new Date().toISOString();
+    const post = {
+      id: makeLocalId('local-wiki'),
+      userId,
+      authorName: String(actor?.name || 'Member').trim(),
+      authorRole: String(actor?.role || 'student').trim().toLowerCase(),
+      title: cleanTitle,
+      content: cleanContent,
+      category: getCategoryMeta(category).name,
+      attachmentUrl: attachment.attachmentUrl,
+      attachmentName: attachment.attachmentName,
+      attachmentSize: attachment.attachmentSize,
+      attachmentMime: attachment.attachmentMime,
+      likesCount: 0,
+      commentsCount: 0,
+      trendScore: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const store = readLocalWikiStore();
+    store.posts = [post, ...store.posts];
+    writeLocalWikiStore(store);
+    return post;
   }
 
   const { data, error } = await supabase
@@ -392,7 +530,6 @@ export async function updateWikiPost({
   existingAttachmentMime = null,
   actor,
 }) {
-  assertSupabaseReady();
   const cleanTitle = String(title || '').trim();
   const cleanContent = sanitizeWikiHtml(content);
   if (!cleanTitle) throw new Error('Post title is required.');
@@ -410,6 +547,29 @@ export async function updateWikiPost({
   if (newFile) {
     nextAttachment = await uploadCommunityAttachment(newFile, userId);
     uploadedPath = nextAttachment.attachmentUrl;
+  }
+
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    const now = new Date().toISOString();
+    let updatedPost = null;
+    store.posts = store.posts.map((p) => {
+      if (p.id !== postId) return p;
+      updatedPost = {
+        ...p,
+        title: cleanTitle,
+        content: cleanContent,
+        category: getCategoryMeta(category).name,
+        attachmentUrl: nextAttachment.attachmentUrl,
+        attachmentName: nextAttachment.attachmentName,
+        attachmentSize: nextAttachment.attachmentSize,
+        attachmentMime: nextAttachment.attachmentMime,
+        updatedAt: now,
+      };
+      return updatedPost;
+    });
+    writeLocalWikiStore(store);
+    return updatedPost;
   }
 
   const { data, error } = await supabase
@@ -440,7 +600,13 @@ export async function updateWikiPost({
 }
 
 export async function deleteWikiPost(postId, attachmentUrl = null) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    store.posts = store.posts.filter((p) => p.id !== postId);
+    store.comments = store.comments.filter((c) => c.postId !== postId);
+    writeLocalWikiStore(store);
+    return;
+  }
   const { error } = await supabase.from('wiki_posts').delete().eq('id', postId);
   if (error) throw error;
   if (attachmentUrl) {
@@ -449,9 +615,28 @@ export async function deleteWikiPost(postId, attachmentUrl = null) {
 }
 
 export async function toggleWikiPostLike(postId, userId, currentlyLiked) {
-  assertSupabaseReady();
   const cleanUser = String(userId || '').trim();
   if (!cleanUser) throw new Error('Please sign in to like posts.');
+
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    const userLikes = new Set(store.likesByUser[cleanUser] || []);
+    const nextLiked = !currentlyLiked;
+    if (nextLiked) userLikes.add(postId);
+    else userLikes.delete(postId);
+    store.likesByUser[cleanUser] = Array.from(userLikes);
+    store.posts = store.posts.map((p) => {
+      if (p.id !== postId) return p;
+      const likesCount = Math.max(0, Number(p.likesCount || 0) + (nextLiked ? 1 : -1));
+      return {
+        ...p,
+        likesCount,
+        trendScore: likesCount + Number(p.commentsCount || 0) * 2,
+      };
+    });
+    writeLocalWikiStore(store);
+    return nextLiked;
+  }
 
   if (currentlyLiked) {
     const { error } = await supabase
@@ -472,7 +657,12 @@ export async function toggleWikiPostLike(postId, userId, currentlyLiked) {
 }
 
 export async function fetchCommentsForPost(postId) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    return store.comments
+      .filter((c) => c.postId === postId)
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  }
   const { data, error } = await supabase
     .from('wiki_comments')
     .select(COMMENT_COLUMNS)
@@ -484,9 +674,36 @@ export async function fetchCommentsForPost(postId) {
 }
 
 export async function createWikiComment({ postId, parentId = null, content, actor }) {
-  assertSupabaseReady();
   const clean = String(content || '').trim();
   if (!clean) throw new Error('Comment cannot be empty.');
+
+  if (useLocalWikiMode()) {
+    const now = new Date().toISOString();
+    const comment = {
+      id: makeLocalId('local-comment'),
+      postId,
+      parentId: parentId || null,
+      userId: String(actor?.id || 'member'),
+      authorName: String(actor?.name || 'Member').trim(),
+      authorRole: String(actor?.role || 'student').trim().toLowerCase(),
+      content: clean,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const store = readLocalWikiStore();
+    store.comments = [...store.comments, comment];
+    store.posts = store.posts.map((p) => {
+      if (p.id !== postId) return p;
+      const commentsCount = Number(p.commentsCount || 0) + 1;
+      return {
+        ...p,
+        commentsCount,
+        trendScore: Number(p.likesCount || 0) + commentsCount * 2,
+      };
+    });
+    writeLocalWikiStore(store);
+    return comment;
+  }
 
   const { data, error } = await supabase
     .from('wiki_comments')
@@ -506,9 +723,21 @@ export async function createWikiComment({ postId, parentId = null, content, acto
 }
 
 export async function updateWikiComment(commentId, content) {
-  assertSupabaseReady();
   const clean = String(content || '').trim();
   if (!clean) throw new Error('Comment cannot be empty.');
+
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    const now = new Date().toISOString();
+    let updated = null;
+    store.comments = store.comments.map((c) => {
+      if (c.id !== commentId) return c;
+      updated = { ...c, content: clean, updatedAt: now };
+      return updated;
+    });
+    writeLocalWikiStore(store);
+    return updated;
+  }
 
   const { data, error } = await supabase
     .from('wiki_comments')
@@ -522,7 +751,27 @@ export async function updateWikiComment(commentId, content) {
 }
 
 export async function deleteWikiComment(commentId) {
-  assertSupabaseReady();
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    const target = store.comments.find((c) => c.id === commentId);
+    store.comments = store.comments.filter(
+      (c) => c.id !== commentId && c.parentId !== commentId
+    );
+    if (target) {
+      const remaining = store.comments.filter((c) => c.postId === target.postId).length;
+      store.posts = store.posts.map((p) =>
+        p.id === target.postId
+          ? {
+              ...p,
+              commentsCount: remaining,
+              trendScore: Number(p.likesCount || 0) + remaining * 2,
+            }
+          : p
+      );
+    }
+    writeLocalWikiStore(store);
+    return;
+  }
   const { error } = await supabase.from('wiki_comments').delete().eq('id', commentId);
   if (error) throw error;
 }

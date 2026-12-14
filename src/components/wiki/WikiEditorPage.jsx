@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ALLOWED_ATTACHMENT_EXTS,
   WIKI_CATEGORIES,
@@ -29,6 +29,7 @@ export default function WikiEditorPage({
     initialPost?.category || WIKI_CATEGORIES[0].name
   );
   const [content, setContent] = useState(initialPost?.content || '');
+  const contentRef = useRef(initialPost?.content || '');
   const [selectedFile, setSelectedFile] = useState(null);
   const [removeExistingAttachment, setRemoveExistingAttachment] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -42,6 +43,7 @@ export default function WikiEditorPage({
       setTitle(initialPost.title || '');
       setCategory(initialPost.category || WIKI_CATEGORIES[0].name);
       setContent(initialPost.content || '');
+      contentRef.current = initialPost.content || '';
       setLoadingPost(false);
       return;
     }
@@ -59,6 +61,7 @@ export default function WikiEditorPage({
         setTitle(found.title || '');
         setCategory(found.category || WIKI_CATEGORIES[0].name);
         setContent(found.content || '');
+        contentRef.current = found.content || '';
       })
       .catch((err) => {
         if (!cancelled) setError(friendlyWikiError(err, 'Could not load post for editing.'));
@@ -85,15 +88,16 @@ export default function WikiEditorPage({
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     if (saving) return;
     setError('');
 
+    const latestContent = contentRef.current || content;
     if (!title.trim()) {
       setError('Please enter a post title.');
       return;
     }
-    if (!htmlToPlainText(content)) {
+    if (!htmlToPlainText(latestContent)) {
       setError('Please write your post content before publishing.');
       return;
     }
@@ -105,7 +109,7 @@ export default function WikiEditorPage({
         saved = await updateWikiPost({
           postId: loadedPost.id,
           title,
-          content,
+          content: latestContent,
           category,
           newFile: selectedFile,
           removeExistingAttachment,
@@ -118,7 +122,7 @@ export default function WikiEditorPage({
       } else {
         saved = await createWikiPost({
           title,
-          content,
+          content: latestContent,
           category,
           file: selectedFile,
           actor: currentActor,
@@ -216,7 +220,10 @@ export default function WikiEditorPage({
             <WikiRichEditor
               key={loadedPost?.id || 'new-post'}
               initialContent={content}
-              onChange={setContent}
+              onChange={(html) => {
+                contentRef.current = html;
+                setContent(html);
+              }}
             />
           </div>
 
@@ -331,7 +338,8 @@ export default function WikiEditorPage({
               Cancel
             </button>
             <button
-              type="submit"
+              type="button"
+              onClick={handleSubmit}
               disabled={saving}
               className="wiki-btn-sunset min-h-[44px] disabled:opacity-55"
             >

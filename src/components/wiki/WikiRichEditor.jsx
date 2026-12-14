@@ -116,19 +116,20 @@ export default function WikiRichEditor({ initialContent = '', onChange }) {
       </div>
 
       {linkModalOpen && (
-        <form
-          onSubmit={applyLink}
-          className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#FFF8EE]/70 border-b border-[#F0E4D2]"
-        >
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#FFF8EE]/70 border-b border-[#F0E4D2]">
           <input
             type="url"
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') applyLink(e);
+            }}
             placeholder="https://example.com/resource"
             className="flex-1 min-w-[180px] rounded-xl border border-[#F0E4D2] bg-white px-3 py-1.5 text-xs sm:text-sm text-[#11324D]"
           />
           <button
-            type="submit"
+            type="button"
+            onClick={applyLink}
             className="px-3 py-1.5 rounded-xl bg-[#0E7C86] text-white text-xs font-bold"
           >
             Apply Link
@@ -146,7 +147,7 @@ export default function WikiRichEditor({ initialContent = '', onChange }) {
               Remove
             </button>
           )}
-        </form>
+        </div>
       )}
 
       <div className="wiki-tiptap-editor wiki-prose">
