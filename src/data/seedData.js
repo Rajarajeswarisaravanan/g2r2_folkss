@@ -582,76 +582,14 @@ export const INITIAL_TALKS = [
   },
 ];
 
-export const INITIAL_WIKIS = {};
-export const INITIAL_WIKI_PROPOSALS = [];
-
-export const INITIAL_WIKI_POSTS = [
-  {
-    id: 'wikipost-git-workflow',
-    title: 'Cohort Git & Deployment Checklist',
-    category: 'Engineering',
-    content:
-      '1. Always pull latest main before pushing new changes.\n2. Keep secrets in .env.local and never commit credentials.\n3. Verify npm run build passes before submitting task evidence.',
-    authorId: 'lead-aarav',
-    authorName: 'Aarav Mehta',
-    authorEmail: 'aarav.mehta@g2r2.edu',
-    authorRole: 'Team Lead',
-    attachment: {
-      id: 'att-wikipost-git-workflow-1',
-      name: 'Git_Deployment_Quickstart_Checklist.txt',
-      sizeKb: 1,
-      mimeType: 'text/plain',
-      content:
-        'G2R2 Cohort - Git & Deployment Quickstart Checklist\n' +
-        '==================================================\n\n' +
-        '1. Always pull latest main before pushing new changes:\n' +
-        '   git pull origin main\n\n' +
-        '2. Keep secrets in .env.local and never commit credentials.\n\n' +
-        '3. Verify npm run build passes before submitting task evidence.\n\n' +
-        '4. Confirm Vercel production deployment succeeds cleanly.',
-      dataUrl:
-        'data:text/plain;charset=utf-8,' +
-        encodeURIComponent(
-          'G2R2 Cohort - Git & Deployment Quickstart Checklist\n' +
-            '==================================================\n\n' +
-            '1. Always pull latest main before pushing new changes:\n' +
-            '   git pull origin main\n\n' +
-            '2. Keep secrets in .env.local and never commit credentials.\n\n' +
-            '3. Verify npm run build passes before submitting task evidence.\n\n' +
-            '4. Confirm Vercel production deployment succeeds cleanly.'
-        ),
-    },
-    createdAt: '2026-12-06',
-    updatedAt: '2026-12-06',
-    lastEditedBy: null,
-  },
-  {
-    id: 'wikipost-demo-etiquette',
-    title: 'Weekly Demo & Evidence Submission Guide',
-    category: 'Guidelines',
-    content:
-      '1. Include a working GitHub repository or live demo link for every build.\n2. Write a concise 1–2 line summary explaining what you built and tested.\n3. Check mobile responsiveness at 360px viewport width before sharing.',
-    authorId: 'lead-sneha',
-    authorName: 'Sneha Iyer',
-    authorEmail: 'sneha.iyer@g2r2.edu',
-    authorRole: 'Team Lead',
-    attachment: null,
-    createdAt: '2026-12-08',
-    updatedAt: '2026-12-08',
-    lastEditedBy: null,
-  },
-];
-
-export const INITIAL_WIKI_EDIT_REQUESTS = [];
-
 export const INITIAL_NOTIFICATIONS = [
   {
     id: 'notif-1',
     scope: 'global',
     groupId: null,
     icon: 'menu_book',
-    title: 'Global Wiki Active',
-    body: 'Shared Knowledge Wiki posts and correction alerts appear for all teams.',
+    title: 'Community Wiki Active',
+    body: 'Share posts, ask questions, and learn together across all teams.',
     time: 'Today',
     read: false,
   },

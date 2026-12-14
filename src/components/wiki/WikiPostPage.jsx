@@ -1,0 +1,359 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  deleteWikiPost,
+  fetchWikiPostById,
+  formatFileSize,
+  formatPostedDate,
+  friendlyWikiError,
+  getAuthorAvatarColor,
+  getCategoryMeta,
+  getCommunityAttachmentSignedUrl,
+  getInitials,
+  sanitizeWikiHtml,
+} from '../../lib/wikiService';
+import { MaterialIcon } from '../SharedUI';
+import WikiComments from './WikiComments';
+
+export default function WikiPostPage({
+  postId,
+  initialPost,
+  isLiked,
+  likePop,
+  currentActor,
+  onToggleLike,
+  onNavigate,
+  onPostDeleted,
+  onCommentCountSync,
+}) {
+  const [post, setPost] = useState(initialPost || null);
+  const [loading, setLoading] = useState(!initialPost);
+  const [error, setError] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
+  const isAuthor = Boolean(post && currentActor?.id && post.userId === currentActor.id);
+  const canAdminRemove = Boolean(isAdmin && !isAuthor);
+
+  useEffect(() => {
+    if (initialPost && initialPost.id === postId) {
+      setPost(initialPost);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    fetchWikiPostById(postId)
+      .then((loaded) => {
+        if (!cancelled) {
+          setPost(loaded);
+          if (!loaded) setError('This post could not be found.');
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(friendlyWikiError(err, 'Could not load post.'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [postId, initialPost]);
+
+  const sanitizedHtml = useMemo(
+    () => sanitizeWikiHtml(post?.content || ''),
+    [post?.content]
+  );
+
+  const handleDownload = async () => {
+    if (!post?.attachmentUrl || downloading) return;
+    setDownloading(true);
+    setError('');
+    try {
+      const signedUrl = await getCommunityAttachmentSignedUrl(
+        post.attachmentUrl,
+        post.attachmentName
+      );
+      if (!signedUrl) {
+        setError('Attachment URL could not be generated.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = signedUrl;
+      a.download = post.attachmentName || 'attachment';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (err) {
+      setError(friendlyWikiError(err, 'Could not download attachment.'));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!post) return;
+    const shareUrl = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: post.title,
+          text: `Check out "${post.title}" on Community Wiki`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareMsg('Link copied!');
+      window.setTimeout(() => setShareMsg(''), 2500);
+    } catch {
+      setShareMsg('Copy the URL from your browser address bar.');
+      window.setTimeout(() => setShareMsg(''), 3000);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!post || deleteBusy) return;
+    setDeleteBusy(true);
+    setError('');
+    try {
+      await deleteWikiPost(post.id, post.attachmentUrl);
+      onPostDeleted?.(post.id);
+      onNavigate('/wiki');
+    } catch (err) {
+      setError(friendlyWikiError(err, 'Could not remove post.'));
+      setDeleteBusy(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="wiki-shell space-y-4">
+        <div className="h-10 w-44 rounded-xl bg-white animate-pulse" />
+        <div className="rounded-2xl bg-white border border-[#F0E4D2] p-6 space-y-4 animate-pulse">
+          <div className="h-7 w-2/3 bg-[#FFF8EE] rounded-lg" />
+          <div className="h-4 w-48 bg-[#FFF8EE] rounded-lg" />
+          <div className="h-40 bg-[#FFF8EE] rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return (
+      <div className="wiki-shell">
+        <div className="wiki-card text-center space-y-3 py-10" style={{ borderLeftColor: '#0E7C86' }}>
+          <h2 className="text-lg font-extrabold text-[#11324D]">Post not found</h2>
+          <p className="text-sm text-[#5B7186]">
+            {error || 'This post may have been removed.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('/wiki')}
+            className="wiki-btn-lagoon"
+          >
+            Back to Community Wiki
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const catMeta = getCategoryMeta(post.category);
+
+  return (
+    <div className="wiki-shell space-y-4 animate-surface-enter">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('/wiki')}
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
+        >
+          <MaterialIcon name="arrow_back" className="text-[18px]" />
+          Back to Community Wiki
+        </button>
+
+        {shareMsg && (
+          <span className="px-3 py-1.5 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
+            {shareMsg}
+          </span>
+        )}
+      </div>
+
+      {error && (
+        <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/30 px-4 py-3 text-xs sm:text-sm font-semibold text-[#9E1B49]">
+          {error}
+        </div>
+      )}
+
+      <article
+        className="wiki-card space-y-5"
+        style={{ borderLeftColor: catMeta.color }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="h-11 w-11 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0"
+              style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
+            >
+              {getInitials(post.authorName)}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm sm:text-base font-bold text-[#11324D] truncate">
+                {post.authorName}
+              </p>
+              <p className="text-xs text-[#5B7186]">
+                {formatPostedDate(post.createdAt, post.updatedAt)}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0"
+            style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
+          >
+            <span
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: catMeta.color }}
+            />
+            {catMeta.name}
+          </span>
+        </div>
+
+        <h1 className="text-xl sm:text-3xl font-extrabold text-[#11324D] leading-tight break-words">
+          {post.title}
+        </h1>
+
+        <div
+          className="wiki-prose"
+          dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+        />
+
+        {post.attachmentUrl && (
+          <div className="rounded-2xl bg-[#FFF8EE] border border-[#F0E4D2] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="h-10 w-10 rounded-xl bg-white border border-[#F0E4D2] text-[#0E7C86] flex items-center justify-center shrink-0">
+                <MaterialIcon name="attach_file" className="text-[20px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-[#11324D] truncate">
+                  {post.attachmentName || 'Attachment'}
+                </p>
+                {post.attachmentSize ? (
+                  <p className="text-[11px] text-[#5B7186]">
+                    {formatFileSize(post.attachmentSize)}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={handleDownload}
+              className="wiki-btn-lagoon min-h-[44px] disabled:opacity-50"
+            >
+              <MaterialIcon name="download" className="text-[18px]" />
+              {downloading ? 'Preparing...' : 'Download'}
+            </button>
+          </div>
+        )}
+
+        <div className="pt-3 border-t border-[#F0E4D2] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleLike(post)}
+              className={`wiki-action-btn min-h-[44px] ${isLiked ? 'is-liked' : ''}`}
+            >
+              <MaterialIcon
+                name={isLiked ? 'favorite' : 'favorite_border'}
+                className={`text-[19px] ${likePop ? 'wiki-heart-pop' : ''}`}
+              />
+              <span>{post.likesCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className="wiki-action-btn min-h-[44px]"
+            >
+              <MaterialIcon name="share" className="text-[18px]" />
+              <span>Share</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isAuthor && (
+              <button
+                type="button"
+                onClick={() => onNavigate(`/wiki/edit/${post.id}`)}
+                className="wiki-action-btn min-h-[44px]"
+              >
+                <MaterialIcon name="edit" className="text-[17px]" />
+                <span>Edit</span>
+              </button>
+            )}
+
+            {(isAuthor || canAdminRemove) && !confirmDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#C2255C]/30 bg-[#FCE9F0] text-[#9E1B49] text-xs font-bold hover:bg-[#C2255C] hover:text-white transition"
+              >
+                <MaterialIcon name="delete_outline" className="text-[18px]" />
+                <span>{canAdminRemove ? 'Remove' : 'Delete'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {confirmDelete && (
+          <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs sm:text-sm font-bold text-[#9E1B49]">
+              {canAdminRemove
+                ? 'Remove this post as Admin? Comments and likes will also be deleted.'
+                : 'Delete this post permanently?'}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="px-3.5 py-2 rounded-xl bg-white border border-[#F0E4D2] text-xs font-bold text-[#11324D]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-xl bg-[#C2255C] text-white text-xs font-bold disabled:opacity-50"
+              >
+                {deleteBusy ? 'Deleting...' : canAdminRemove ? 'Confirm Remove' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <WikiComments
+          postId={post.id}
+          currentActor={currentActor}
+          onCountSync={(nextCount) => {
+            setPost((prev) => (prev ? { ...prev, commentsCount: nextCount } : prev));
+            onCommentCountSync?.(post.id, nextCount);
+          }}
+        />
+      </article>
+    </div>
+  );
+}

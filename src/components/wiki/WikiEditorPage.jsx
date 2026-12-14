@@ -1,0 +1,346 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ALLOWED_ATTACHMENT_EXTS,
+  WIKI_CATEGORIES,
+  createWikiPost,
+  fetchWikiPostById,
+  formatFileSize,
+  friendlyWikiError,
+  htmlToPlainText,
+  updateWikiPost,
+  validateAttachmentFile,
+} from '../../lib/wikiService';
+import { MaterialIcon } from '../SharedUI';
+import WikiRichEditor from './WikiRichEditor';
+
+export default function WikiEditorPage({
+  editPostId = null,
+  initialPost = null,
+  currentActor,
+  onNavigate,
+  onPostSaved,
+}) {
+  const isEditing = Boolean(editPostId);
+  const [loadingPost, setLoadingPost] = useState(Boolean(isEditing && !initialPost));
+  const [loadedPost, setLoadedPost] = useState(initialPost || null);
+
+  const [title, setTitle] = useState(initialPost?.title || '');
+  const [category, setCategory] = useState(
+    initialPost?.category || WIKI_CATEGORIES[0].name
+  );
+  const [content, setContent] = useState(initialPost?.content || '');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [removeExistingAttachment, setRemoveExistingAttachment] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    if (initialPost && initialPost.id === editPostId) {
+      setLoadedPost(initialPost);
+      setTitle(initialPost.title || '');
+      setCategory(initialPost.category || WIKI_CATEGORIES[0].name);
+      setContent(initialPost.content || '');
+      setLoadingPost(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingPost(true);
+    fetchWikiPostById(editPostId)
+      .then((found) => {
+        if (cancelled) return;
+        if (!found) {
+          setError('Post not found.');
+          return;
+        }
+        setLoadedPost(found);
+        setTitle(found.title || '');
+        setCategory(found.category || WIKI_CATEGORIES[0].name);
+        setContent(found.content || '');
+      })
+      .catch((err) => {
+        if (!cancelled) setError(friendlyWikiError(err, 'Could not load post for editing.'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPost(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditing, editPostId, initialPost]);
+
+  const handleFilePicked = (file) => {
+    if (!file) return;
+    setError('');
+    const check = validateAttachmentFile(file);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    setSelectedFile(file);
+    setRemoveExistingAttachment(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setError('');
+
+    if (!title.trim()) {
+      setError('Please enter a post title.');
+      return;
+    }
+    if (!htmlToPlainText(content)) {
+      setError('Please write your post content before publishing.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let saved;
+      if (isEditing && loadedPost) {
+        saved = await updateWikiPost({
+          postId: loadedPost.id,
+          title,
+          content,
+          category,
+          newFile: selectedFile,
+          removeExistingAttachment,
+          existingAttachmentUrl: loadedPost.attachmentUrl,
+          existingAttachmentName: loadedPost.attachmentName,
+          existingAttachmentSize: loadedPost.attachmentSize,
+          existingAttachmentMime: loadedPost.attachmentMime,
+          actor: currentActor,
+        });
+      } else {
+        saved = await createWikiPost({
+          title,
+          content,
+          category,
+          file: selectedFile,
+          actor: currentActor,
+        });
+      }
+      onPostSaved?.(saved, isEditing);
+      onNavigate(`/wiki/${saved.id}`);
+    } catch (err) {
+      setError(friendlyWikiError(err, 'Could not save post.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loadingPost) {
+    return (
+      <div className="wiki-shell space-y-4">
+        <div className="h-12 w-56 rounded-2xl bg-white animate-pulse" />
+        <div className="h-80 rounded-2xl bg-white animate-pulse" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="wiki-shell space-y-5 animate-surface-enter">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() =>
+            onNavigate(isEditing && loadedPost ? `/wiki/${loadedPost.id}` : '/wiki')
+          }
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
+        >
+          <MaterialIcon name="arrow_back" className="text-[18px]" />
+          Back
+        </button>
+      </div>
+
+      <div className="rounded-2xl bg-white border border-[#F0E4D2] p-5 sm:p-8 shadow-[0_8px_24px_rgba(17,50,77,0.08)] space-y-5 max-w-4xl mx-auto">
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#11324D]">
+            {isEditing ? 'Edit Post' : 'Add Post'}
+          </h1>
+          <p className="text-sm text-[#5B7186]">
+            Share something that would have helped you a month ago.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="md:col-span-8">
+              <label
+                htmlFor="wiki-post-title"
+                className="block text-xs font-bold uppercase tracking-wider text-[#5B7186] mb-1.5"
+              >
+                Post Title *
+              </label>
+              <input
+                id="wiki-post-title"
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., How to debug CORS errors in 3 minutes"
+                className="w-full rounded-2xl border border-[#F0E4D2] bg-[#FFF8EE]/50 px-4 py-3 text-sm sm:text-base font-semibold text-[#11324D] focus:outline-none focus:border-[#0E7C86]"
+              />
+            </div>
+
+            <div className="md:col-span-4">
+              <label
+                htmlFor="wiki-post-category"
+                className="block text-xs font-bold uppercase tracking-wider text-[#5B7186] mb-1.5"
+              >
+                Category *
+              </label>
+              <select
+                id="wiki-post-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-2xl border border-[#F0E4D2] bg-[#FFF8EE]/50 px-3.5 py-3 text-sm font-semibold text-[#11324D] focus:outline-none focus:border-[#0E7C86]"
+              >
+                {WIKI_CATEGORIES.map((cat) => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#5B7186] mb-1.5">
+              Post Content *
+            </label>
+            <WikiRichEditor
+              key={loadedPost?.id || 'new-post'}
+              initialContent={content}
+              onChange={setContent}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#5B7186] mb-1.5">
+              Attachment (Optional)
+            </label>
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragActive(false);
+                handleFilePicked(e.dataTransfer.files?.[0]);
+              }}
+              className={`rounded-2xl border-2 border-dashed p-4 sm:p-5 transition ${
+                dragActive
+                  ? 'border-[#FF7A3D] bg-[#FFF8EE]'
+                  : 'border-[#F0E4D2] bg-[#FFF8EE]/50'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs sm:text-sm font-bold text-[#11324D]">
+                    Attach an image or document
+                  </p>
+                  <p className="text-xs text-[#5B7186]">
+                    Allowed: {ALLOWED_ATTACHMENT_EXTS.join(', ')} · Max 10 MB
+                  </p>
+                </div>
+
+                <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-white border border-[#F0E4D2] hover:border-[#0E7C86] text-xs font-bold text-[#11324D] shrink-0 transition">
+                  <MaterialIcon name="attach_file" className="text-[18px]" />
+                  <span>Choose File</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.pptx,.txt"
+                    onChange={(e) => {
+                      handleFilePicked(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {selectedFile && (
+                <div className="mt-3 rounded-xl bg-white border border-[#F0E4D2] px-3 py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#11324D] truncate">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-[11px] text-[#5B7186]">
+                      {formatFileSize(selectedFile.size)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFile(null)}
+                    className="text-xs font-bold text-[#C2255C] hover:underline shrink-0"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              {!selectedFile &&
+                isEditing &&
+                loadedPost?.attachmentUrl &&
+                !removeExistingAttachment && (
+                  <div className="mt-3 rounded-xl bg-white border border-[#F0E4D2] px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#11324D] truncate">
+                        Current file: {loadedPost.attachmentName}
+                      </p>
+                      {loadedPost.attachmentSize ? (
+                        <p className="text-[11px] text-[#5B7186]">
+                          {formatFileSize(loadedPost.attachmentSize)}
+                        </p>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveExistingAttachment(true)}
+                      className="text-xs font-bold text-[#C2255C] hover:underline shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/30 px-4 py-3 text-xs sm:text-sm font-semibold text-[#9E1B49]">
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F0E4D2]">
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate(isEditing && loadedPost ? `/wiki/${loadedPost.id}` : '/wiki')
+              }
+              className="min-h-[44px] px-5 rounded-xl border border-[#F0E4D2] bg-white text-sm font-bold text-[#5B7186] hover:text-[#11324D] transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="wiki-btn-sunset min-h-[44px] disabled:opacity-55"
+            >
+              <MaterialIcon name={isEditing ? 'save' : 'publish'} className="text-[18px]" />
+              {saving ? 'Saving...' : isEditing ? 'Save changes' : 'Publish Post'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

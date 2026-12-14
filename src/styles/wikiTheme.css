@@ -1,0 +1,460 @@
+/* ============================================================================
+   Community Wiki — Lagoon and Sunset Palette & Responsive Layout
+   All palette colors are centralized as CSS variables below.
+   ============================================================================ */
+
+:root {
+  --wiki-lagoon: #0E7C86;
+  --wiki-lagoon-deep: #0A6B74;
+  --wiki-lagoon-bright: #137F9E;
+  --wiki-hero-gradient: linear-gradient(135deg, #0A6B74 0%, #0E7C86 52%, #137F9E 100%);
+  --wiki-sunset: #FF7A3D;
+  --wiki-sunset-hover: #FF6721;
+  --wiki-berry: #E5407B;
+  --wiki-berry-soft: rgba(229, 64, 123, 0.12);
+  --wiki-lime: #C6E84A;
+  --wiki-sand: #FFF8EE;
+  --wiki-card: #FFFFFF;
+  --wiki-shadow: 0 8px 24px rgba(17, 50, 77, 0.08);
+  --wiki-shadow-hover: 0 14px 32px rgba(17, 50, 77, 0.14);
+  --wiki-ink: #11324D;
+  --wiki-muted: #5B7186;
+  --wiki-border: #F0E4D2;
+
+  /* Category Colors */
+  --wiki-cat-programming: #0E7C86;
+  --wiki-cat-aiml: #D9531E;
+  --wiki-cat-cyber: #C2255C;
+  --wiki-cat-cloud: #2563C9;
+  --wiki-cat-fullstack: #2F8F4E;
+  --wiki-cat-interview: #B07A00;
+  --wiki-cat-resources: #7A3FC4;
+  --wiki-cat-general: #4B5D73;
+}
+
+.wiki-shell {
+  background-color: var(--wiki-sand);
+  color: var(--wiki-ink);
+  border: 1px solid var(--wiki-border);
+  border-radius: clamp(16px, 2.5vw, 24px);
+  padding: clamp(12px, 2.4vw, 24px);
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.wiki-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--wiki-hero-gradient);
+  border-radius: clamp(18px, 2.5vw, 24px);
+  padding: clamp(18px, 3vw, 32px);
+  color: #FFFFFF;
+  box-shadow: var(--wiki-shadow);
+}
+
+.wiki-hero-orb-orange {
+  position: absolute;
+  top: -56px;
+  right: -32px;
+  width: clamp(140px, 20vw, 220px);
+  height: clamp(140px, 20vw, 220px);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 122, 61, 0.36) 0%, rgba(255, 122, 61, 0) 72%);
+  pointer-events: none;
+}
+
+.wiki-hero-orb-lime {
+  position: absolute;
+  bottom: -68px;
+  left: -24px;
+  width: clamp(130px, 18vw, 200px);
+  height: clamp(130px, 18vw, 200px);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(198, 232, 74, 0.30) 0%, rgba(198, 232, 74, 0) 72%);
+  pointer-events: none;
+}
+
+.wiki-hero-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.wiki-hero-title {
+  font-size: clamp(1.375rem, 2.6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.wiki-hero-subtitle {
+  font-size: clamp(0.84rem, 1.3vw, 0.98rem);
+  color: rgba(255, 255, 255, 0.92);
+  margin: 6px 0 0;
+  max-width: 60ch;
+}
+
+.wiki-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.wiki-btn-myposts {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #FFFFFF;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.wiki-btn-myposts:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.wiki-btn-myposts.is-active {
+  background: var(--wiki-lime);
+  border-color: var(--wiki-lime);
+  color: var(--wiki-ink);
+}
+
+.wiki-btn-sunset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--wiki-sunset);
+  color: var(--wiki-ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(17, 50, 77, 0.18);
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.wiki-btn-sunset:hover {
+  background: var(--wiki-sunset-hover);
+  transform: translateY(-1px);
+}
+
+.wiki-btn-lagoon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--wiki-lagoon);
+  color: #FFFFFF;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.wiki-btn-lagoon:hover {
+  background: var(--wiki-lagoon-deep);
+}
+
+.wiki-search-input {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: #FFFFFF;
+  color: var(--wiki-ink);
+  padding: 10px 16px 10px 44px;
+  font-size: 0.94rem;
+  box-shadow: 0 4px 14px rgba(17, 50, 77, 0.10);
+}
+
+.wiki-search-input::placeholder {
+  color: var(--wiki-muted);
+}
+
+.wiki-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  white-space: nowrap;
+}
+
+.wiki-chip:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.wiki-chip.is-active {
+  background: #FFFFFF;
+  color: var(--wiki-ink);
+  border-color: #FFFFFF;
+}
+
+.wiki-card {
+  position: relative;
+  background: var(--wiki-card);
+  border: 1px solid var(--wiki-border);
+  border-radius: 18px;
+  box-shadow: var(--wiki-shadow);
+  padding: clamp(14px, 2.2vw, 22px);
+  border-left-width: 6px;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wiki-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--wiki-shadow-hover);
+}
+
+.wiki-card-grid {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 148px;
+  gap: 16px;
+  align-items: start;
+}
+
+.wiki-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.wiki-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--wiki-border);
+  background: #FFFFFF;
+  color: var(--wiki-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.wiki-action-btn:hover {
+  border-color: var(--wiki-sunset);
+  background: var(--wiki-sand);
+}
+
+.wiki-action-btn.is-liked {
+  border-color: var(--wiki-berry);
+  background: var(--wiki-berry-soft);
+  color: var(--wiki-berry);
+}
+
+.wiki-readmore-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--wiki-sand);
+  border: 1px solid var(--wiki-border);
+  color: var(--wiki-lagoon-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wiki-readmore-btn:hover {
+  background: var(--wiki-lagoon);
+  border-color: var(--wiki-lagoon);
+  color: #FFFFFF;
+}
+
+.wiki-trending-pill {
+  background: var(--wiki-card);
+  border: 1px solid var(--wiki-border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: var(--wiki-shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.wiki-trending-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--wiki-sunset);
+  box-shadow: var(--wiki-shadow-hover);
+}
+
+.wiki-prose {
+  color: var(--wiki-ink);
+  font-size: clamp(0.97rem, 1.3vw, 1.06rem);
+  line-height: 1.72;
+  word-break: break-word;
+}
+
+.wiki-prose h1,
+.wiki-prose h2,
+.wiki-prose h3 {
+  color: var(--wiki-ink);
+  font-weight: 800;
+  margin-top: 1.1em;
+  margin-bottom: 0.45em;
+  line-height: 1.3;
+}
+
+.wiki-prose h2 {
+  font-size: 1.3rem;
+}
+
+.wiki-prose h3 {
+  font-size: 1.12rem;
+}
+
+.wiki-prose p {
+  margin: 0.55em 0;
+}
+
+.wiki-prose ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.55em 0;
+}
+
+.wiki-prose ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.55em 0;
+}
+
+.wiki-prose a {
+  color: var(--wiki-lagoon-deep);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.wiki-tiptap-editor .ProseMirror {
+  min-height: 220px;
+  padding: 14px 16px;
+  outline: none;
+  color: var(--wiki-ink);
+  line-height: 1.65;
+}
+
+.wiki-tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--wiki-muted);
+  pointer-events: none;
+  height: 0;
+}
+
+@keyframes wikiHeartPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.36);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.wiki-heart-pop {
+  animation: wikiHeartPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tablet breakpoint: 600px to 899px */
+@media (max-width: 899px) and (min-width: 600px) {
+  .wiki-card-grid {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px 14px;
+  }
+
+  .wiki-card-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--wiki-border);
+  }
+
+  .wiki-readmore-btn {
+    margin-left: auto;
+  }
+}
+
+/* Mobile breakpoint: under 600px */
+@media (max-width: 599px) {
+  .wiki-hero-actions {
+    width: 100%;
+  }
+
+  .wiki-btn-myposts,
+  .wiki-btn-sunset {
+    flex: 1 1 0%;
+    min-width: 0;
+    padding: 0 12px;
+  }
+
+  .wiki-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wiki-card-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--wiki-border);
+  }
+
+  .wiki-action-btn,
+  .wiki-readmore-btn {
+    min-height: 44px;
+  }
+
+  .wiki-readmore-btn {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-card,
+  .wiki-trending-pill,
+  .wiki-btn-sunset,
+  .wiki-btn-myposts,
+  .wiki-chip,
+  .wiki-heart-pop {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
