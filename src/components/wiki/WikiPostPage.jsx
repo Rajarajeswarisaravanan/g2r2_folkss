@@ -349,7 +349,11 @@ export default function WikiPostPage({
           postId={post.id}
           currentActor={currentActor}
           onCountSync={(nextCount) => {
-            setPost((prev) => (prev ? { ...prev, commentsCount: nextCount } : prev));
+            setPost((prev) =>
+              prev && prev.commentsCount !== nextCount
+                ? { ...prev, commentsCount: nextCount }
+                : prev
+            );
             onCommentCountSync?.(post.id, nextCount);
           }}
         />

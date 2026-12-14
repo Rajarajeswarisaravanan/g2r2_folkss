@@ -201,7 +201,11 @@ export default function GlobalWikiSection({ currentActor }) {
 
   const handleCommentCountSync = (postId, nextCount) => {
     const patch = (list) =>
-      list.map((p) => (p.id === postId ? { ...p, commentsCount: nextCount } : p));
+      list.map((p) =>
+        p.id === postId && p.commentsCount !== nextCount
+          ? { ...p, commentsCount: nextCount }
+          : p
+      );
     setPosts(patch);
     setTrendingPosts(patch);
   };

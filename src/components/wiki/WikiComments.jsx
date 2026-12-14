@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createWikiComment,
   deleteWikiComment,
@@ -256,6 +256,10 @@ export default function WikiComments({ postId, currentActor, onCountSync }) {
   const [submitting, setSubmitting] = useState(false);
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
+  const onCountSyncRef = useRef(onCountSync);
+  useEffect(() => {
+    onCountSyncRef.current = onCountSync;
+  }, [onCountSync]);
 
   const loadComments = useCallback(async () => {
     setLoading(true);
@@ -263,13 +267,13 @@ export default function WikiComments({ postId, currentActor, onCountSync }) {
     try {
       const list = await fetchCommentsForPost(postId);
       setComments(list);
-      onCountSync?.(list.length);
+      onCountSyncRef.current?.(list.length);
     } catch (err) {
       setError(friendlyWikiError(err, 'Could not load comments.'));
     } finally {
       setLoading(false);
     }
-  }, [postId, onCountSync]);
+  }, [postId]);
 
   useEffect(() => {
     loadComments();
