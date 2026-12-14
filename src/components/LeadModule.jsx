@@ -2034,28 +2034,23 @@ export default function LeadModule() {
           const queryLower = addMemberForm.dno.trim().toLowerCase();
           const exactDnoMatch = queryUpper
             ? (data.students || []).find(
-                (s) => String(s.dno || '').trim().toUpperCase() === queryUpper
-              )
+              (s) => String(s.dno || '').trim().toUpperCase() === queryUpper
+            )
             : null;
           const recommendations = queryUpper
             ? (data.students || [])
-                .filter(
-                  (s) =>
-                    String(s.dno || '').toUpperCase().includes(queryUpper) ||
-                    String(s.name || '').toLowerCase().includes(queryLower)
-                )
-                .slice(0, 8)
+              .filter(
+                (s) =>
+                  String(s.dno || '').toUpperCase().includes(queryUpper) ||
+                  String(s.name || '').toLowerCase().includes(queryLower)
+              )
+              .slice(0, 8)
             : [];
           const exactInTeam = Boolean(
             exactDnoMatch &&
-              leadGroupId &&
-              (exactDnoMatch.groupIds || []).includes(leadGroupId)
+            leadGroupId &&
+            (exactDnoMatch.groupIds || []).includes(leadGroupId)
           );
-          const isAutoFilled =
-            exactDnoMatch &&
-            !exactInTeam &&
-            addMemberForm.name === (exactDnoMatch.name || '') &&
-            addMemberForm.email === (exactDnoMatch.email || '');
 
           return (
             <form
@@ -2067,6 +2062,7 @@ export default function LeadModule() {
                   name: addMemberForm.name,
                   email: addMemberForm.email,
                 });
+                setAddMemberForm({ dno: '', name: '', email: '' });
                 setAddMemberOpen(false);
               }}
               className="space-y-3"
@@ -2081,32 +2077,13 @@ export default function LeadModule() {
                   value={addMemberForm.dno}
                   onChange={(e) => {
                     const nextVal = e.target.value;
-                    const cleanUpper = nextVal.trim().toUpperCase();
-                    const matched = cleanUpper
-                      ? (data.students || []).find(
-                          (s) => String(s.dno || '').trim().toUpperCase() === cleanUpper
-                        )
-                      : null;
-                    const matchedInTeam = Boolean(
-                      matched &&
-                        leadGroupId &&
-                        (matched.groupIds || []).includes(leadGroupId)
-                    );
-                    if (matched && !matchedInTeam) {
-                      setAddMemberForm({
-                        dno: matched.dno || nextVal,
-                        name: matched.name || '',
-                        email: matched.email || '',
-                      });
-                    } else {
-                      setAddMemberForm((prev) => ({ ...prev, dno: nextVal }));
-                    }
+                    setAddMemberForm({ dno: nextVal, name: '', email: '' });
                   }}
                   placeholder="Type D.No or name (e.g., 24UCS105)"
                   className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                 />
 
-                {!isAutoFilled && recommendations.length > 0 && (
+                {recommendations.length > 0 && (
                   <div className="mt-1.5 rounded-lg border border-outline-variant bg-surface p-1.5 space-y-1 max-h-48 overflow-y-auto">
                     <p className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                       Recommended Students ({recommendations.length})
@@ -2119,19 +2096,20 @@ export default function LeadModule() {
                           key={s.id}
                           type="button"
                           disabled={inTeam}
-                          onClick={() => {
-                            if (inTeam) return;
-                            setAddMemberForm({
+                          onClick={async () => {
+                            if (inTeam || !leadGroupId) return;
+                            await addStudentToTeam(leadGroupId, {
                               dno: s.dno || '',
                               name: s.name || '',
                               email: s.email || '',
                             });
+                            setAddMemberForm({ dno: '', name: '', email: '' });
+                            setAddMemberOpen(false);
                           }}
-                          className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${
-                            inTeam
+                          className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${inTeam
                               ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
                               : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
-                          }`}
+                            }`}
                         >
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-on-surface truncate">
@@ -2142,11 +2120,10 @@ export default function LeadModule() {
                             </p>
                           </div>
                           <span
-                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                              inTeam
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${inTeam
                                 ? 'bg-amber-100 text-amber-800'
                                 : 'bg-purple-100 text-purple-700'
-                            }`}
+                              }`}
                           >
                             {inTeam ? 'In team' : 'Add'}
                           </span>
@@ -2157,19 +2134,21 @@ export default function LeadModule() {
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold mb-1">Student Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={addMemberForm.name}
-                  onChange={(e) =>
-                    setAddMemberForm((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  placeholder="Auto-filled from Student Management"
-                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
-                />
-              </div>
+              {!exactInTeam && (
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Student Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={addMemberForm.name}
+                    onChange={(e) =>
+                      setAddMemberForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder="Or enter name if not in list"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -2179,17 +2158,18 @@ export default function LeadModule() {
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={exactInTeam}
-                  style={{
-                    backgroundColor: leadTheme.primary,
-                    color: leadTheme.onPrimary || '#FFFFFF',
-                  }}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Add Student
-                </button>
+                {!exactInTeam && (
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: leadTheme.primary,
+                      color: leadTheme.onPrimary || '#FFFFFF',
+                    }}
+                    className="px-4 py-2 rounded-lg text-xs font-semibold"
+                  >
+                    Add Student
+                  </button>
+                )}
               </div>
             </form>
           );

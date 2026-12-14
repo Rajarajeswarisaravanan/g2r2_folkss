@@ -560,18 +560,9 @@ export default function AdminModule() {
                               background: theme.cardBg,
                               borderColor: theme.cardBorder,
                             }}
-                            className="aspect-square md:aspect-auto w-full h-full rounded-2xl border p-2.5 sm:p-3 md:p-4 shadow-admin-card flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 md:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
+                            className="w-full h-full rounded-2xl border p-3 md:p-4 shadow-admin-card flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-2.5 md:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
                           >
-                            <div className="w-full flex items-center justify-center md:justify-between gap-1 shrink-0">
-                              <span
-                                className="px-2 py-0.5 rounded-full text-[11px] font-admin-mono font-bold bg-white/80 truncate max-w-full"
-                                style={{ color: theme.text }}
-                              >
-                                {team.teamCode || team.id}
-                              </span>
-                            </div>
-
-                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1.5 md:gap-2.5">
+                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1 md:gap-2.5 pt-1 md:pt-0">
                               <h2
                                 className="font-admin-headline text-sm sm:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
                                 style={{ color: theme.dark }}
@@ -603,7 +594,7 @@ export default function AdminModule() {
                             </div>
 
                             <div
-                              className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[11px] sm:text-xs shrink-0"
+                              className="pt-2 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[11px] sm:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
                               <button
@@ -612,7 +603,7 @@ export default function AdminModule() {
                                 className="font-bold hover:underline truncate"
                                 style={{ color: theme.dark }}
                               >
-                                <span className="md:hidden">Open →</span>
+                                <span className="md:hidden">Open ▾</span>
                                 <span className="hidden md:inline">View roster →</span>
                               </button>
                               <div className="flex items-center gap-2 md:gap-3 shrink-0">
@@ -699,14 +690,6 @@ export default function AdminModule() {
                           >
                             <div className="flex flex-wrap items-start gap-3">
                               <div className="space-y-1 flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className="px-2 py-0.5 rounded-full text-[10px] font-admin-mono font-bold bg-white/80"
-                                    style={{ color: teamTheme.text }}
-                                  >
-                                    ID: {selectedTeam.teamCode || selectedTeam.id}
-                                  </span>
-                                </div>
                                 <h1 className="font-admin-headline text-lg sm:text-xl font-bold text-admin-ink">
                                   {selectedTeam.name}
                                 </h1>
@@ -1291,8 +1274,8 @@ export default function AdminModule() {
                         type="button"
                         onClick={() => setHubTalkFilter(f.id)}
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${hubTalkFilter === f.id
-                            ? 'bg-admin-primary text-white shadow-sm'
-                            : 'bg-white border border-admin-outline-variant text-admin-ink-variant hover:text-admin-ink'
+                          ? 'bg-admin-primary text-white shadow-sm'
+                          : 'bg-white border border-admin-outline-variant text-admin-ink-variant hover:text-admin-ink'
                           }`}
                       >
                         {f.label}

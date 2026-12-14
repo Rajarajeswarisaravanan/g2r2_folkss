@@ -418,123 +418,11 @@ export default function StudentModule() {
       </div>
 
       <div className="p-3 flex-1 space-y-1.5">
-        {(studentGroups.length > 0 || ledTeamForStudent) && (
-          <div className="mb-2 relative">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-outline block px-1 mb-1">
-              Team Switcher
-            </span>
-            <button
-              type="button"
-              onClick={() => setTeamSwitcherOpen((o) => !o)}
-              style={
-                activeGroup
-                  ? { background: activeTheme.cardBg, borderColor: activeTheme.cardBorder }
-                  : undefined
-              }
-              className={`w-full rounded-lg border px-3 py-2 flex items-center justify-between gap-2 text-left transition ${
-                activeGroup
-                  ? ''
-                  : 'bg-surface border-outline-variant hover:border-primary/40'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: activeGroup ? activeTheme.primary : '#9333EA',
-                  }}
-                />
-                <span
-                  className="text-xs font-semibold truncate"
-                  style={{ color: activeGroup ? activeTheme.text : '#1F2937' }}
-                >
-                  {activeGroup ? activeGroup.name : 'Select a team'}
-                </span>
-              </div>
-              <MaterialIcon
-                name={teamSwitcherOpen ? 'expand_less' : 'expand_more'}
-                className="text-[18px] text-on-surface-variant shrink-0"
-              />
-            </button>
-
-            {teamSwitcherOpen && (
-              <div className="mt-1.5 rounded-xl border border-outline-variant bg-surface-bright shadow-md py-1.5 space-y-0.5 max-h-64 overflow-y-auto">
-                {studentGroups.map((g) => {
-                  const gTheme = getTeamTheme(g);
-                  const isCurrent = activeGroup?.id === g.id;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => {
-                        selectGroup(g.id);
-                        setTeamSwitcherOpen(false);
-                        setMobileNavOpen(false);
-                      }}
-                      className={`w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 transition ${
-                        isCurrent
-                          ? 'bg-surface text-on-surface'
-                          : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: gTheme.primary }}
-                        />
-                        <span className="truncate">{g.name}</span>
-                      </div>
-                      {isCurrent && (
-                        <MaterialIcon
-                          name="check"
-                          className="text-[15px] shrink-0"
-                          style={{ color: gTheme.primary }}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-
-                {ledTeamForStudent && (
-                  <>
-                    {studentGroups.length > 0 && (
-                      <div className="my-1 border-t border-outline-variant" />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLeadAuthTarget(ledTeamForStudent);
-                        setLeadAuthPass('');
-                        setLeadAuthError('');
-                        setShowLeadAuthPass(false);
-                        setTeamSwitcherOpen(false);
-                        setMobileNavOpen(false);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-on-surface hover:bg-surface transition"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: getTeamTheme(ledTeamForStudent).primary }}
-                        />
-                        <span className="truncate">{ledTeamForStudent.name}</span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">
-                        <MaterialIcon name="lock" className="text-[11px]" />
-                        Lead
-                      </span>
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
         <button
           type="button"
           onClick={() => {
             clearGroupToOverview(false);
+            setTeamSwitcherOpen(false);
             setMobileNavOpen(false);
           }}
           style={
@@ -649,6 +537,123 @@ export default function StudentModule() {
           <MaterialIcon name="menu_book" className="text-[19px]" />
           Wiki
         </button>
+
+        {studentPage !== 'overview' && (studentGroups.length > 0 || ledTeamForStudent) && (
+          <div
+            className="pt-4 mt-4 border-t px-1 relative"
+            style={{ borderColor: activeGroup ? activeTheme.border : '#E9DDFB' }}
+          >
+            <span className="text-[10px] font-bold uppercase tracking-wider text-outline block px-1 mb-1.5">
+              Team Switcher
+            </span>
+            <button
+              type="button"
+              onClick={() => setTeamSwitcherOpen((o) => !o)}
+              style={
+                activeGroup
+                  ? {
+                      background: activeTheme.cardBg,
+                      borderColor: activeTheme.cardBorder,
+                      color: activeTheme.text,
+                    }
+                  : undefined
+              }
+              className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-left transition ${
+                activeGroup
+                  ? ''
+                  : 'bg-surface border-outline-variant hover:border-primary/40 text-on-surface'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: activeGroup ? activeTheme.primary : '#9333EA',
+                  }}
+                />
+                <span className="truncate">
+                  {activeGroup ? activeGroup.name : 'Select a team'}
+                </span>
+              </div>
+              <MaterialIcon
+                name={teamSwitcherOpen ? 'expand_less' : 'expand_more'}
+                className="text-[17px] shrink-0"
+              />
+            </button>
+
+            {teamSwitcherOpen && (
+              <div className="mt-1.5 rounded-xl border border-outline-variant bg-surface-bright shadow-md py-1.5 space-y-0.5 max-h-56 overflow-y-auto">
+                {studentGroups.map((g) => {
+                  const gTheme = getTeamTheme(g);
+                  const isCurrent = activeGroup?.id === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => {
+                        selectGroup(g.id);
+                        setTeamSwitcherOpen(false);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 transition ${
+                        isCurrent
+                          ? 'bg-surface text-on-surface'
+                          : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: gTheme.primary }}
+                        />
+                        <span className="truncate">{g.name}</span>
+                      </div>
+                      {isCurrent && (
+                        <MaterialIcon
+                          name="check"
+                          className="text-[15px] shrink-0"
+                          style={{ color: gTheme.primary }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+
+                {ledTeamForStudent && (
+                  <>
+                    {studentGroups.length > 0 && (
+                      <div className="my-1 border-t border-outline-variant" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLeadAuthTarget(ledTeamForStudent);
+                        setLeadAuthPass('');
+                        setLeadAuthError('');
+                        setShowLeadAuthPass(false);
+                        setTeamSwitcherOpen(false);
+                        setMobileNavOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 text-on-surface hover:bg-surface transition"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: getTeamTheme(ledTeamForStudent).primary }}
+                        />
+                        <span className="truncate">{ledTeamForStudent.name}</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">
+                        <MaterialIcon name="lock" className="text-[11px]" />
+                        Lead
+                      </span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="p-3 border-t border-outline-variant space-y-2.5">
@@ -909,12 +914,6 @@ export default function StudentModule() {
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mt-0.5 md:mt-1">
                               <span className="text-[10px] sm:text-[11px] text-slate-700 tabular-nums font-medium">
                                 {memberCount} members
-                              </span>
-                              <span
-                                className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80"
-                                style={{ color: theme.text }}
-                              >
-                                {theme.name}
                               </span>
                             </div>
                           </div>

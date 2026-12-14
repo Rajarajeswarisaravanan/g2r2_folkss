@@ -2258,7 +2258,29 @@ export function AppProvider({ children }) {
     });
   };
 
+  const findTeamNameConflict = (teamsList, teamName, excludeTeamId = null) => {
+    const cleanTarget = String(teamName || '').trim().toLowerCase();
+    if (!cleanTarget) return null;
+    return teamsList.find(
+      (t) =>
+        !t.archived &&
+        t.id !== excludeTeamId &&
+        String(t.name || '').trim().toLowerCase() === cleanTarget
+    );
+  };
+
   const addTeam = async ({ name, leadName, leadEmail, leadDno, temporaryPassword, description = '' }) => {
+    const cleanTeamName = String(name || '').trim();
+    if (!cleanTeamName) {
+      return { ok: false, error: 'Team name is required.' };
+    }
+    const nameConflict = findTeamNameConflict(mergedData.teams, cleanTeamName);
+    if (nameConflict) {
+      const msg = `Team "${nameConflict.name}" already exists.`;
+      showToast(msg, 'info');
+      return { ok: false, error: msg };
+    }
+
     const id = makeId('team');
     const resolvedLeadEmail = String(leadEmail || '').trim().toLowerCase() || toLeadEmail(leadName);
     const cleanLeadDno = String(leadDno || '').trim().toUpperCase();
@@ -2327,7 +2349,7 @@ export function AppProvider({ children }) {
         (prev) => ({ ...prev, teams: [item, ...prev.teams.filter((t) => t.id !== id)] }),
         { immediate: true }
       );
-      showToast(`Team "${name}" (${teamCode}) created.`);
+      showToast(`Team "${name.trim()}" created.`);
       return { ok: true, groupId: id, teamCode, themeColor };
     }
 
@@ -2354,7 +2376,7 @@ export function AppProvider({ children }) {
       showToast(`Team saved locally only — database error: ${res.error}`, 'info');
       return { ok: false, error: res.error };
     }
-    showToast(`Team "${name}" (${teamCode}) created & synced.`);
+    showToast(`Team "${name.trim()}" created.`);
     return { ok: true, groupId: id, teamCode, themeColor };
   };
 
@@ -2367,6 +2389,16 @@ export function AppProvider({ children }) {
       (patch.leadName ? toLeadEmail(nextLeadName) : existing?.leadEmail || toLeadEmail(nextLeadName));
     const nextName = (patch.name ?? existing?.name ?? '').trim();
     const nextDesc = (patch.description ?? existing?.description ?? '').trim();
+
+    if (!nextName) {
+      return { ok: false, error: 'Team name is required.' };
+    }
+    const nameConflict = findTeamNameConflict(mergedData.teams, nextName, teamId);
+    if (nameConflict) {
+      const msg = `Team "${nameConflict.name}" already exists.`;
+      showToast(msg, 'info');
+      return { ok: false, error: msg };
+    }
 
     const conflict = findLeadConflict(
       mergedData.teams,
@@ -2447,7 +2479,7 @@ export function AppProvider({ children }) {
       showToast(`Updated locally only — database error: ${res.error}`, 'info');
       return { ok: false, error: res.error };
     }
-    showToast('Team details updated & synced.');
+    showToast('Team details updated.');
     return { ok: true };
   };
 
@@ -2584,7 +2616,7 @@ export function AppProvider({ children }) {
         }
 
         await hydrateRelationalData();
-        showToast(`Added ${targetProf.full_name || cleanDno} to team roster & synced.`);
+        showToast(`Successfully added ${targetProf.full_name || cleanDno}.`);
         return;
       }
     }
@@ -2647,7 +2679,7 @@ export function AppProvider({ children }) {
       showToast(`Added locally only — database error: ${res.error}`, 'info');
       return;
     }
-    showToast(`Added ${name} to team roster & synced.`);
+    showToast(`Successfully added ${name}.`);
   };
 
   const transferStudent = async (studentId, fromTeamId, toTeamId) => {
