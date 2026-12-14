@@ -8,8 +8,8 @@ import {
   getInitials,
   truncatePreview,
 } from '../../lib/wikiService';
-import { MaterialIcon } from '../SharedUI';
-import WikiComments from './WikiComments';
+import { MaterialIcon, ModalWrapper } from '../SharedUI';
+import WikiPostPage from './WikiPostPage';
 
 export default function WikiHomePage({
   posts,
@@ -34,10 +34,15 @@ export default function WikiHomePage({
   onPostDeleted,
   onCommentCountSync,
 }) {
-  const [expandedComments, setExpandedComments] = useState({});
+  const [modalPostId, setModalPostId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+
+  const modalPost = useMemo(
+    () => posts.find((p) => p.id === modalPostId) || null,
+    [posts, modalPostId]
+  );
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
   const hasSearch = Boolean(search.trim());
@@ -55,10 +60,6 @@ export default function WikiHomePage({
     return best?.id || null;
   }, [trendingPosts, posts]);
 
-  const toggleComments = (postId) => {
-    setExpandedComments((prev) => ({ ...prev, [postId]: !prev[postId] }));
-  };
-
   const handleConfirmDelete = async (post) => {
     if (deleteBusyId) return;
     setDeleteBusyId(post.id);
@@ -75,7 +76,7 @@ export default function WikiHomePage({
   };
 
   return (
-    <div className="wiki-shell space-y-5 animate-surface-enter">
+    <div className="wiki-shell max-w-5xl mx-auto space-y-5 animate-surface-enter">
       {/* HERO HEADER */}
       <section className="wiki-hero space-y-5">
         <div className="wiki-hero-orb-orange" aria-hidden="true" />
@@ -201,13 +202,12 @@ export default function WikiHomePage({
               const isLiked = likedPostIds.has(post.id);
               const isAuthor = Boolean(currentActor?.id && post.userId === currentActor.id);
               const canAdminRemove = Boolean(isAdmin && !isAuthor);
-              const commentsExpanded = Boolean(expandedComments[post.id]);
               const isTopTrending = Boolean(topLikedPostId && post.id === topLikedPostId);
 
               return (
                 <article
                   key={post.id}
-                  className="wiki-card flex flex-col justify-between gap-3.5"
+                  className="wiki-card !p-4 flex flex-col justify-between gap-3"
                   style={{ borderLeftColor: catMeta.color, borderLeftWidth: '4px' }}
                 >
                   <div className="space-y-3 min-w-0">
@@ -287,10 +287,10 @@ export default function WikiHomePage({
 
                     {/* Post Title & Excerpt */}
                     <div className="space-y-1.5">
-                      <h3 className="text-base font-extrabold text-[#11324D] leading-snug break-words line-clamp-2">
+                      <h3 className="text-sm sm:text-base font-extrabold text-[#11324D] leading-snug break-words line-clamp-2">
                         <button
                           type="button"
-                          onClick={() => onNavigate(`/wiki/${post.id}`)}
+                          onClick={() => setModalPostId(post.id)}
                           className="text-left hover:text-[#0E7C86] transition break-words"
                         >
                           {post.title}
@@ -349,9 +349,9 @@ export default function WikiHomePage({
 
                       <button
                         type="button"
-                        onClick={() => toggleComments(post.id)}
+                        onClick={() => setModalPostId(post.id)}
                         className="wiki-action-btn !min-h-[34px] !px-2.5 !py-1 !text-xs"
-                        aria-expanded={commentsExpanded}
+                        aria-label={`View comments (${post.commentsCount})`}
                       >
                         <MaterialIcon name="chat_bubble_outline" className="text-[15px]" />
                         <span className="tabular-nums">{post.commentsCount}</span>
@@ -360,21 +360,13 @@ export default function WikiHomePage({
 
                     <button
                       type="button"
-                      onClick={() => onNavigate(`/wiki/${post.id}`)}
+                      onClick={() => setModalPostId(post.id)}
                       className="wiki-readmore-btn !min-h-[34px] !px-3 !py-1 !text-xs"
                     >
                       <span>Read</span>
                       <MaterialIcon name="arrow_forward" className="text-[14px]" />
                     </button>
                   </div>
-
-                  {commentsExpanded && (
-                    <WikiComments
-                      postId={post.id}
-                      currentActor={currentActor}
-                      onCountSync={(nextCount) => onCommentCountSync?.(post.id, nextCount)}
-                    />
-                  )}
                 </article>
               );
             })}
@@ -394,6 +386,38 @@ export default function WikiHomePage({
           )}
         </div>
       )}
+
+      {/* POST & COMMENTS POP-UP MODAL */}
+      <ModalWrapper
+        open={Boolean(modalPost)}
+        onClose={() => setModalPostId(null)}
+        title={modalPost?.title || 'Wiki Post'}
+        subtitle={
+          modalPost
+            ? `${modalPost.authorName || 'Member'} · ${formatPostedDate(
+                modalPost.createdAt,
+                modalPost.updatedAt
+              )}`
+            : ''
+        }
+        maxWidth="max-w-xl"
+      >
+        {modalPost && (
+          <WikiPostPage
+            inModal
+            onClose={() => setModalPostId(null)}
+            postId={modalPost.id}
+            initialPost={modalPost}
+            isLiked={likedPostIds.has(modalPost.id)}
+            likePop={likePopId === modalPost.id}
+            currentActor={currentActor}
+            onToggleLike={onToggleLike}
+            onNavigate={onNavigate}
+            onPostDeleted={onPostDeleted}
+            onCommentCountSync={onCommentCountSync}
+          />
+        )}
+      </ModalWrapper>
     </div>
   );
 }

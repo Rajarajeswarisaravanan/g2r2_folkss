@@ -24,6 +24,8 @@ export default function WikiPostPage({
   onNavigate,
   onPostDeleted,
   onCommentCountSync,
+  inModal = false,
+  onClose,
 }) {
   const [post, setPost] = useState(initialPost || null);
   const [loading, setLoading] = useState(!initialPost);
@@ -130,7 +132,8 @@ export default function WikiPostPage({
     try {
       await deleteWikiPost(post.id, post.attachmentUrl);
       onPostDeleted?.(post.id);
-      onNavigate('/wiki');
+      if (inModal) onClose?.();
+      else onNavigate('/wiki');
     } catch (err) {
       setError(friendlyWikiError(err, 'Could not remove post.'));
       setDeleteBusy(false);
@@ -173,23 +176,33 @@ export default function WikiPostPage({
   const catMeta = getCategoryMeta(post.category);
 
   return (
-    <div className="wiki-shell space-y-4 animate-surface-enter">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onNavigate('/wiki')}
-          className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
-        >
-          <MaterialIcon name="arrow_back" className="text-[18px]" />
-          Back to Community Wiki
-        </button>
+    <div className={inModal ? 'space-y-4' : 'wiki-shell space-y-4 animate-surface-enter'}>
+      {!inModal && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('/wiki')}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
+          >
+            <MaterialIcon name="arrow_back" className="text-[18px]" />
+            Back to Community Wiki
+          </button>
 
-        {shareMsg && (
-          <span className="px-3 py-1.5 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
+          {shareMsg && (
+            <span className="px-3 py-1.5 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
+              {shareMsg}
+            </span>
+          )}
+        </div>
+      )}
+
+      {inModal && shareMsg && (
+        <div className="flex justify-end">
+          <span className="px-3 py-1 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
             {shareMsg}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/30 px-4 py-3 text-xs sm:text-sm font-semibold text-[#9E1B49]">
@@ -198,8 +211,8 @@ export default function WikiPostPage({
       )}
 
       <article
-        className="wiki-card space-y-5"
-        style={{ borderLeftColor: catMeta.color }}
+        className={inModal ? 'space-y-4' : 'wiki-card space-y-5'}
+        style={inModal ? undefined : { borderLeftColor: catMeta.color }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -297,7 +310,10 @@ export default function WikiPostPage({
             {isAuthor && (
               <button
                 type="button"
-                onClick={() => onNavigate(`/wiki/edit/${post.id}`)}
+                onClick={() => {
+                  if (inModal) onClose?.();
+                  onNavigate(`/wiki/edit/${post.id}`);
+                }}
                 className="wiki-action-btn min-h-[44px]"
               >
                 <MaterialIcon name="edit" className="text-[17px]" />
