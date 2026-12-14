@@ -30,6 +30,7 @@ export default function WikiEditorPage({
   );
   const [content, setContent] = useState(initialPost?.content || '');
   const contentRef = useRef(initialPost?.content || '');
+  const editorRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [removeExistingAttachment, setRemoveExistingAttachment] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -92,7 +93,8 @@ export default function WikiEditorPage({
     if (saving) return;
     setError('');
 
-    const latestContent = contentRef.current || content;
+    const latestContent =
+      editorRef.current?.getHTML?.() || contentRef.current || content;
     if (!title.trim()) {
       setError('Please enter a post title.');
       return;
@@ -129,7 +131,7 @@ export default function WikiEditorPage({
         });
       }
       onPostSaved?.(saved, isEditing);
-      onNavigate(`/wiki/${saved.id}`);
+      onNavigate(isEditing ? `/wiki/${saved.id}` : '/wiki');
     } catch (err) {
       setError(friendlyWikiError(err, 'Could not save post.'));
     } finally {
@@ -220,6 +222,9 @@ export default function WikiEditorPage({
             <WikiRichEditor
               key={loadedPost?.id || 'new-post'}
               initialContent={content}
+              onEditorReady={(ed) => {
+                editorRef.current = ed;
+              }}
               onChange={(html) => {
                 contentRef.current = html;
                 setContent(html);

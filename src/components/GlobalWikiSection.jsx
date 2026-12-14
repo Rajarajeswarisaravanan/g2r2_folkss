@@ -189,6 +189,7 @@ export default function GlobalWikiSection({ currentActor }) {
     });
     if (!wasEditing) setTotalCount((c) => c + 1);
     fetchTrendingWikiPosts(3).then(setTrendingPosts).catch(() => {});
+    loadFeed({ reset: true, offset: 0 });
   };
 
   const handlePostDeleted = (postId) => {

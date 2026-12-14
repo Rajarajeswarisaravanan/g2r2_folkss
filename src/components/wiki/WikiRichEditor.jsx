@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { MaterialIcon } from '../SharedUI';
 
-export default function WikiRichEditor({ initialContent = '', onChange }) {
+export default function WikiRichEditor({ initialContent = '', onChange, onEditorReady }) {
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
 
@@ -32,6 +32,10 @@ export default function WikiRichEditor({ initialContent = '', onChange }) {
       onChange?.(instance.getHTML());
     },
   });
+
+  useEffect(() => {
+    if (editor) onEditorReady?.(editor);
+  }, [editor, onEditorReady]);
 
   if (!editor) {
     return (
