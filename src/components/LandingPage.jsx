@@ -47,7 +47,7 @@ export default function LandingPage({ onContinue }) {
     const renderFrame = () => {
       if (!active) return;
       if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-        const maxDim = 320;
+        const maxDim = 360;
         const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
         const w = Math.max(1, Math.round(video.videoWidth * scale));
         const h = Math.max(1, Math.round(video.videoHeight * scale));
@@ -70,7 +70,7 @@ export default function LandingPage({ onContinue }) {
           const bgR = Math.round((d[0] + d[(w - 1) * 4]) / 2);
           const bgG = Math.round((d[1] + d[(w - 1) * 4 + 1]) / 2);
           const bgB = Math.round((d[2] + d[(w - 1) * 4 + 2]) / 2);
-          const threshold = 105;
+          const threshold = 120;
 
           let head = 0;
           let tail = 0;
@@ -78,17 +78,18 @@ export default function LandingPage({ onContinue }) {
           const tryEnqueue = (idx) => {
             if (visited[idx]) return;
             const off = idx * 4;
-            const dist =
-              Math.abs(d[off] - bgR) +
-              Math.abs(d[off + 1] - bgG) +
-              Math.abs(d[off + 2] - bgB);
-            if (dist <= threshold) {
+            const r = d[off];
+            const g = d[off + 1];
+            const b = d[off + 2];
+            const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+            const spread = Math.max(r, g, b) - Math.min(r, g, b);
+            if (dist <= threshold && spread <= 36) {
               visited[idx] = 1;
               queue[tail++] = idx;
             }
           };
 
-          // Seed flood-fill from all 4 borders
+          // Seed flood-fill from all 4 borders (including bottom edge between legs)
           for (let x = 0; x < w; x++) {
             tryEnqueue(x);
             tryEnqueue((h - 1) * w + x);
@@ -110,7 +111,7 @@ export default function LandingPage({ onContinue }) {
             if (y < h - 1) tryEnqueue(cur + w);
           }
 
-          // Soften 1px fringe around removed background
+          // De-fringe & feather 1-2px boundary around removed background to eliminate white halos
           for (let idx = 0; idx < total; idx++) {
             if (visited[idx]) continue;
             const x = idx % w;
@@ -120,15 +121,31 @@ export default function LandingPage({ onContinue }) {
               (x < w - 1 && visited[idx + 1]) ||
               (y > 0 && visited[idx - w]) ||
               (y < h - 1 && visited[idx + w]);
-            if (nearBg) {
-              const off = idx * 4;
-              const dist =
-                Math.abs(d[off] - bgR) +
-                Math.abs(d[off + 1] - bgG) +
-                Math.abs(d[off + 2] - bgB);
-              if (dist < threshold + 45) {
-                d[off + 3] = Math.round(((dist - threshold * 0.6) / (threshold * 0.4 + 45)) * 255);
+            if (!nearBg) continue;
+
+            const off = idx * 4;
+            const r = d[off];
+            const g = d[off + 1];
+            const b = d[off + 2];
+            const minC = Math.min(r, g, b);
+            const spread = Math.max(r, g, b) - minC;
+            const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+
+            // Remove light/white fringe pixels and un-premultiply white spill
+            if (minC >= 185 && spread <= 38) {
+              d[off + 3] = 0;
+            } else if (dist < threshold + 75) {
+              const alpha = Math.max(
+                0,
+                Math.min(1, (dist - threshold * 0.65) / (threshold * 0.35 + 75))
+              );
+              // Decontaminate white background bleed from semi-transparent edge pixels
+              if (alpha > 0.05 && alpha < 0.98) {
+                d[off] = Math.max(0, Math.min(255, Math.round((r - (1 - alpha) * bgR) / alpha)));
+                d[off + 1] = Math.max(0, Math.min(255, Math.round((g - (1 - alpha) * bgG) / alpha)));
+                d[off + 2] = Math.max(0, Math.min(255, Math.round((b - (1 - alpha) * bgB) / alpha)));
               }
+              d[off + 3] = Math.round(alpha * 255);
             }
           }
 
@@ -177,12 +194,6 @@ export default function LandingPage({ onContinue }) {
 
         {/* Walking & Waving Robo Stage */}
         <div className="relative w-full max-w-md min-h-[190px] sm:min-h-[240px] flex items-end justify-center overflow-visible">
-          {/* Ground shadow */}
-          <div
-            className={`robo-shadow ${arrived ? 'robo-shadow--settled' : ''}`}
-            aria-hidden="true"
-          />
-
           {/* Offscreen video decoder + transparent robo canvas */}
           <video
             ref={videoRef}
@@ -196,7 +207,7 @@ export default function LandingPage({ onContinue }) {
           <div className={`robo-walker ${arrived ? 'robo-walker--arrived' : ''}`}>
             <canvas
               ref={canvasRef}
-              className="w-48 h-48 sm:w-60 sm:h-60 object-contain drop-shadow-[0_14px_26px_rgba(15,23,42,0.55)]"
+              className="w-48 h-48 sm:w-60 sm:h-60 object-contain"
               aria-label="Animated welcome robo"
             />
           </div>
