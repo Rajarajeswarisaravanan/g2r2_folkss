@@ -529,11 +529,12 @@ Minimalist Action Button (keeps respective variant & team colors)
 
 /* Pre-login Landing Page: Robo-Boy walk-in & wave animations */
 .robo-walker {
-  animation: roboWalkFromRight 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: roboWalkFromRight 2.6s linear forwards;
 }
 
 .robo-walker--arrived {
-  animation: roboIdleFloat 2.4s ease-in-out infinite;
+  animation: none;
+  transform: translateX(0);
 }
 
 .robo-shadow {
@@ -543,7 +544,7 @@ Minimalist Action Button (keeps respective variant & team colors)
   height: 14px;
   border-radius: 9999px;
   background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.5) 0%, transparent 72%);
-  animation: roboShadowFromRight 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: roboShadowFromRight 2.6s linear forwards;
 }
 
 .robo-shadow--settled {

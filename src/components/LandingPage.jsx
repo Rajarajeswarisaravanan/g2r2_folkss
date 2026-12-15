@@ -13,7 +13,7 @@ export default function LandingPage({ onContinue }) {
   useEffect(() => {
     const arriveTimer = window.setTimeout(() => {
       setArrived(true);
-    }, 2100);
+    }, 2600);
     return () => window.clearTimeout(arriveTimer);
   }, []);
 
@@ -41,31 +41,97 @@ export default function LandingPage({ onContinue }) {
 
     let rafId = 0;
     let active = true;
+    let visited = null;
+    let queue = null;
 
     const renderFrame = () => {
       if (!active) return;
       if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+        const maxDim = 320;
+        const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.max(1, Math.round(video.videoWidth * scale));
+        const h = Math.max(1, Math.round(video.videoHeight * scale));
+
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          visited = new Uint8Array(w * h);
+          queue = new Int32Array(w * h);
         }
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        ctx.drawImage(video, 0, 0, w, h);
         try {
-          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const frame = ctx.getImageData(0, 0, w, h);
           const d = frame.data;
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i];
-            const g = d[i + 1];
-            const b = d[i + 2];
-            const minC = Math.min(r, g, b);
-            const maxC = Math.max(r, g, b);
-            const spread = maxC - minC;
-            if (minC >= 232 && spread <= 26) {
-              d[i + 3] = 0;
-            } else if (minC >= 200 && spread <= 30) {
-              d[i + 3] = Math.round(((232 - minC) / 32) * d[i + 3]);
+          const total = w * h;
+          visited.fill(0);
+
+          // Sample top-left & top-right corner pixels as background reference
+          const bgR = Math.round((d[0] + d[(w - 1) * 4]) / 2);
+          const bgG = Math.round((d[1] + d[(w - 1) * 4 + 1]) / 2);
+          const bgB = Math.round((d[2] + d[(w - 1) * 4 + 2]) / 2);
+          const threshold = 105;
+
+          let head = 0;
+          let tail = 0;
+
+          const tryEnqueue = (idx) => {
+            if (visited[idx]) return;
+            const off = idx * 4;
+            const dist =
+              Math.abs(d[off] - bgR) +
+              Math.abs(d[off + 1] - bgG) +
+              Math.abs(d[off + 2] - bgB);
+            if (dist <= threshold) {
+              visited[idx] = 1;
+              queue[tail++] = idx;
+            }
+          };
+
+          // Seed flood-fill from all 4 borders
+          for (let x = 0; x < w; x++) {
+            tryEnqueue(x);
+            tryEnqueue((h - 1) * w + x);
+          }
+          for (let y = 1; y < h - 1; y++) {
+            tryEnqueue(y * w);
+            tryEnqueue(y * w + (w - 1));
+          }
+
+          while (head < tail) {
+            const cur = queue[head++];
+            d[cur * 4 + 3] = 0;
+
+            const x = cur % w;
+            const y = (cur - x) / w;
+            if (x > 0) tryEnqueue(cur - 1);
+            if (x < w - 1) tryEnqueue(cur + 1);
+            if (y > 0) tryEnqueue(cur - w);
+            if (y < h - 1) tryEnqueue(cur + w);
+          }
+
+          // Soften 1px fringe around removed background
+          for (let idx = 0; idx < total; idx++) {
+            if (visited[idx]) continue;
+            const x = idx % w;
+            const y = (idx - x) / w;
+            const nearBg =
+              (x > 0 && visited[idx - 1]) ||
+              (x < w - 1 && visited[idx + 1]) ||
+              (y > 0 && visited[idx - w]) ||
+              (y < h - 1 && visited[idx + w]);
+            if (nearBg) {
+              const off = idx * 4;
+              const dist =
+                Math.abs(d[off] - bgR) +
+                Math.abs(d[off + 1] - bgG) +
+                Math.abs(d[off + 2] - bgB);
+              if (dist < threshold + 45) {
+                d[off + 3] = Math.round(((dist - threshold * 0.6) / (threshold * 0.4 + 45)) * 255);
+              }
             }
           }
+
           ctx.putImageData(frame, 0, 0);
         } catch {
           // ignore if frame read is unavailable
@@ -109,7 +175,7 @@ export default function LandingPage({ onContinue }) {
           </span>
         </div>
 
-        {/* Walking & Waving Video Stage */}
+        {/* Walking & Waving Robo Stage */}
         <div className="relative w-full max-w-md min-h-[190px] sm:min-h-[240px] flex items-end justify-center overflow-visible">
           {/* Ground shadow */}
           <div
@@ -117,7 +183,7 @@ export default function LandingPage({ onContinue }) {
             aria-hidden="true"
           />
 
-          {/* Offscreen video decoder + transparent canvas */}
+          {/* Offscreen video decoder + transparent robo canvas */}
           <video
             ref={videoRef}
             src="/icons/landing%20video.mp4"
@@ -130,13 +196,13 @@ export default function LandingPage({ onContinue }) {
           <div className={`robo-walker ${arrived ? 'robo-walker--arrived' : ''}`}>
             <canvas
               ref={canvasRef}
-              className="w-48 h-48 sm:w-60 sm:h-60 object-contain drop-shadow-[0_12px_24px_rgba(109,40,217,0.45)]"
-              aria-label="Animated welcome character"
+              className="w-48 h-48 sm:w-60 sm:h-60 object-contain drop-shadow-[0_14px_26px_rgba(15,23,42,0.55)]"
+              aria-label="Animated welcome robo"
             />
           </div>
         </div>
 
-        {/* Digital Game-Style Typewriter Box below Character */}
+        {/* Digital Game-Style Typewriter Box below Robo */}
         <div className="mt-5 sm:mt-6 w-full max-w-sm">
           <div className="rounded-xl bg-[#0F1028]/90 border-2 border-purple-400/70 shadow-[0_0_24px_rgba(168,85,247,0.35)] px-4 py-3 sm:px-5 sm:py-3.5">
             <div className="flex items-center justify-center gap-2 font-mono text-base sm:text-xl font-bold tracking-[0.14em] uppercase text-[#67E8F9] min-h-[28px]">
