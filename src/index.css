@@ -580,7 +580,7 @@ Minimalist Action Button (keeps respective variant & team colors)
 @keyframes roboWalkFromRight {
   0% {
     transform: translateX(-52vw) translateY(0);
-    opacity: 0;
+    opacity: 1;
   }
   15% {
     transform: translateX(-42vw) translateY(-4px);
