@@ -3005,8 +3005,11 @@ export function AppProvider({ children }) {
       return { ok: false, error: 'Please choose a team.' };
     }
 
+    const broadcastBatchId = teamId === 'all' ? makeId('talkbatch') : null;
     const newTalks = targetTeams.map((team) => ({
       id: makeId('talk'),
+      broadcastBatchId,
+      assignedScope: teamId === 'all' ? 'all' : 'team',
       groupId: team.id,
       teamName: team.name,
       requesterId: 'admin',

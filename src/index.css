@@ -408,7 +408,7 @@
 }
 
 /*
-Frutiger Aero Purple Button
+Minimalist Action Button (keeps respective variant & team colors)
 */
 .uiverse-3d-btn {
   position: relative;
@@ -416,41 +416,15 @@ Frutiger Aero Purple Button
   align-items: center;
   justify-content: center;
   padding: 0;
-  min-width: 10.5em;
-  height: 3.1em;
-  background: linear-gradient(
-    180deg,
-    #c084fc 0%,
-    #9333ea 48%,
-    #6b21a8 52%,
-    #7e22ce 100%
-  );
-  border: 1px solid #581c87;
-  border-radius: 9999px;
-  font-size: 12px;
+  min-width: auto;
+  min-height: 36px;
+  background: #7c3aed;
+  border: 1px solid #6d28d9;
+  border-radius: 0.5rem;
+  font-size: 13px;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.78),
-    inset 0 -2px 4px rgba(59, 7, 100, 0.45),
-    0 4px 12px rgba(109, 40, 217, 0.35);
-  overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
-}
-
-.uiverse-3d-btn::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 6%;
-  right: 6%;
-  height: 46%;
-  border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.12) 100%
-  );
-  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
 }
 
 .uiverse-3d-btn:disabled {
@@ -464,117 +438,91 @@ Frutiger Aero Purple Button
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.375rem;
   width: 100%;
   height: 100%;
-  padding: 0 1.25em;
+  padding: 0 14px;
   background: transparent;
   font-size: 1em;
   font-weight: 600;
   color: #fff;
-  text-shadow: 0 -1px 1px rgba(59, 7, 100, 0.55);
   white-space: nowrap;
 }
 
 .uiverse-3d-btn:hover:not(:disabled),
 .uiverse-3d-btn:focus-visible:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.88),
-    inset 0 -2px 4px rgba(59, 7, 100, 0.45),
-    0 6px 16px rgba(126, 34, 206, 0.45);
+  opacity: 0.92;
 }
 
 .uiverse-3d-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  filter: brightness(0.97);
-  box-shadow:
-    inset 0 2px 5px rgba(59, 7, 100, 0.55),
-    0 2px 6px rgba(109, 40, 217, 0.25);
+  transform: scale(0.98);
 }
 
 .uiverse-3d-btn--sm {
   min-width: auto;
-  height: 2.6em;
+  min-height: 30px;
   font-size: 11px;
 }
 
 .uiverse-3d-btn--sm .uiverse-3d-btn__face {
-  padding: 0 1em;
+  padding: 0 10px;
   font-size: 1em;
 }
 
 @media (max-width: 639px) {
   .uiverse-3d-btn {
     min-width: auto;
-    height: 2.75em;
-    font-size: 11px;
+    min-height: 34px;
+    font-size: 12px;
   }
 
   .uiverse-3d-btn__face {
-    padding: 0 0.95em;
+    padding: 0 12px;
+  }
+
+  .uiverse-3d-btn--sm {
+    min-height: 28px;
+    font-size: 11px;
+  }
+
+  .uiverse-3d-btn--sm .uiverse-3d-btn__face {
+    padding: 0 9px;
   }
 }
 
 .uiverse-3d-btn--purple {
-  background: linear-gradient(
-    180deg,
-    #c084fc 0%,
-    #9333ea 48%,
-    #6b21a8 52%,
-    #7e22ce 100%
-  );
-  border-color: #581c87;
+  background: #7c3aed;
+  border-color: #6d28d9;
 }
 
 .uiverse-3d-btn--neutral {
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #f1f5f9 48%,
-    #e2e8f0 52%,
-    #f8fafc 100%
-  );
+  background: rgba(255, 255, 255, 0.92);
   border-color: #cbd5e1;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 4px rgba(148, 163, 184, 0.25),
-    0 3px 8px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .uiverse-3d-btn--neutral .uiverse-3d-btn__face {
   color: #1e293b;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .uiverse-3d-btn--neutral:hover:not(:disabled),
 .uiverse-3d-btn--neutral:focus-visible:not(:disabled) {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(148, 163, 184, 0.28),
-    0 5px 12px rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  opacity: 1;
 }
 
 .uiverse-3d-btn--danger {
-  background: linear-gradient(
-    180deg,
-    #fca5a5 0%,
-    #ef4444 48%,
-    #b91c1c 52%,
-    #dc2626 100%
-  );
-  border-color: #991b1b;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.72),
-    inset 0 -2px 4px rgba(127, 29, 29, 0.45),
-    0 4px 12px rgba(220, 38, 38, 0.3);
+  background: #fef2f2;
+  border-color: #fecaca;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.05);
+}
+
+.uiverse-3d-btn--danger .uiverse-3d-btn__face {
+  color: #b91c1c;
 }
 
 .uiverse-3d-btn--danger:hover:not(:disabled),
 .uiverse-3d-btn--danger:focus-visible:not(:disabled) {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    inset 0 -2px 4px rgba(127, 29, 29, 0.45),
-    0 6px 16px rgba(220, 38, 38, 0.42);
+  background: #fee2e2;
+  opacity: 1;
 }

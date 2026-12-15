@@ -871,8 +871,9 @@ export function Button3D({
   const sizeClass = size === 'sm' ? 'uiverse-3d-btn--sm' : '';
   const customStyle = bgColor
     ? {
-        background: `linear-gradient(180deg, ${bgColor}dd 0%, ${bgColor} 50%, ${bgColor} 100%)`,
+        backgroundColor: bgColor,
         borderColor: bgColor,
+        color: '#ffffff',
         ...style,
       }
     : style;

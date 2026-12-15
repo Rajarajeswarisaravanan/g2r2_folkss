@@ -144,13 +144,38 @@ export default function AdminModule() {
     [data.talks]
   );
 
-  const hubTalkUps = useMemo(
-    () =>
-      data.talks.filter((t) =>
-        ['Pending', 'Lead approved', 'Scheduled', 'Completed', 'Rejected'].includes(t.status)
-      ),
-    [data.talks]
-  );
+  const hubTalkUps = useMemo(() => {
+    const raw = data.talks.filter((t) =>
+      ['Pending', 'Lead approved', 'Scheduled', 'Completed', 'Rejected'].includes(t.status)
+    );
+    const legacyCounts = new Map();
+    for (const t of raw) {
+      if (t.mandatory && t.requesterId === 'admin' && !t.broadcastBatchId) {
+        const k = `${t.topic}|${t.preferredSpeaker}|${t.scheduledDate}`;
+        legacyCounts.set(k, (legacyCounts.get(k) || 0) + 1);
+      }
+    }
+    const seenKeys = new Set();
+    const result = [];
+    for (const t of raw) {
+      const legacyKey =
+        t.mandatory && t.requesterId === 'admin' && !t.broadcastBatchId
+          ? `${t.topic}|${t.preferredSpeaker}|${t.scheduledDate}`
+          : null;
+      const batchKey =
+        t.broadcastBatchId ||
+        (t.assignedScope === 'all' ? `scope-all:${t.topic}:${t.preferredSpeaker}:${t.scheduledDate}` : null) ||
+        (legacyKey && (legacyCounts.get(legacyKey) || 0) > 1 ? `legacy-all:${legacyKey}` : null);
+      if (batchKey) {
+        if (seenKeys.has(batchKey)) continue;
+        seenKeys.add(batchKey);
+        result.push({ ...t, teamName: 'All Teams' });
+      } else {
+        result.push(t);
+      }
+    }
+    return result;
+  }, [data.talks]);
 
   const upcomingMeetups = useMemo(
     () =>
@@ -654,8 +679,11 @@ export default function AdminModule() {
                               >
                                 {team.name}
                               </h2>
-                              <p className="md:hidden text-[11px] text-slate-700 font-medium truncate max-w-full">
-                                {team.leadName} · {roster.length} stu
+                              <p className="md:hidden text-[11px] text-slate-700 font-medium text-center truncate max-w-full">
+                                {team.leadName}
+                              </p>
+                              <p className="md:hidden text-[11px] text-slate-700 font-semibold text-center tabular-nums">
+                                {roster.length}
                               </p>
 
                               <div className="hidden md:grid md:grid-cols-2 gap-2 text-xs">
@@ -682,32 +710,33 @@ export default function AdminModule() {
                               className="pt-1.5 md:pt-2.5 border-t w-full flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 text-[11px] sm:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
-                              <Button3D
-                                size="sm"
-                                bgColor={theme.primary}
-                                className="w-full md:w-auto"
-                                onClick={() => setSelectedTeamId(team.id)}
-                              >
-                                <span>View roster →</span>
-                              </Button3D>
-                              <div className="grid grid-cols-2 md:flex items-center gap-1.5 w-full md:w-auto shrink-0">
-                                <Button3D
-                                  variant="neutral"
-                                  size="sm"
-                                  className="w-full md:w-auto"
+                              <div className="grid grid-cols-2 md:flex items-center gap-1.5 w-full md:w-auto md:order-2 shrink-0">
+                                <button
+                                  type="button"
                                   onClick={() => openEditTeam(team)}
+                                  className="w-full md:w-auto rounded-lg border border-slate-300/80 bg-white/90 text-slate-800 hover:bg-white py-1.5 px-2.5 text-[11px] font-semibold transition text-center"
                                 >
                                   Edit
-                                </Button3D>
-                                <Button3D
-                                  variant="danger"
-                                  size="sm"
-                                  className="w-full md:w-auto"
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => setDeleteTarget(team)}
+                                  className="w-full md:w-auto rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 py-1.5 px-2.5 text-[11px] font-semibold transition text-center"
                                 >
                                   Delete
-                                </Button3D>
+                                </button>
                               </div>
+                              <button
+                                type="button"
+                                style={{
+                                  backgroundColor: theme.primary,
+                                  color: theme.onPrimary || '#FFFFFF',
+                                }}
+                                onClick={() => setSelectedTeamId(team.id)}
+                                className="w-full md:w-auto md:order-1 rounded-lg py-1.5 px-3 text-[11px] font-semibold hover:opacity-90 transition text-center"
+                              >
+                                View roster →
+                              </button>
                             </div>
                           </div>
                         );
@@ -1426,16 +1455,28 @@ export default function AdminModule() {
                                 )}
                               </div>
 
-                              <h3
-                                className="font-admin-headline text-base font-bold"
-                                style={{ color: theme.dark }}
-                              >
-                                {t.topic}
-                              </h3>
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <h3
+                                  className="font-admin-headline text-sm sm:text-base font-bold"
+                                  style={{ color: theme.dark }}
+                                >
+                                  {t.topic}
+                                </h3>
+                                {t.preferredSpeaker && (
+                                  <span className="text-xs text-slate-700 font-medium">
+                                    · {t.preferredSpeaker}
+                                  </span>
+                                )}
+                              </div>
 
-                              <p className="text-xs text-slate-700">
-                                {t.teamName} · Speaker: {t.preferredSpeaker}
-                              </p>
+                              <div>
+                                <span
+                                  className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 border shadow-xs"
+                                  style={{ color: theme.dark, borderColor: theme.cardBorder }}
+                                >
+                                  {t.teamName}
+                                </span>
+                              </div>
 
                               <p className="text-xs text-slate-700">{t.reason}</p>
 
@@ -1573,12 +1614,9 @@ export default function AdminModule() {
                           </div>
 
                           <div
-                            className="pt-3 border-t flex items-center justify-between gap-2"
+                            className="pt-3 border-t flex items-center justify-end gap-2"
                             style={{ borderColor: theme.cardBorder }}
                           >
-                            <span className="text-[11px] text-slate-600">
-                              Optional to join
-                            </span>
                             {m.meetingLink ? (
                               <a
                                 href={m.meetingLink}
