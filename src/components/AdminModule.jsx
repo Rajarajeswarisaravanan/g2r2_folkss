@@ -632,7 +632,7 @@ export default function AdminModule() {
                       </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 auto-rows-fr">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4 auto-rows-fr">
                       {filteredTeams.map((team) => {
                         const roster = data.students.filter((s) =>
                           s.groupIds.includes(team.id)
@@ -645,16 +645,16 @@ export default function AdminModule() {
                               background: theme.cardBg,
                               borderColor: theme.cardBorder,
                             }}
-                            className="w-full h-full rounded-2xl border p-3 md:p-4 shadow-admin-card flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-2.5 md:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
+                            className="aspect-square md:aspect-auto w-full h-full rounded-xl sm:rounded-2xl border p-2.5 sm:p-3.5 md:p-4 shadow-admin-card flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 sm:gap-2.5 md:gap-3 transition hover:shadow-md min-w-0 overflow-hidden"
                           >
-                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1 md:gap-2.5 pt-1 md:pt-0">
+                            <div className="min-w-0 w-full flex-1 flex flex-col items-center justify-center md:items-stretch md:justify-start gap-1 md:gap-2.5">
                               <h2
-                                className="font-admin-headline text-sm sm:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
+                                className="font-admin-headline text-xs sm:text-sm md:text-base font-bold leading-snug line-clamp-2 text-center md:text-left"
                                 style={{ color: theme.dark }}
                               >
                                 {team.name}
                               </h2>
-                              <p className="md:hidden text-xs text-slate-700 font-medium truncate max-w-full">
+                              <p className="md:hidden text-[11px] text-slate-700 font-medium truncate max-w-full">
                                 {team.leadName} · {roster.length} stu
                               </p>
 
@@ -679,21 +679,22 @@ export default function AdminModule() {
                             </div>
 
                             <div
-                              className="pt-2 md:pt-2.5 border-t w-full flex items-center justify-between gap-1 text-[11px] sm:text-xs shrink-0"
+                              className="pt-1.5 md:pt-2.5 border-t w-full flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 text-[11px] sm:text-xs shrink-0"
                               style={{ borderColor: theme.cardBorder }}
                             >
                               <Button3D
                                 size="sm"
                                 bgColor={theme.primary}
+                                className="w-full md:w-auto"
                                 onClick={() => setSelectedTeamId(team.id)}
                               >
-                                <span className="md:hidden">Open ▾</span>
-                                <span className="hidden md:inline">View roster →</span>
+                                <span>View roster →</span>
                               </Button3D>
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="grid grid-cols-2 md:flex items-center gap-1.5 w-full md:w-auto shrink-0">
                                 <Button3D
                                   variant="neutral"
                                   size="sm"
+                                  className="w-full md:w-auto"
                                   onClick={() => openEditTeam(team)}
                                 >
                                   Edit
@@ -701,6 +702,7 @@ export default function AdminModule() {
                                 <Button3D
                                   variant="danger"
                                   size="sm"
+                                  className="w-full md:w-auto"
                                   onClick={() => setDeleteTarget(team)}
                                 >
                                   Delete
