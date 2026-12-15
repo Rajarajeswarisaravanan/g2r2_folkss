@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell, PwaBar } from './SharedUI';
+import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
 function GroupSwitcherChip({ groups, activeGroup, onSelectGroup, onAllGroups }) {
   const [open, setOpen] = useState(false);
@@ -931,32 +931,6 @@ export default function StudentModule() {
                     const memberCount = (data.students || []).filter((s) =>
                       (s.groupIds || []).includes(group.id)
                     ).length;
-                    const pendingTalks = (data.talks || []).filter(
-                      (t) => t.groupId === group.id && t.status === 'Pending'
-                    ).length;
-                    const scheduledMeetups = (data.meetups || []).filter(
-                      (m) => m.groupId === group.id && m.status === 'Scheduled'
-                    ).length;
-                    const openTasksCount = (data.tasks || []).filter(
-                      (t) =>
-                        t.groupId === group.id &&
-                        (!t.assignedStudentId || t.assignedStudentId === currentStudent?.id) &&
-                        !(data.submissions || []).some(
-                          (s) =>
-                            s.taskId === t.id &&
-                            s.studentId === currentStudent?.id &&
-                            ['Completed', 'Approved', 'Submitted'].includes(s.status)
-                        )
-                    ).length;
-                    const jobsCount = (data.jobs || []).filter(
-                      (j) => j.groupId === group.id
-                    ).length;
-                    const hubUpdatesCount = pendingTalks + scheduledMeetups;
-                    const updateCounts = [
-                      openTasksCount > 0 ? `${openTasksCount}T` : null,
-                      jobsCount > 0 ? `${jobsCount}J` : null,
-                      hubUpdatesCount > 0 ? `${hubUpdatesCount}H` : null,
-                    ].filter(Boolean);
 
                     const theme = getTeamTheme(group);
                     return (
@@ -1007,24 +981,15 @@ export default function StudentModule() {
                         </div>
 
                         <div
-                          className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-center md:justify-between gap-1.5 text-[10px] md:text-[11px] shrink-0"
+                          className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-center md:justify-end gap-1.5 text-[10px] md:text-[11px] shrink-0"
                           style={{ borderColor: theme.cardBorder }}
                         >
-                          <div className="flex items-center justify-center md:justify-between w-full gap-1.5 min-w-0">
-                            {!isLead && updateCounts.length > 0 ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
-                                {updateCounts.join(' · ')}
-                              </span>
-                            ) : (
-                              <span className="hidden md:inline" />
-                            )}
-                            <span
-                              className="font-bold group-hover:translate-x-0.5 transition shrink-0"
-                              style={{ color: theme.primary }}
-                            >
-                              {isLead ? 'Lead Space →' : 'Open →'}
-                            </span>
-                          </div>
+                          <span
+                            className="font-bold group-hover:translate-x-0.5 transition shrink-0"
+                            style={{ color: theme.primary }}
+                          >
+                            {isLead ? 'Lead Space →' : 'Open →'}
+                          </span>
                         </div>
                       </button>
                     );
