@@ -593,6 +593,20 @@ export const DEMO_CREDENTIALS = [
     badgeClass: 'bg-primary text-white',
   },
   {
+    role: 'Lead · Full Stack',
+    name: 'Sneha Iyer',
+    identifier: '24UCS001',
+    password: '24UCS001',
+    badgeClass: 'bg-secondary text-white',
+  },
+  {
+    role: 'Lead · Cloud',
+    name: 'Rohan Verma',
+    identifier: '24UCS002',
+    password: '24UCS002',
+    badgeClass: 'bg-secondary text-white',
+  },
+  {
     role: 'Student · 24UCS101',
     name: 'Riya Patel',
     identifier: '24UCS101',
