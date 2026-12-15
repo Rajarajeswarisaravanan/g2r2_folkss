@@ -573,42 +573,26 @@ Minimalist Action Button (keeps respective variant & team colors)
 }
 
 .lobby-holo-ring {
-  width: 190px;
-  height: 36px;
+  width: 240px;
+  height: 40px;
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
-    rgba(34, 211, 238, 0.42) 0%,
-    rgba(168, 85, 247, 0.22) 52%,
+    rgba(34, 211, 238, 0.44) 0%,
+    rgba(168, 85, 247, 0.24) 52%,
     transparent 74%
   );
-  border: 1px solid rgba(34, 211, 238, 0.4);
+  border: 1px solid rgba(34, 211, 238, 0.42);
   box-shadow:
-    0 0 28px rgba(34, 211, 238, 0.32),
-    inset 0 0 14px rgba(168, 85, 247, 0.35);
+    0 0 32px rgba(34, 211, 238, 0.34),
+    inset 0 0 16px rgba(168, 85, 247, 0.35);
   transform: perspective(360px) rotateX(68deg);
-  transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
-.lobby-hud-float {
-  animation: lobbyHudFloat 5.2s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.lobby-hud-float--delayed {
-  animation-delay: -2.4s;
-}
-
-.robo-walker {
+.robo-center-greet {
   transform-origin: center bottom;
-  animation: roboWalkFromLeft 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  animation: roboIdleBreath 3.4s ease-in-out infinite;
   will-change: transform;
-}
-
-.robo-walker--arrived {
-  animation:
-    roboGreetTurn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-    roboIdleBreath 3.6s ease-in-out 0.85s infinite;
 }
 
 .robo-walker--reduced {
@@ -721,9 +705,7 @@ Minimalist Action Button (keeps respective variant & team colors)
 @media (prefers-reduced-motion: reduce) {
   .lobby-grid-bg,
   .lobby-particle,
-  .lobby-hud-float,
-  .robo-walker,
-  .robo-walker--arrived,
+  .robo-center-greet,
   .robo-cursor-blink {
     animation: none !important;
   }
