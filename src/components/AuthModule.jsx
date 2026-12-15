@@ -77,7 +77,7 @@ export default function AuthModule() {
                 Sign In
               </h1>
               <p className="text-xs text-on-surface-variant mt-1">
-                Enter your Admin, Team Lead, or Student credentials to open your workspace.
+                Enter your Admin or Student credentials to open your workspace.
               </p>
             </div>
 
