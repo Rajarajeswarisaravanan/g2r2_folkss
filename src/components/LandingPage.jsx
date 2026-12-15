@@ -55,90 +55,24 @@ export default function LandingPage({ onContinue }) {
           </span>
         </div>
 
-        {/* Walking & Waving Robo-Boy Stage */}
-        <div className="relative w-full max-w-md h-48 sm:h-56 flex items-end justify-center overflow-visible">
+        {/* Walking & Waving Video Stage */}
+        <div className="relative w-full max-w-md min-h-[190px] sm:min-h-[240px] flex items-end justify-center overflow-visible">
           {/* Ground shadow */}
           <div
             className={`robo-shadow ${arrived ? 'robo-shadow--settled' : ''}`}
             aria-hidden="true"
           />
 
-          {/* Robo-Boy Character */}
+          {/* Video Character */}
           <div className={`robo-walker ${arrived ? 'robo-walker--arrived' : ''}`}>
-            <svg
-              viewBox="0 0 180 200"
-              className="w-36 h-40 sm:w-44 sm:h-48 drop-shadow-[0_12px_24px_rgba(109,40,217,0.45)]"
-              role="img"
-              aria-label="Animated robot buddy walking in and waving"
-            >
-              {/* Antenna */}
-              <line x1="90" y1="18" x2="90" y2="34" stroke="#C084FC" strokeWidth="4" strokeLinecap="round" />
-              <circle cx="90" cy="14" r="6" fill="#F472B6" className="robo-antenna-glow" />
-
-              {/* Head */}
-              <rect x="52" y="34" width="76" height="54" rx="16" fill="#F8FAFC" stroke="#A855F7" strokeWidth="3.5" />
-              {/* Cap / Boy Hair Visor */}
-              <path
-                d="M52 50 C52 34, 68 28, 90 28 C112 28, 128 34, 128 50 L128 45 C115 38, 65 38, 52 45 Z"
-                fill="#7C3AED"
-              />
-              {/* Digital Face Screen */}
-              <rect x="61" y="47" width="58" height="30" rx="9" fill="#1E1B4B" />
-              {/* Eyes */}
-              <circle cx="77" cy="62" r="5" fill="#38BDF8" />
-              <circle cx="103" cy="62" r="5" fill="#38BDF8" />
-              {/* Smile */}
-              <path
-                d="M81 70 Q90 76 99 70"
-                fill="none"
-                stroke="#34D399"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-              />
-
-              {/* Neck */}
-              <rect x="82" y="88" width="16" height="8" rx="3" fill="#94A3B8" />
-
-              {/* Torso */}
-              <rect x="56" y="96" width="68" height="54" rx="14" fill="#FFFFFF" stroke="#8B5CF6" strokeWidth="3.5" />
-              {/* Chest Badge */}
-              <rect x="72" y="108" width="36" height="22" rx="6" fill="#312E81" />
-              <circle cx="82" cy="119" r="3.5" fill="#F472B6" />
-              <rect x="90" y="116" width="12" height="6" rx="2" fill="#38BDF8" />
-
-              {/* Left Arm (stationary/subtle swing) */}
-              <g className={arrived ? '' : 'robo-arm-walk-left'}>
-                <rect x="36" y="100" width="16" height="38" rx="8" fill="#E2E8F0" stroke="#7C3AED" strokeWidth="2.5" />
-                <circle cx="44" cy="140" r="7" fill="#C084FC" />
-              </g>
-
-              {/* Right Arm (waves once arrived!) */}
-              <g
-                className={arrived ? 'robo-arm-wave' : 'robo-arm-walk-right'}
-                style={{ transformOrigin: '132px 106px' }}
-              >
-                <rect x="128" y="100" width="16" height="38" rx="8" fill="#E2E8F0" stroke="#7C3AED" strokeWidth="2.5" />
-                <circle cx="136" cy="140" r="7" fill="#F472B6" />
-              </g>
-
-              {/* Left Leg */}
-              <g
-                className={arrived ? '' : 'robo-leg-left'}
-                style={{ transformOrigin: '74px 150px' }}
-              >
-                <rect x="66" y="150" width="16" height="30" rx="7" fill="#CBD5E1" stroke="#6D28D9" strokeWidth="2.5" />
-                <rect x="61" y="175" width="24" height="11" rx="5" fill="#7C3AED" />
-              </g>
-
-              {/* Right Leg */}
-              <g
-                className={arrived ? '' : 'robo-leg-right'}
-                style={{ transformOrigin: '106px 150px' }}
-              >
-                <rect x="98" y="150" width="16" height="30" rx="7" fill="#CBD5E1" stroke="#6D28D9" strokeWidth="2.5" />
-                <rect x="95" y="175" width="24" height="11" rx="5" fill="#7C3AED" />
-              </g>
-            </svg>
+            <video
+              src="/icons/landing%20video.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-44 h-44 sm:w-56 sm:h-56 object-contain rounded-2xl border-2 border-purple-400/50 bg-[#14072b]/60 shadow-[0_14px_34px_rgba(109,40,217,0.45)]"
+            />
           </div>
         </div>
 
