@@ -78,7 +78,9 @@ function AppRouter() {
         {!authRole && !enteredLogin && (
           <LandingPage onContinue={() => setEnteredLogin(true)} />
         )}
-        {!authRole && enteredLogin && <AuthModule />}
+        {!authRole && enteredLogin && (
+          <AuthModule onBack={() => setEnteredLogin(false)} />
+        )}
         {authRole === 'student' && <StudentModule />}
         {authRole === 'lead' && <LeadModule />}
         {authRole === 'admin' && <AdminModule />}

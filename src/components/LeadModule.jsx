@@ -497,11 +497,12 @@ export default function LeadModule() {
         style={{ borderColor: leadTheme.border }}
       >
         <div className="flex items-center gap-2.5">
-          <span
-            className="h-9 w-9 rounded-xl flex items-center justify-center shadow-sm"
-            style={{ background: leadTheme.gradient, color: leadTheme.onPrimary || '#FFFFFF' }}
-          >
-            <MaterialIcon name="track_changes" className="text-[20px]" />
+          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+            <img
+              src="/icons/logo.jpeg"
+              alt="g2r2 folks logo"
+              className="h-full w-full object-cover"
+            />
           </span>
           <div>
             <span className="font-display font-bold text-sm text-on-surface block">
@@ -821,117 +822,114 @@ export default function LeadModule() {
                   </div>
                 </button>
 
-              {/* Expanded Section: Assigned Tasks & Tests */}
-              {myExpandedSection === 'tasks' && (
-                <section className="md:col-span-3 md:order-4 rounded-xl sm:rounded-2xl bg-surface-bright border border-outline-variant p-3.5 sm:p-5 space-y-3 sm:space-y-4 animate-surface-enter">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-headline text-base sm:text-lg font-bold text-on-surface">
-                        Assigned Tasks &amp; Tests
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => setMyExpandedSection(null)}
-                        className="sm:hidden h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center shrink-0"
-                        aria-label="Close list"
-                      >
-                        <MaterialIcon name="close" className="text-[17px]" />
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 sm:flex-1">
-                      <div className="inline-flex rounded-lg bg-surface-container-low p-1 border border-outline-variant">
-                        {['All', 'New Task', 'Completed'].map((f) => (
-                          <button
-                            key={f}
-                            type="button"
-                            onClick={() => setMyTaskFilter(f)}
-                            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${
-                              myTaskFilter === f
-                                ? 'bg-primary text-on-primary'
-                                : 'text-on-surface-variant hover:text-on-surface'
-                            }`}
-                          >
-                            {f}
-                          </button>
-                        ))}
+                {/* Expanded Section: Assigned Tasks & Tests */}
+                {myExpandedSection === 'tasks' && (
+                  <section className="md:col-span-3 md:order-4 rounded-xl sm:rounded-2xl bg-surface-bright border border-outline-variant p-3.5 sm:p-5 space-y-3 sm:space-y-4 animate-surface-enter">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="font-headline text-base sm:text-lg font-bold text-on-surface">
+                          Assigned Tasks &amp; Tests
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => setMyExpandedSection(null)}
+                          className="sm:hidden h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center shrink-0"
+                          aria-label="Close list"
+                        >
+                          <MaterialIcon name="close" className="text-[17px]" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setMyExpandedSection(null)}
-                        className="hidden sm:inline-flex h-8 w-8 rounded-full bg-error-container text-on-error-container items-center justify-center shrink-0"
-                        aria-label="Close list"
-                      >
-                        <MaterialIcon name="close" className="text-[17px]" />
-                      </button>
+                      <div className="flex items-center justify-between gap-2 sm:flex-1">
+                        <div className="inline-flex rounded-lg bg-surface-container-low p-1 border border-outline-variant">
+                          {['All', 'New Task', 'Completed'].map((f) => (
+                            <button
+                              key={f}
+                              type="button"
+                              onClick={() => setMyTaskFilter(f)}
+                              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${myTaskFilter === f
+                                  ? 'bg-primary text-on-primary'
+                                  : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                            >
+                              {f}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setMyExpandedSection(null)}
+                          className="hidden sm:inline-flex h-8 w-8 rounded-full bg-error-container text-on-error-container items-center justify-center shrink-0"
+                          aria-label="Close list"
+                        >
+                          <MaterialIcon name="close" className="text-[17px]" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {filteredMyPersonalTasks.length === 0 ? (
-                    <p className="text-sm text-on-surface-variant">
-                      No tasks match this filter yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {filteredMyPersonalTasks.map((task) => {
-                        const isDone = task.studentStatus === 'Completed';
-                        return (
-                          <button
-                            key={task.id}
-                            type="button"
-                            onClick={() => openMyTaskModal(task)}
-                            className="w-full text-left rounded-xl border border-outline-variant bg-surface p-4 hover:border-primary/40 transition flex flex-wrap items-center justify-between gap-3"
-                          >
-                            <div className="space-y-1.5 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                    task.type === 'Test'
-                                      ? 'bg-secondary-container text-on-secondary-container'
-                                      : 'bg-accent-cyan-soft text-primary'
-                                  }`}
-                                >
-                                  {task.type}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                    isDone
-                                      ? 'bg-success-container text-on-success-container'
-                                      : 'bg-warning-container text-on-warning-container'
-                                  }`}
-                                >
-                                  {task.studentStatus}
-                                </span>
-                              </div>
-                              <h3 className="font-headline text-sm font-bold text-on-surface">
-                                {task.title}
-                              </h3>
-                              <div className="flex flex-wrap gap-1.5">
-                                {(task.linkedSkills || []).map((sk) => (
+                    {filteredMyPersonalTasks.length === 0 ? (
+                      <p className="text-sm text-on-surface-variant">
+                        No tasks match this filter yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {filteredMyPersonalTasks.map((task) => {
+                          const isDone = task.studentStatus === 'Completed';
+                          return (
+                            <button
+                              key={task.id}
+                              type="button"
+                              onClick={() => openMyTaskModal(task)}
+                              className="w-full text-left rounded-xl border border-outline-variant bg-surface p-4 hover:border-primary/40 transition flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <div className="space-y-1.5 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <span
-                                    key={sk}
-                                    className="px-2 py-0.5 rounded bg-surface-container-low text-[11px] text-on-surface-variant"
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${task.type === 'Test'
+                                        ? 'bg-secondary-container text-on-secondary-container'
+                                        : 'bg-accent-cyan-soft text-primary'
+                                      }`}
                                   >
-                                    {sk}
+                                    {task.type}
                                   </span>
-                                ))}
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${isDone
+                                        ? 'bg-success-container text-on-success-container'
+                                        : 'bg-warning-container text-on-warning-container'
+                                      }`}
+                                  >
+                                    {task.studentStatus}
+                                  </span>
+                                </div>
+                                <h3 className="font-headline text-sm font-bold text-on-surface">
+                                  {task.title}
+                                </h3>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {(task.linkedSkills || []).map((sk) => (
+                                    <span
+                                      key={sk}
+                                      className="px-2 py-0.5 rounded bg-surface-container-low text-[11px] text-on-surface-variant"
+                                    >
+                                      {sk}
+                                    </span>
+                                  ))}
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="text-right shrink-0">
-                              <span className="text-xs font-mono text-on-surface-variant block tabular-nums">
-                                Due {task.dueDate}
-                              </span>
-                              <span className="text-xs font-semibold text-primary mt-1 inline-block">
-                                {isDone ? 'View details →' : 'Submit evidence →'}
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              )}
+                              <div className="text-right shrink-0">
+                                <span className="text-xs font-mono text-on-surface-variant block tabular-nums">
+                                  Due {task.dueDate}
+                                </span>
+                                <span className="text-xs font-semibold text-primary mt-1 inline-block">
+                                  {isDone ? 'View details →' : 'Submit evidence →'}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 <button
                   type="button"
@@ -977,66 +975,66 @@ export default function LeadModule() {
                   </div>
                 </button>
 
-              {/* Expanded Section: Your Recent Updates */}
-              {myExpandedSection === 'my-builds' && (
-                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-headline text-lg font-bold text-on-surface">
-                      Your Recent Updates
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setMyExpandedSection(null)}
-                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
-                      aria-label="Close list"
-                    >
-                      <MaterialIcon name="close" className="text-[17px]" />
-                    </button>
-                  </div>
-                  {leadMyBuilds.length === 0 ? (
-                    <p className="text-sm text-on-surface-variant">
-                      No builds showcased yet. Click &quot;Showcase&quot; to share your first build.
-                    </p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {leadMyBuilds.map((b) => (
-                        <div
-                          key={b.id}
-                          className="rounded-xl border border-outline-variant bg-surface p-4 flex flex-wrap items-center justify-between gap-3"
-                        >
-                          <div>
-                            <h3 className="font-headline text-sm font-bold text-on-surface">
-                              {b.title}
-                            </h3>
-                            <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
-                              {b.techStack} · {b.date}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            {b.link && (
-                              <a
-                                href={b.link}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-xs font-semibold text-primary hover:underline"
-                              >
-                                Link ↗
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => deleteBuild(b.id)}
-                              className="text-xs font-semibold text-error hover:underline"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                {/* Expanded Section: Your Recent Updates */}
+                {myExpandedSection === 'my-builds' && (
+                  <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-headline text-lg font-bold text-on-surface">
+                        Your Recent Updates
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setMyExpandedSection(null)}
+                        className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
                     </div>
-                  )}
-                </section>
-              )}
+                    {leadMyBuilds.length === 0 ? (
+                      <p className="text-sm text-on-surface-variant">
+                        No builds showcased yet. Click &quot;Showcase&quot; to share your first build.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {leadMyBuilds.map((b) => (
+                          <div
+                            key={b.id}
+                            className="rounded-xl border border-outline-variant bg-surface p-4 flex flex-wrap items-center justify-between gap-3"
+                          >
+                            <div>
+                              <h3 className="font-headline text-sm font-bold text-on-surface">
+                                {b.title}
+                              </h3>
+                              <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
+                                {b.techStack} · {b.date}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              {b.link && (
+                                <a
+                                  href={b.link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs font-semibold text-primary hover:underline"
+                                >
+                                  Link ↗
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => deleteBuild(b.id)}
+                                className="text-xs font-semibold text-error hover:underline"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 <button
                   type="button"
@@ -1082,122 +1080,122 @@ export default function LeadModule() {
                   </div>
                 </button>
 
-              {/* Expanded Section: Team Published Projects (List View) */}
-              {myExpandedSection === 'team-builds' && (
-                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-headline text-lg font-bold text-on-surface">
-                      Team Published Projects ({leadTeamPublishedProjects.length})
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setMyExpandedSection(null)}
-                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
-                      aria-label="Close list"
-                    >
-                      <MaterialIcon name="close" className="text-[17px]" />
-                    </button>
-                  </div>
-                  {leadTeamPublishedProjects.length === 0 ? (
-                    <p className="text-sm text-on-surface-variant">
-                      No projects published by teammates yet.
-                    </p>
-                  ) : (
-                    <div className="rounded-xl border border-outline-variant overflow-hidden">
-                      <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-surface-container-low text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
-                        <div className="col-span-3">Team Member</div>
-                        <div className="col-span-4">Project Title</div>
-                        <div className="col-span-5">Project Evidence</div>
-                      </div>
-                      <div className="divide-y divide-outline-variant">
-                        {leadTeamPublishedProjects.map((item) => {
-                          const hasEvidence =
-                            Boolean(item.evidenceLink) ||
-                            item.evidenceFiles.length > 0 ||
-                            Boolean(item.evidenceNotes);
-                          return (
-                            <div
-                              key={item.id}
-                              className="px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-3 items-start bg-surface hover:bg-surface-bright transition text-xs"
-                            >
-                              <div className="md:col-span-3 flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className="h-7 w-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
-                                  style={{
-                                    background: leadTheme.gradient,
-                                    color: leadTheme.onPrimary || '#FFFFFF',
-                                  }}
-                                >
-                                  {item.memberInitials}
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="font-semibold text-on-surface truncate">
-                                    {item.memberName}
-                                  </p>
-                                  {item.date && (
-                                    <p className="text-[11px] font-mono text-outline">
-                                      {item.date}
+                {/* Expanded Section: Team Published Projects (List View) */}
+                {myExpandedSection === 'team-builds' && (
+                  <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-headline text-lg font-bold text-on-surface">
+                        Team Published Projects ({leadTeamPublishedProjects.length})
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setMyExpandedSection(null)}
+                        className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
+                    </div>
+                    {leadTeamPublishedProjects.length === 0 ? (
+                      <p className="text-sm text-on-surface-variant">
+                        No projects published by teammates yet.
+                      </p>
+                    ) : (
+                      <div className="rounded-xl border border-outline-variant overflow-hidden">
+                        <div className="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-surface-container-low text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+                          <div className="col-span-3">Team Member</div>
+                          <div className="col-span-4">Project Title</div>
+                          <div className="col-span-5">Project Evidence</div>
+                        </div>
+                        <div className="divide-y divide-outline-variant">
+                          {leadTeamPublishedProjects.map((item) => {
+                            const hasEvidence =
+                              Boolean(item.evidenceLink) ||
+                              item.evidenceFiles.length > 0 ||
+                              Boolean(item.evidenceNotes);
+                            return (
+                              <div
+                                key={item.id}
+                                className="px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-3 items-start bg-surface hover:bg-surface-bright transition text-xs"
+                              >
+                                <div className="md:col-span-3 flex items-center gap-2.5 min-w-0">
+                                  <span
+                                    className="h-7 w-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                                    style={{
+                                      background: leadTheme.gradient,
+                                      color: leadTheme.onPrimary || '#FFFFFF',
+                                    }}
+                                  >
+                                    {item.memberInitials}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-on-surface truncate">
+                                      {item.memberName}
                                     </p>
+                                    {item.date && (
+                                      <p className="text-[11px] font-mono text-outline">
+                                        {item.date}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="md:col-span-4 min-w-0">
+                                  <p className="font-headline text-sm font-bold text-on-surface break-words">
+                                    {item.title}
+                                  </p>
+                                  <p className="text-[11px] text-on-surface-variant mt-0.5 truncate">
+                                    {item.typeLabel}
+                                  </p>
+                                </div>
+
+                                <div className="md:col-span-5 space-y-1.5 min-w-0">
+                                  {!hasEvidence ? (
+                                    <span className="text-[11px] text-outline italic">
+                                      No evidence attached
+                                    </span>
+                                  ) : (
+                                    <>
+                                      {item.evidenceLink && (
+                                        <a
+                                          href={item.evidenceLink}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1 font-semibold text-primary hover:underline break-all"
+                                        >
+                                          <span>{item.evidenceLink}</span>
+                                          <span className="shrink-0">↗</span>
+                                        </a>
+                                      )}
+                                      {item.evidenceFiles.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {item.evidenceFiles.map((f, idx) => (
+                                            <span
+                                              key={idx}
+                                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px] font-mono text-on-surface"
+                                            >
+                                              <MaterialIcon name="attach_file" className="text-[13px]" />
+                                              {f.name} ({f.sizeKb} KB)
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                      {item.evidenceNotes && (
+                                        <p className="text-xs text-on-surface-variant">
+                                          {item.evidenceNotes}
+                                        </p>
+                                      )}
+                                    </>
                                   )}
                                 </div>
                               </div>
-
-                              <div className="md:col-span-4 min-w-0">
-                                <p className="font-headline text-sm font-bold text-on-surface break-words">
-                                  {item.title}
-                                </p>
-                                <p className="text-[11px] text-on-surface-variant mt-0.5 truncate">
-                                  {item.typeLabel}
-                                </p>
-                              </div>
-
-                              <div className="md:col-span-5 space-y-1.5 min-w-0">
-                                {!hasEvidence ? (
-                                  <span className="text-[11px] text-outline italic">
-                                    No evidence attached
-                                  </span>
-                                ) : (
-                                  <>
-                                    {item.evidenceLink && (
-                                      <a
-                                        href={item.evidenceLink}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline break-all"
-                                      >
-                                        <span>{item.evidenceLink}</span>
-                                        <span className="shrink-0">↗</span>
-                                      </a>
-                                    )}
-                                    {item.evidenceFiles.length > 0 && (
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {item.evidenceFiles.map((f, idx) => (
-                                          <span
-                                            key={idx}
-                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px] font-mono text-on-surface"
-                                          >
-                                            <MaterialIcon name="attach_file" className="text-[13px]" />
-                                            {f.name} ({f.sizeKb} KB)
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
-                                    {item.evidenceNotes && (
-                                      <p className="text-xs text-on-surface-variant">
-                                        {item.evidenceNotes}
-                                      </p>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </section>
-              )}
+                    )}
+                  </section>
+                )}
               </div>
             </div>
           )}
@@ -2695,8 +2693,8 @@ export default function LeadModule() {
                             setAddMemberOpen(false);
                           }}
                           className={`w-full text-left rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors ${inTeam
-                              ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
-                              : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
+                            ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                            : 'bg-surface-bright hover:bg-purple-50 border-outline-variant hover:border-purple-300'
                             }`}
                         >
                           <div className="min-w-0">
@@ -2709,8 +2707,8 @@ export default function LeadModule() {
                           </div>
                           <span
                             className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${inTeam
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-purple-100 text-purple-700'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-purple-100 text-purple-700'
                               }`}
                           >
                             {inTeam ? 'In team' : 'Add'}
@@ -2863,11 +2861,10 @@ export default function LeadModule() {
                 {selectedMyTask.type}
               </span>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  selectedMyTask.studentStatus === 'Completed'
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${selectedMyTask.studentStatus === 'Completed'
                     ? 'bg-success-container text-on-success-container'
                     : 'bg-warning-container text-on-warning-container'
-                }`}
+                  }`}
               >
                 {selectedMyTask.studentStatus}
               </span>

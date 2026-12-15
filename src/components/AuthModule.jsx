@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { MaterialIcon } from './SharedUI';
 
-export default function AuthModule() {
+export default function AuthModule({ onBack }) {
   const {
     signInWithCredentials,
   } = useApp();
@@ -43,6 +43,30 @@ export default function AuthModule() {
       {/* Top gradient purple-to-pink accent bar */}
       <div className="h-1.5 w-full bg-purple-pink-gradient relative z-10 shrink-0" />
 
+      {/* Top-Left App Logo Button to Return to Landing Page */}
+      {onBack && (
+        <div className="relative z-20 px-3 pt-3 sm:px-6 sm:pt-4 flex items-center justify-start">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to welcome lobby"
+            className="inline-flex items-center gap-2 rounded-xl bg-black/45 hover:bg-black/65 border border-white/20 backdrop-blur-md px-2.5 py-1.5 text-white shadow-lg transition group"
+          >
+            <span className="h-8 w-8 rounded-lg bg-black overflow-hidden border border-white/15 shrink-0 flex items-center justify-center">
+              <img
+                src="/icons/logo.jpeg"
+                alt="g2r2 folks logo"
+                className="h-full w-full object-cover"
+              />
+            </span>
+            <span className="text-xs font-semibold tracking-wide pr-1 inline-flex items-center gap-1 text-white/95 group-hover:text-white">
+              <MaterialIcon name="arrow_back" className="text-[14px]" />
+              <span>Lobby</span>
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Centered Sign In Container (Desktop & Mobile) */}
       <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-6">
         <div className="w-full max-w-md space-y-3 sm:space-y-4 animate-surface-enter">
@@ -50,8 +74,12 @@ export default function AuthModule() {
             {/* Brand Header */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="h-10 w-10 rounded-xl bg-purple-pink-gradient flex items-center justify-center text-white shrink-0 shadow-sm">
-                  <MaterialIcon name="track_changes" className="text-[22px]" />
+                <span className="h-10 w-10 rounded-xl bg-black overflow-hidden border border-slate-800/30 flex items-center justify-center shrink-0 shadow-sm">
+                  <img
+                    src="/icons/logo.jpeg"
+                    alt="g2r2 folks logo"
+                    className="h-full w-full object-cover"
+                  />
                 </span>
                 <div>
                   <span className="font-display text-lg font-bold tracking-tight text-primary block leading-none">

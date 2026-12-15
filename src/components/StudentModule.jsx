@@ -450,16 +450,12 @@ export default function StudentModule() {
         style={activeGroup ? { borderColor: activeTheme.border } : { borderColor: '#E9DDFB' }}
       >
         <div className="flex items-center gap-2.5">
-          <span
-            className="h-9 w-9 rounded-xl flex items-center justify-center shadow-sm"
-            style={{
-              background: activeGroup
-                ? activeTheme.gradient
-                : 'linear-gradient(135deg, #6D28D9 0%, #DB2777 100%)',
-              color: activeGroup ? activeTheme.onPrimary || '#FFFFFF' : '#FFFFFF',
-            }}
-          >
-            <MaterialIcon name="track_changes" className="text-[20px]" />
+          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+            <img
+              src="/icons/logo.jpeg"
+              alt="g2r2 folks logo"
+              className="h-full w-full object-cover"
+            />
           </span>
           <div>
             <div className="flex items-center gap-1.5">

@@ -389,8 +389,12 @@ export default function AdminModule() {
     <div className="flex flex-col h-full bg-white border-r border-admin-outline-variant">
       <div className="p-4 border-b border-admin-outline-variant flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="h-9 w-9 rounded-xl bg-purple-pink-gradient text-white flex items-center justify-center shadow-sm">
-            <MaterialIcon name="school" className="text-[20px]" />
+          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+            <img
+              src="/icons/logo.jpeg"
+              alt="g2r2 folks logo"
+              className="h-full w-full object-cover"
+            />
           </span>
           <div>
             <span className="font-admin-headline font-bold text-sm text-admin-ink block leading-none">
