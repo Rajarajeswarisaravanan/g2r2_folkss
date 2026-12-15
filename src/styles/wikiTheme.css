@@ -407,6 +407,16 @@
   .wiki-readmore-btn {
     margin-left: auto;
   }
+
+  .wiki-hero {
+    padding: 14px;
+  }
+
+  .wiki-btn-sunset {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
+  }
 }
 
 /* Mobile breakpoint: under 600px */
@@ -443,6 +453,16 @@
 
   .wiki-readmore-btn {
     margin-left: auto;
+  }
+
+  .wiki-hero {
+    padding: 14px;
+  }
+
+  .wiki-btn-sunset {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
   }
 }
 

@@ -76,9 +76,9 @@ export default function WikiHomePage({
   };
 
   return (
-    <div className="wiki-shell max-w-5xl mx-auto space-y-5 animate-surface-enter">
+    <div className="wiki-shell max-w-5xl mx-auto space-y-4 sm:space-y-5 animate-surface-enter">
       {/* HERO HEADER */}
-      <section className="wiki-hero space-y-5">
+      <section className="wiki-hero space-y-3.5 sm:space-y-5">
         <div className="wiki-hero-orb-orange" aria-hidden="true" />
         <div className="wiki-hero-orb-lime" aria-hidden="true" />
 

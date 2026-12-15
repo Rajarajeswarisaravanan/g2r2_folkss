@@ -751,13 +751,13 @@ export default function LeadModule() {
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5 overflow-x-hidden">
           {/* SCREEN 3A: MY TASKS */}
           {leadPage === 'mytasks' && (
-            <div className="space-y-6 animate-surface-enter">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-4 sm:space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
                 <div className="space-y-1">
-                  <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                  <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                     My Tasks
                   </h1>
-                  <p className="text-sm text-on-surface-variant">
+                  <p className="text-xs sm:text-sm text-on-surface-variant">
                     Assigned tasks, evidence submissions, and team builds
                   </p>
                 </div>
@@ -766,7 +766,7 @@ export default function LeadModule() {
                   type="button"
                   onClick={() => setShowcaseOpen(true)}
                   style={{ backgroundColor: leadTheme.primary, color: leadTheme.onPrimary || '#FFFFFF' }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition shadow-subtle"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition shadow-subtle"
                 >
                   <MaterialIcon name="rocket_launch" className="text-[18px]" />
                   Showcase
@@ -822,12 +822,22 @@ export default function LeadModule() {
 
               {/* Expanded Section: Assigned Tasks & Tests */}
               {myExpandedSection === 'tasks' && (
-                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-headline text-lg font-bold text-on-surface">
+                <section className="md:col-span-3 md:order-4 rounded-xl sm:rounded-2xl bg-surface-bright border border-outline-variant p-3.5 sm:p-5 space-y-3 sm:space-y-4 animate-surface-enter">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-headline text-base sm:text-lg font-bold text-on-surface">
                         Assigned Tasks &amp; Tests
                       </h2>
+                      <button
+                        type="button"
+                        onClick={() => setMyExpandedSection(null)}
+                        className="sm:hidden h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center shrink-0"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 sm:flex-1">
                       <div className="inline-flex rounded-lg bg-surface-container-low p-1 border border-outline-variant">
                         {['All', 'New Task', 'Completed'].map((f) => (
                           <button
@@ -844,15 +854,15 @@ export default function LeadModule() {
                           </button>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setMyExpandedSection(null)}
+                        className="hidden sm:inline-flex h-8 w-8 rounded-full bg-error-container text-on-error-container items-center justify-center shrink-0"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setMyExpandedSection(null)}
-                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
-                      aria-label="Close list"
-                    >
-                      <MaterialIcon name="close" className="text-[17px]" />
-                    </button>
                   </div>
 
                   {filteredMyPersonalTasks.length === 0 ? (
@@ -1299,13 +1309,13 @@ export default function LeadModule() {
 
           {/* SCREEN 3C: SKILLS CATALOG */}
           {leadPage === 'skills' && (
-            <div className="space-y-6 animate-surface-enter">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-4 sm:space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
                 <div>
-                  <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                  <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                     Skills Catalog
                   </h1>
-                  <p className="text-sm text-on-surface-variant mt-1">
+                  <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5 sm:mt-1">
                     Manage skills tracked across your group
                   </p>
                 </div>

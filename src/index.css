@@ -505,6 +505,18 @@ Frutiger Aero Purple Button
   font-size: 1em;
 }
 
+@media (max-width: 639px) {
+  .uiverse-3d-btn {
+    min-width: auto;
+    height: 2.75em;
+    font-size: 11px;
+  }
+
+  .uiverse-3d-btn__face {
+    padding: 0 0.95em;
+  }
+}
+
 .uiverse-3d-btn--purple {
   background: linear-gradient(
     180deg,

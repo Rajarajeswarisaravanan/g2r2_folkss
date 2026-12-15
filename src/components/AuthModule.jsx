@@ -52,9 +52,9 @@ export default function AuthModule() {
       <div className="h-1.5 w-full bg-purple-pink-gradient relative z-10 shrink-0" />
 
       {/* Centered Sign In Container (Desktop & Mobile) */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md space-y-4 animate-surface-enter">
-          <div className="rounded-2xl bg-surface-bright/95 backdrop-blur-md border border-white/25 shadow-2xl p-6 sm:p-8 space-y-5">
+      <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-6">
+        <div className="w-full max-w-md space-y-3 sm:space-y-4 animate-surface-enter">
+          <div className="rounded-xl sm:rounded-2xl bg-surface-bright/95 backdrop-blur-md border border-white/25 shadow-2xl p-4 sm:p-8 space-y-4 sm:space-y-5">
             {/* Brand Header */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -72,16 +72,16 @@ export default function AuthModule() {
               </div>
             </div>
 
-            <div className="border-t border-outline-variant pt-4">
-              <h1 className="font-headline text-2xl font-bold text-on-surface">
+            <div className="border-t border-outline-variant pt-3 sm:pt-4">
+              <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
                 Sign In
               </h1>
-              <p className="text-xs text-on-surface-variant mt-1">
+              <p className="text-xs text-on-surface-variant mt-0.5 sm:mt-1">
                 Enter your Admin or Student credentials to open your workspace.
               </p>
             </div>
 
-            <form onSubmit={handleSignIn} className="space-y-4">
+            <form onSubmit={handleSignIn} className="space-y-3 sm:space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
                   D.No or Username
@@ -95,7 +95,7 @@ export default function AuthModule() {
                     setLoginError('');
                   }}
                   placeholder="e.g., 24UCS101 or admin"
-                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>
 
@@ -113,7 +113,7 @@ export default function AuthModule() {
                       setLoginError('');
                     }}
                     placeholder="Enter your password"
-                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 sm:py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                   <button
                     type="button"
@@ -162,13 +162,13 @@ export default function AuthModule() {
               </button>
 
               {demoOpen && (
-                <div className="mt-2.5 space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                <div className="mt-2 sm:mt-2.5 space-y-1.5 max-h-44 sm:max-h-52 overflow-y-auto pr-0.5">
                   {DEMO_CREDENTIALS.map((cred) => (
                     <button
                       key={cred.identifier}
                       type="button"
                       onClick={() => applyDemoCredential(cred)}
-                      className="w-full text-left rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-low px-3 py-2 transition flex items-center justify-between gap-2"
+                      className="w-full text-left rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-low px-2.5 py-1.5 sm:px-3 sm:py-2 transition flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">

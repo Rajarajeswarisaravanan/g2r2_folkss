@@ -885,7 +885,7 @@ export default function StudentModule() {
           {studentPage === 'overview' && (
             <div className="space-y-4 sm:space-y-5 animate-surface-enter">
               <div>
-                <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                   My Groups
                 </h1>
                 <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
@@ -931,9 +931,6 @@ export default function StudentModule() {
                     const memberCount = (data.students || []).filter((s) =>
                       (s.groupIds || []).includes(group.id)
                     ).length;
-                    const nextMeetup = (data.meetups || [])
-                      .filter((m) => m.groupId === group.id && m.status === 'Scheduled')
-                      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))[0];
                     const pendingTalks = (data.talks || []).filter(
                       (t) => t.groupId === group.id && t.status === 'Pending'
                     ).length;
@@ -977,7 +974,7 @@ export default function StudentModule() {
                           background: theme.cardBg,
                           borderColor: theme.cardBorder,
                         }}
-                        className="aspect-square md:aspect-auto w-full h-full rounded-2xl border p-3 md:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 md:gap-3 min-w-0 overflow-hidden"
+                        className="min-h-[124px] md:min-h-0 w-full h-full rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-subtle hover:shadow-md transition group flex flex-col justify-between items-center text-center md:items-stretch md:text-left gap-1.5 sm:gap-2.5 md:gap-3 min-w-0 overflow-hidden"
                       >
                         <div className="flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start gap-1.5 md:gap-2.5 min-w-0 w-full flex-1">
                           <span
@@ -1013,21 +1010,13 @@ export default function StudentModule() {
                           className="pt-1.5 md:pt-2.5 border-t w-full flex items-center justify-center md:justify-between gap-1.5 text-[10px] md:text-[11px] shrink-0"
                           style={{ borderColor: theme.cardBorder }}
                         >
-                          <span className="hidden md:inline text-slate-700 font-medium tabular-nums truncate">
-                            {nextMeetup
-                              ? `Next meetup: Dec ${nextMeetup.date.slice(8)} · ${nextMeetup.time}`
-                              : 'No upcoming meetups'}
-                          </span>
-                          <div className="flex items-center justify-center gap-1.5 min-w-0">
-                            {nextMeetup && (
-                              <span className="md:hidden text-[10px] text-slate-700 font-medium tabular-nums truncate">
-                                Dec {nextMeetup.date.slice(8)} ·
-                              </span>
-                            )}
-                            {updateCounts.length > 0 && (
+                          <div className="flex items-center justify-center md:justify-between w-full gap-1.5 min-w-0">
+                            {!isLead && updateCounts.length > 0 ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
                                 {updateCounts.join(' · ')}
                               </span>
+                            ) : (
+                              <span className="hidden md:inline" />
                             )}
                             <span
                               className="font-bold group-hover:translate-x-0.5 transition shrink-0"
@@ -1102,11 +1091,11 @@ export default function StudentModule() {
 
           {/* SCREEN 2B: TEAM WORKSPACE (MY TASKS) */}
           {studentPage === 'tasks' && activeGroup && hasAccessToActiveGroup && (
-            <div className="space-y-6 animate-surface-enter">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+            <div className="space-y-4 sm:space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                       My Tasks
                     </h1>
                     <GroupSwitcherChip
@@ -1116,7 +1105,7 @@ export default function StudentModule() {
                       onAllGroups={() => clearGroupToOverview(false)}
                     />
                   </div>
-                  <p className="text-sm text-on-surface-variant">
+                  <p className="text-xs sm:text-sm text-on-surface-variant">
                     Assigned tasks, evidence submissions, and team builds
                   </p>
                 </div>
@@ -1125,7 +1114,7 @@ export default function StudentModule() {
                   type="button"
                   onClick={() => setShowcaseOpen(true)}
                   style={{ backgroundColor: activeTheme.primary, color: activeTheme.onPrimary || '#FFFFFF' }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition shadow-subtle"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:opacity-90 transition shadow-subtle"
                 >
                   <MaterialIcon name="rocket_launch" className="text-[18px]" />
                   Showcase
@@ -1181,12 +1170,22 @@ export default function StudentModule() {
 
               {/* Expanded Section: Assigned Tasks & Tests */}
               {expandedSection === 'tasks' && (
-                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-headline text-lg font-bold text-on-surface">
+                <section className="md:col-span-3 md:order-4 rounded-xl sm:rounded-2xl bg-surface-bright border border-outline-variant p-3.5 sm:p-5 space-y-3 sm:space-y-4 animate-surface-enter">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-headline text-base sm:text-lg font-bold text-on-surface">
                         Assigned Tasks &amp; Tests
                       </h2>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSection(null)}
+                        className="sm:hidden h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center shrink-0"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 sm:flex-1">
                       <div className="inline-flex rounded-lg bg-surface-container-low p-1 border border-outline-variant">
                         {['All', 'New Task', 'Completed'].map((f) => (
                           <button
@@ -1203,15 +1202,15 @@ export default function StudentModule() {
                           </button>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSection(null)}
+                        className="hidden sm:inline-flex h-8 w-8 rounded-full bg-error-container text-on-error-container items-center justify-center shrink-0"
+                        aria-label="Close list"
+                      >
+                        <MaterialIcon name="close" className="text-[17px]" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setExpandedSection(null)}
-                      className="h-8 w-8 rounded-full bg-error-container text-on-error-container inline-flex items-center justify-center"
-                      aria-label="Close list"
-                    >
-                      <MaterialIcon name="close" className="text-[17px]" />
-                    </button>
                   </div>
 
                   <div className="space-y-3">
@@ -1763,11 +1762,11 @@ export default function StudentModule() {
 
           {/* SCREEN 2C-2: SKILLS CATALOG */}
           {studentPage === 'skills' && activeGroup && hasAccessToActiveGroup && (
-            <div className="space-y-6 animate-surface-enter">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+            <div className="space-y-4 sm:space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                       Skills Catalog
                     </h1>
                     <GroupSwitcherChip
@@ -1777,7 +1776,7 @@ export default function StudentModule() {
                       onAllGroups={() => clearGroupToOverview(false)}
                     />
                   </div>
-                  <p className="text-sm text-on-surface-variant">
+                  <p className="text-xs sm:text-sm text-on-surface-variant">
                     Skills tracked across your group
                   </p>
                 </div>
@@ -1816,11 +1815,11 @@ export default function StudentModule() {
 
           {/* SCREEN 2D: JOBS (SEPARATE PAGE IN SIDE MENU) */}
           {studentPage === 'jobs' && (
-            <div className="space-y-6 animate-surface-enter">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+            <div className="space-y-4 sm:space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-headline text-lg sm:text-2xl font-bold text-on-surface">
                       Jobs &amp; Opportunities
                     </h1>
                     {activeGroup && (
@@ -1832,7 +1831,7 @@ export default function StudentModule() {
                       />
                     )}
                   </div>
-                  <p className="text-sm text-on-surface-variant">
+                  <p className="text-xs sm:text-sm text-on-surface-variant">
                     {activeGroup
                       ? `Curated roles for ${activeGroup.name}`
                       : 'Curated roles across your teams'}

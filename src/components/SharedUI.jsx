@@ -29,30 +29,30 @@ export function ModalWrapper({ open, onClose, title, subtitle, maxWidth = 'max-w
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 backdrop-blur-[2px] p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 backdrop-blur-[2px] p-2.5 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} max-h-[88dvh] overflow-y-auto rounded-2xl bg-surface-bright border border-outline-variant shadow-xl animate-surface-enter pb-safe`}
+        className={`w-full ${maxWidth} max-h-[90dvh] overflow-y-auto rounded-xl sm:rounded-2xl bg-surface-bright border border-outline-variant shadow-xl animate-surface-enter pb-safe`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-outline-variant bg-surface">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-2.5 px-3.5 py-3 sm:px-5 sm:py-4 border-b border-outline-variant bg-surface">
           <div className="min-w-0">
-            <h3 className="font-headline text-base sm:text-lg font-semibold text-on-surface">{title}</h3>
-            {subtitle && <p className="text-xs text-on-surface-variant mt-0.5">{subtitle}</p>}
+            <h3 className="font-headline text-sm sm:text-lg font-semibold text-on-surface leading-snug">{title}</h3>
+            {subtitle && <p className="text-[11px] sm:text-xs text-on-surface-variant mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-9 w-9 sm:h-8 sm:w-8 rounded-full bg-error-container text-on-error-container hover:opacity-90 inline-flex items-center justify-center shrink-0 transition"
+            className="h-8 w-8 rounded-full bg-error-container text-on-error-container hover:opacity-90 inline-flex items-center justify-center shrink-0 transition"
             aria-label="Close modal"
           >
-            <MaterialIcon name="close" className="text-[18px]" />
+            <MaterialIcon name="close" className="text-[17px]" />
           </button>
         </div>
-        <div className="p-4 sm:p-5">{children}</div>
+        <div className="p-3.5 sm:p-5">{children}</div>
       </div>
     </div>
   );
@@ -241,8 +241,8 @@ export function GroupCalendar({
     .sort((a, b) => (a.scheduledDate || '').localeCompare(b.scheduledDate || ''));
 
   return (
-    <div className="rounded-xl bg-surface-bright border border-outline-variant shadow-subtle p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
+    <div className="rounded-xl bg-surface-bright border border-outline-variant shadow-subtle p-3 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4 border-b border-outline-variant">
         <div>
           <h3 className="font-headline text-base font-semibold text-on-surface">
             {showTalks ? 'Group Calendar' : 'Meetup Calendar'}
@@ -272,7 +272,7 @@ export function GroupCalendar({
               >
                 <MaterialIcon name="chevron_left" className="text-[18px]" />
               </button>
-              <span className="text-xs font-semibold text-on-surface px-1.5 tabular-nums min-w-[106px] text-center">
+              <span className="text-[11px] sm:text-xs font-semibold text-on-surface px-1 sm:px-1.5 tabular-nums min-w-[92px] sm:min-w-[106px] text-center">
                 {MONTH_NAMES[month]} {year}
               </span>
               <button
@@ -300,7 +300,7 @@ export function GroupCalendar({
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {Array.from({ length: firstDayOffset }).map((_, idx) => (
-              <div key={`empty-${idx}`} className="h-12 sm:h-16 rounded-lg bg-surface/50" />
+              <div key={`empty-${idx}`} className="h-10 sm:h-16 rounded-lg bg-surface/50" />
             ))}
             {Array.from({ length: daysInMonth }).map((_, idx) => {
               const day = idx + 1;

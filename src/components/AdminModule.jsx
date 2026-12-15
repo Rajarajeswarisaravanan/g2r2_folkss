@@ -591,7 +591,7 @@ export default function AdminModule() {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
+                      <h1 className="font-admin-headline text-lg sm:text-2xl font-bold text-admin-ink">
                         Teams
                       </h1>
                       <p className="text-xs sm:text-sm text-admin-ink-variant mt-0.5">
@@ -1725,7 +1725,47 @@ export default function AdminModule() {
                 </div>
 
                 <div className="rounded-xl border border-admin-outline-variant overflow-hidden">
-                  <div className="overflow-x-auto">
+                  {/* Mobile stacked cards (<640px) */}
+                  <div className="sm:hidden divide-y divide-admin-outline-variant">
+                    {pagedStudents.length === 0 ? (
+                      <div className="px-4 py-6 text-center text-xs text-admin-ink-variant">
+                        No students match the current filter.
+                      </div>
+                    ) : (
+                      pagedStudents.map((stu) => (
+                        <div
+                          key={stu.id}
+                          className="p-3 flex items-center justify-between gap-2.5 bg-white"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[10px] font-admin-mono font-bold">
+                                {stu.dno || 'NO-DNO'}
+                              </span>
+                              <span className="text-xs font-semibold text-admin-ink truncate">
+                                {stu.name}
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-admin-mono text-admin-ink-variant truncate">
+                              Pass: {stu.password || stu.dno || '—'}
+                            </p>
+                          </div>
+                          <div className="shrink-0">
+                            <Button3D
+                              variant="danger"
+                              size="sm"
+                              onClick={() => setDeleteUserTarget(stu)}
+                            >
+                              Remove
+                            </Button3D>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Desktop/Tablet table (>=640px) */}
+                  <div className="hidden sm:block overflow-x-auto">
                     <div className="min-w-[440px]">
                       <div className="grid grid-cols-12 gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 bg-admin-surface-low text-[11px] font-bold uppercase tracking-wider text-admin-ink-variant border-b border-admin-outline-variant">
                         <div className="col-span-3">D.No</div>
