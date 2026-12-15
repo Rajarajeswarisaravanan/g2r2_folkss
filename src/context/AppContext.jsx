@@ -2379,7 +2379,24 @@ export function AppProvider({ children }) {
       }),
       { immediate: true }
     );
-    showToast('Meetup cancelled.', 'info');
+    showToast('Meetup deleted.', 'info');
+  };
+
+  const deleteTalk = (talkId) => {
+    applyLocalChange(
+      (prev) => {
+        const target = (prev.talks || []).find((t) => t.id === talkId);
+        const batchId = target?.broadcastBatchId || null;
+        return {
+          ...prev,
+          talks: (prev.talks || []).filter((t) =>
+            batchId ? t.broadcastBatchId !== batchId : t.id !== talkId
+          ),
+        };
+      },
+      { immediate: true }
+    );
+    showToast('TalkUp deleted.', 'info');
   };
 
   const createLeadTalk = ({ topic, preferredSpeaker, reason }) => {
@@ -3594,6 +3611,7 @@ export function AppProvider({ children }) {
     scheduleMeetup,
     updateMeetup,
     cancelMeetup,
+    deleteTalk,
     createLeadTalk,
     reviewTalkRequest,
     addTeam,

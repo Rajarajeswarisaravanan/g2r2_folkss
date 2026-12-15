@@ -36,6 +36,9 @@ export default function AdminModule() {
     acceptTalkUp,
     declineTalkUp,
     createAdminTalk,
+    deleteTalk,
+    cancelMeetup,
+    deleteJob,
     assignAdminTask,
     markAllNotificationsRead,
     signOut,
@@ -1500,7 +1503,14 @@ export default function AdminModule() {
                               </span>
 
                               {t.status === 'Lead approved' ? (
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteTalk(t.id)}
+                                    className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
+                                  >
+                                    Delete
+                                  </button>
                                   <Button3D
                                     variant="danger"
                                     size="sm"
@@ -1530,28 +1540,39 @@ export default function AdminModule() {
                                     Schedule TalkUp
                                   </Button3D>
                                 </div>
-                              ) : t.meetingLink && t.status === 'Scheduled' ? (
-                                <a
-                                  href={t.meetingLink}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  style={{
-                                    backgroundColor: theme.primary,
-                                    color: theme.onPrimary || '#FFFFFF',
-                                  }}
-                                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90"
-                                >
-                                  Join TalkUp
-                                </a>
-                              ) : t.meetingLink && t.status === 'Completed' ? (
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-admin-surface-low text-admin-ink-variant border border-admin-outline-variant opacity-55 cursor-not-allowed"
-                                >
-                                  Join TalkUp
-                                </button>
-                              ) : null}
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteTalk(t.id)}
+                                    className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
+                                  >
+                                    Delete
+                                  </button>
+                                  {t.meetingLink && t.status === 'Scheduled' ? (
+                                    <a
+                                      href={t.meetingLink}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      style={{
+                                        backgroundColor: theme.primary,
+                                        color: theme.onPrimary || '#FFFFFF',
+                                      }}
+                                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90"
+                                    >
+                                      Join TalkUp
+                                    </a>
+                                  ) : t.meetingLink && t.status === 'Completed' ? (
+                                    <button
+                                      type="button"
+                                      disabled
+                                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-admin-surface-low text-admin-ink-variant border border-admin-outline-variant opacity-55 cursor-not-allowed"
+                                    >
+                                      Join TalkUp
+                                    </button>
+                                  ) : null}
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -1617,9 +1638,16 @@ export default function AdminModule() {
                           </div>
 
                           <div
-                            className="pt-3 border-t flex items-center justify-end gap-2"
+                            className="pt-3 border-t flex items-center justify-between gap-2"
                             style={{ borderColor: theme.cardBorder }}
                           >
+                            <button
+                              type="button"
+                              onClick={() => cancelMeetup(m.id)}
+                              className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
+                            >
+                              Delete
+                            </button>
                             {m.meetingLink ? (
                               <a
                                 href={m.meetingLink}
@@ -2030,15 +2058,24 @@ export default function AdminModule() {
                             <span className="text-[10px] text-slate-600 truncate">
                               Posted by {teamObj?.leadName || 'Team Lead'}
                             </span>
-                            {job.link && (
+                            <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                disabled
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/60 text-slate-400 border border-slate-200/80 cursor-not-allowed opacity-75 shrink-0"
+                                onClick={() => deleteJob(job.id)}
+                                className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1 text-[10px] font-semibold transition"
                               >
-                                Apply link →
+                                Delete
                               </button>
-                            )}
+                              {job.link && (
+                                <button
+                                  type="button"
+                                  disabled
+                                  className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/60 text-slate-400 border border-slate-200/80 cursor-not-allowed opacity-75 shrink-0"
+                                >
+                                  Apply link →
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
