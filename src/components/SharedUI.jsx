@@ -711,21 +711,23 @@ export function NotificationBell({
   notifications = [],
   onMarkAllRead,
   onNotificationClick,
-  emptyText = 'No notifications yet.',
+  emptyText = "You're all caught up!",
 }) {
   const [open, setOpen] = useState(false);
+  const [openedItems, setOpenedItems] = useState([]);
   const containerRef = useRef(null);
   const unreadNotifications = useMemo(
-    () =>
-      notifications.filter(
-        (n) => !n.read && n.id !== 'notif-1' && n.id !== 'notif-2'
-      ),
+    () => notifications.filter((n) => !n.read),
     [notifications]
   );
   const unreadCount = unreadNotifications.length;
+  const displayedItems = openedItems.length > 0 ? openedItems : unreadNotifications;
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      setOpenedItems([]);
+      return undefined;
+    }
     const handleOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setOpen(false);
@@ -742,11 +744,25 @@ export function NotificationBell({
     };
   }, [open]);
 
+  const handleToggle = () => {
+    if (!open) {
+      if (unreadNotifications.length > 0) {
+        setOpenedItems(unreadNotifications);
+        onMarkAllRead?.(unreadNotifications.map((n) => n.id));
+      } else {
+        setOpenedItems([]);
+      }
+      setOpen(true);
+    } else {
+      setOpen(false);
+    }
+  };
+
   return (
     <div className="relative shrink-0" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={handleToggle}
         aria-label="Notifications"
         aria-expanded={open}
         className="relative h-9 w-9 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition inline-flex items-center justify-center"
@@ -776,12 +792,15 @@ export function NotificationBell({
             )}
           </div>
           <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-            {unreadNotifications.length === 0 ? (
-              <p className="py-4 text-center text-xs text-on-surface-variant">
-                {emptyText}
-              </p>
+            {displayedItems.length === 0 ? (
+              <div className="py-5 text-center space-y-1">
+                <MaterialIcon name="check_circle" className="text-[22px] text-emerald-600 mx-auto" />
+                <p className="text-xs font-medium text-on-surface-variant">
+                  You&apos;re all caught up!
+                </p>
+              </div>
             ) : (
-              unreadNotifications.map((n) => {
+              displayedItems.map((n) => {
                 const meta = getNotificationMeta(n);
                 return (
                   <button
@@ -791,9 +810,7 @@ export function NotificationBell({
                       setOpen(false);
                       onNotificationClick?.(n, meta);
                     }}
-                    className={`w-full text-left py-2.5 px-1.5 rounded-lg hover:bg-surface-container-low transition flex items-center gap-2.5 ${
-                      n.read ? 'opacity-65' : ''
-                    }`}
+                    className="w-full text-left py-2.5 px-1.5 rounded-lg hover:bg-surface-container-low transition flex items-center gap-2.5"
                   >
                     <span
                       className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${meta.iconClass}`}

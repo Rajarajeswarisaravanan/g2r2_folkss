@@ -294,6 +294,18 @@ function buildAllAppStateRows(stateData) {
   return rows;
 }
 
+function appendNotification(existingList, newNotif) {
+  const list = Array.isArray(existingList) ? existingList : [];
+  if (!newNotif || !newNotif.id) return list;
+  const alreadyExists = list.some(
+    (n) =>
+      n.id === newNotif.id ||
+      (newNotif.activityKey && n.activityKey && n.activityKey === newNotif.activityKey)
+  );
+  if (alreadyExists) return list;
+  return [newNotif, ...list].slice(0, 100);
+}
+
 function applyRowToState(prevState, row, eventType = 'UPSERT') {
   if (!row || !row.id) return prevState;
   if (row.id === 'adminConfig:default' && row.data?.item) {
@@ -948,6 +960,12 @@ export function AppProvider({ children }) {
       hydrateRelationalData();
     };
 
+    const syncInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        hydrateFromSupabase({ silent: true });
+      }
+    }, 30000);
+
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
     window.addEventListener('focus', onVisibilityOrFocus);
     window.addEventListener('online', onOnlineRefresh);
@@ -956,6 +974,7 @@ export function AppProvider({ children }) {
       if (flushTimerRef.current) {
         window.clearTimeout(flushTimerRef.current);
       }
+      window.clearInterval(syncInterval);
       authListener?.subscription?.unsubscribe();
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('focus', onVisibilityOrFocus);
@@ -1075,8 +1094,41 @@ export function AppProvider({ children }) {
     setDeferredPrompt(null);
   };
 
+  const notifViewerKey = useMemo(() => {
+    if (authRole === 'admin') {
+      return profile?.user_id || data.adminConfig?.id || 'admin';
+    }
+    if (authRole === 'lead') {
+      return profile?.user_id || leadGroupId || 'lead';
+    }
+    return profile?.user_id || currentStudentId || 'student';
+  }, [authRole, profile?.user_id, data.adminConfig?.id, leadGroupId, currentStudentId]);
+
+  const [localReadNotifIds, setLocalReadNotifIds] = useState([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`g2r2_read_notifs_${notifViewerKey}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setLocalReadNotifIds(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setLocalReadNotifIds([]);
+    }
+  }, [notifViewerKey]);
+
+  const normalizedNotifications = useMemo(() => {
+    const readSet = new Set(localReadNotifIds);
+    return (data.notifications || []).map((n) => {
+      const readBy = Array.isArray(n.readBy) ? n.readBy : [];
+      const isRead = Boolean(n.read) || readSet.has(n.id) || readBy.includes(notifViewerKey);
+      return { ...n, read: isRead, readBy };
+    });
+  }, [data.notifications, localReadNotifIds, notifViewerKey]);
+
   const mergedData = useMemo(() => {
-    if (!isSupabaseConfigured) return data;
+    if (!isSupabaseConfigured) {
+      return { ...data, notifications: normalizedNotifications };
+    }
 
     const profilesById = new Map(allProfiles.map((p) => [p.user_id, p]));
     const existingTeamsById = new Map((data.teams || []).map((t) => [t.id, t]));
@@ -1136,14 +1188,14 @@ export function AppProvider({ children }) {
       jobs: data.jobs || [],
       meetups: data.meetups || [],
       talks: data.talks || [],
-      notifications: data.notifications || [],
+      notifications: normalizedNotifications,
       registrationLogs: data.registrationLogs || [],
       wikis: data.wikis || {},
       wikiProposals: data.wikiProposals || [],
       teams: Array.from(teamsMap.values()),
       students: Array.from(studentsMap.values()),
     };
-  }, [data, dbGroups, allProfiles, memberships]);
+  }, [data, dbGroups, allProfiles, memberships, normalizedNotifications]);
 
   const currentStudent = useMemo(() => {
     if (profile && profile.role === 'student') {
@@ -1678,13 +1730,34 @@ export function AppProvider({ children }) {
   };
 
   const markAllNotificationsRead = (targetIds = null) => {
-    const idSet = Array.isArray(targetIds) ? new Set(targetIds) : null;
-    applyLocalChange((prev) => ({
-      ...prev,
-      notifications: (prev.notifications || []).map((n) =>
-        !idSet || idSet.has(n.id) ? { ...n, read: true } : n
-      ),
-    }));
+    const allIds = (latestDataRef.current.notifications || []).map((n) => n.id);
+    const idsToMark = Array.isArray(targetIds) ? targetIds.filter(Boolean) : allIds;
+    if (idsToMark.length === 0) return;
+    const idSet = new Set(idsToMark);
+
+    setLocalReadNotifIds((prev) => {
+      const nextSet = new Set([...prev, ...idsToMark]);
+      const nextArr = Array.from(nextSet).slice(-250);
+      try {
+        localStorage.setItem(`g2r2_read_notifs_${notifViewerKey}`, JSON.stringify(nextArr));
+      } catch {
+        // ignore storage quota errors
+      }
+      return nextArr;
+    });
+
+    applyLocalChange(
+      (prev) => ({
+        ...prev,
+        notifications: (prev.notifications || []).map((n) => {
+          if (!idSet.has(n.id)) return n;
+          const prevReadBy = Array.isArray(n.readBy) ? n.readBy : [];
+          if (prevReadBy.includes(notifViewerKey)) return n;
+          return { ...n, readBy: [...prevReadBy, notifViewerKey] };
+        }),
+      }),
+      { immediate: true }
+    );
   };
 
   const submitTaskEvidence = ({ taskId, link, images, notes, groupId: groupIdOverride, actor: actorOverride }) => {
@@ -1988,6 +2061,7 @@ export function AppProvider({ children }) {
     };
     const notif = {
       id: makeId('notif'),
+      activityKey: `task:${item.id}`,
       scope: 'group',
       tag: 'task',
       taskId: item.id,
@@ -2003,7 +2077,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         tasks: [item, ...prev.tasks],
-        notifications: [notif, ...(prev.notifications || [])],
+        notifications: appendNotification(prev.notifications, notif),
       }),
       {
         immediate: true,
@@ -2058,6 +2132,7 @@ export function AppProvider({ children }) {
       }));
       const notif = {
         id: makeId('notif'),
+        activityKey: `admin-task-all:${newTasks[0]?.id || cleanTitle}`,
         scope: 'global',
         tag: 'task',
         taskId: newTasks[0]?.id,
@@ -2072,7 +2147,7 @@ export function AppProvider({ children }) {
         (prev) => ({
           ...prev,
           tasks: [...newTasks, ...(prev.tasks || [])],
-          notifications: [notif, ...(prev.notifications || [])],
+          notifications: appendNotification(prev.notifications, notif),
         }),
         { immediate: true }
       );
@@ -2100,6 +2175,7 @@ export function AppProvider({ children }) {
       };
       const notif = {
         id: makeId('notif'),
+        activityKey: `admin-task-team:${item.id}`,
         scope: 'group',
         tag: 'task',
         taskId: item.id,
@@ -2115,7 +2191,7 @@ export function AppProvider({ children }) {
         (prev) => ({
           ...prev,
           tasks: [item, ...(prev.tasks || [])],
-          notifications: [notif, ...(prev.notifications || [])],
+          notifications: appendNotification(prev.notifications, notif),
         }),
         { immediate: true }
       );
@@ -2148,6 +2224,7 @@ export function AppProvider({ children }) {
     };
     const notif = {
       id: makeId('notif'),
+      activityKey: `admin-task-user:${item.id}`,
       scope: 'user',
       tag: 'task',
       taskId: item.id,
@@ -2165,7 +2242,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         tasks: [item, ...(prev.tasks || [])],
-        notifications: [notif, ...(prev.notifications || [])],
+        notifications: appendNotification(prev.notifications, notif),
       }),
       { immediate: true }
     );
@@ -2219,6 +2296,7 @@ export function AppProvider({ children }) {
     const notif = isEnabled
       ? {
           id: makeId('notif'),
+          activityKey: `meetup-enabled:${item.id}`,
           scope: 'group',
           tag: 'meetup',
           meetupId: item.id,
@@ -2235,7 +2313,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         meetups: [item, ...prev.meetups],
-        notifications: notif ? [notif, ...(prev.notifications || [])] : prev.notifications,
+        notifications: notif ? appendNotification(prev.notifications, notif) : prev.notifications,
       }),
       {
         immediate: true,
@@ -2269,6 +2347,7 @@ export function AppProvider({ children }) {
           justEnabled && targetGroupId
             ? {
                 id: makeId('notif'),
+                activityKey: `meetup-enabled:${meetupId}`,
                 scope: 'group',
                 tag: 'meetup',
                 meetupId,
@@ -2284,7 +2363,7 @@ export function AppProvider({ children }) {
         return {
           ...prev,
           meetups: prev.meetups.map((m) => (m.id === meetupId ? { ...m, ...nextPatch } : m)),
-          notifications: notif ? [notif, ...(prev.notifications || [])] : prev.notifications,
+          notifications: notif ? appendNotification(prev.notifications, notif) : prev.notifications,
         };
       },
       { immediate: true }
@@ -2325,6 +2404,7 @@ export function AppProvider({ children }) {
     };
     const notif = {
       id: makeId('notif'),
+      activityKey: `talk-admin:${item.id}`,
       scope: 'admin',
       tag: 'talkup',
       talkId: item.id,
@@ -2340,7 +2420,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         talks: [item, ...prev.talks],
-        notifications: [notif, ...(prev.notifications || [])],
+        notifications: appendNotification(prev.notifications, notif),
       }),
       {
         immediate: true,
@@ -2357,6 +2437,7 @@ export function AppProvider({ children }) {
           decision === 'approve' && target
             ? {
                 id: makeId('notif'),
+                activityKey: `talk-ready:${target.id}`,
                 scope: 'admin',
                 tag: 'talkup',
                 talkId: target.id,
@@ -2385,7 +2466,7 @@ export function AppProvider({ children }) {
             }
             return { ...t, status: 'Rejected', leadNote };
           }),
-          notifications: notif ? [notif, ...(prev.notifications || [])] : prev.notifications,
+          notifications: notif ? appendNotification(prev.notifications, notif) : prev.notifications,
         };
       },
       { immediate: true }
@@ -2950,6 +3031,7 @@ export function AppProvider({ children }) {
       teamId === 'all'
         ? {
             id: makeId('notif'),
+            activityKey: `admin-talk-all:${newTalks[0]?.id || cleanTopic}`,
             scope: 'global',
             tag: 'talkup',
             talkId: newTalks[0]?.id,
@@ -2962,6 +3044,7 @@ export function AppProvider({ children }) {
           }
         : {
             id: makeId('notif'),
+            activityKey: `admin-talk-team:${newTalks[0]?.id || cleanTopic}`,
             scope: 'group',
             tag: 'talkup',
             talkId: newTalks[0]?.id,
@@ -2978,7 +3061,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         talks: [...newTalks, ...(prev.talks || [])],
-        notifications: [notif, ...(prev.notifications || [])],
+        notifications: appendNotification(prev.notifications, notif),
       }),
       { immediate: true }
     );
@@ -3010,6 +3093,7 @@ export function AppProvider({ children }) {
         const notif = target
           ? {
               id: makeId('notif'),
+              activityKey: `talk-scheduled:${target.id}`,
               scope: 'group',
               tag: 'talkup',
               talkId: target.id,
@@ -3035,7 +3119,7 @@ export function AppProvider({ children }) {
                 }
               : t
           ),
-          notifications: notif ? [notif, ...(prev.notifications || [])] : prev.notifications,
+          notifications: notif ? appendNotification(prev.notifications, notif) : prev.notifications,
         };
       },
       { immediate: true }

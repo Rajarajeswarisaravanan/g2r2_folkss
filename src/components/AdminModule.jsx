@@ -1484,8 +1484,7 @@ export default function AdminModule() {
                                     Schedule TalkUp
                                   </Button3D>
                                 </div>
-                              ) : t.meetingLink &&
-                                (t.status === 'Scheduled' || t.status === 'Completed') ? (
+                              ) : t.meetingLink && t.status === 'Scheduled' ? (
                                 <a
                                   href={t.meetingLink}
                                   target="_blank"
@@ -1498,6 +1497,14 @@ export default function AdminModule() {
                                 >
                                   Join TalkUp
                                 </a>
+                              ) : t.meetingLink && t.status === 'Completed' ? (
+                                <button
+                                  type="button"
+                                  disabled
+                                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-admin-surface-low text-admin-ink-variant border border-admin-outline-variant opacity-55 cursor-not-allowed"
+                                >
+                                  Join TalkUp
+                                </button>
                               ) : null}
                             </div>
                           </div>
