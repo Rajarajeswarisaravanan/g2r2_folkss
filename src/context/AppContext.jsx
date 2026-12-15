@@ -1118,12 +1118,22 @@ export function AppProvider({ children }) {
 
   const normalizedNotifications = useMemo(() => {
     const readSet = new Set(localReadNotifIds);
-    return (data.notifications || []).map((n) => {
-      const readBy = Array.isArray(n.readBy) ? n.readBy : [];
-      const isRead = Boolean(n.read) || readSet.has(n.id) || readBy.includes(notifViewerKey);
-      return { ...n, read: isRead, readBy };
-    });
-  }, [data.notifications, localReadNotifIds, notifViewerKey]);
+    const taskIds = new Set((data.tasks || []).map((t) => t.id));
+    const meetupIds = new Set((data.meetups || []).map((m) => m.id));
+    const talkIds = new Set((data.talks || []).map((t) => t.id));
+    return (data.notifications || [])
+      .filter((n) => {
+        if (n.taskId && !taskIds.has(n.taskId)) return false;
+        if (n.meetupId && !meetupIds.has(n.meetupId)) return false;
+        if (n.talkId && !talkIds.has(n.talkId)) return false;
+        return true;
+      })
+      .map((n) => {
+        const readBy = Array.isArray(n.readBy) ? n.readBy : [];
+        const isRead = Boolean(n.read) || readSet.has(n.id) || readBy.includes(notifViewerKey);
+        return { ...n, read: isRead, readBy };
+      });
+  }, [data.notifications, data.tasks, data.meetups, data.talks, localReadNotifIds, notifViewerKey]);
 
   const mergedData = useMemo(() => {
     if (!isSupabaseConfigured) {
@@ -2376,6 +2386,7 @@ export function AppProvider({ children }) {
       (prev) => ({
         ...prev,
         meetups: prev.meetups.filter((m) => m.id !== meetupId),
+        notifications: (prev.notifications || []).filter((n) => n.meetupId !== meetupId),
       }),
       { immediate: true }
     );
@@ -2387,10 +2398,16 @@ export function AppProvider({ children }) {
       (prev) => {
         const target = (prev.talks || []).find((t) => t.id === talkId);
         const batchId = target?.broadcastBatchId || null;
+        const removedTalkIds = new Set(
+          (prev.talks || [])
+            .filter((t) => (batchId ? t.broadcastBatchId === batchId : t.id === talkId))
+            .map((t) => t.id)
+        );
         return {
           ...prev,
-          talks: (prev.talks || []).filter((t) =>
-            batchId ? t.broadcastBatchId !== batchId : t.id !== talkId
+          talks: (prev.talks || []).filter((t) => !removedTalkIds.has(t.id)),
+          notifications: (prev.notifications || []).filter(
+            (n) => !n.talkId || !removedTalkIds.has(n.talkId)
           ),
         };
       },
