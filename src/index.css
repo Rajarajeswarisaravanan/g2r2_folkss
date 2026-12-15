@@ -527,138 +527,204 @@ Minimalist Action Button (keeps respective variant & team colors)
   opacity: 1;
 }
 
-/* Pre-login Landing Page: Robo-Boy walk-in & wave animations */
+/* Pre-login Landing Page: Futuristic Game Lobby & Robot Welcome Animations */
+.lobby-stage {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 14%, rgba(34, 211, 238, 0.16), transparent 44%),
+    radial-gradient(circle at 18% 28%, rgba(168, 85, 247, 0.2), transparent 42%),
+    radial-gradient(circle at 84% 24%, rgba(59, 130, 246, 0.2), transparent 46%),
+    linear-gradient(180deg, #040714 0%, #070b1f 48%, #0a0922 100%);
+  color: #f8fafc;
+}
+
+.lobby-grid-bg {
+  position: fixed;
+  inset: -20% -25%;
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 85, 247, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(900px) rotateX(58deg) translateY(-10%);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 35%, #000 20%, transparent 100%);
+  animation: lobbyGridDrift 22s linear infinite;
+  pointer-events: none;
+}
+
+.lobby-scanline {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(148, 163, 184, 0.025) 4px
+  );
+  pointer-events: none;
+}
+
+.lobby-particle {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: lobbyParticleFloat 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.lobby-holo-ring {
+  width: 190px;
+  height: 36px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(34, 211, 238, 0.42) 0%,
+    rgba(168, 85, 247, 0.22) 52%,
+    transparent 74%
+  );
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  box-shadow:
+    0 0 28px rgba(34, 211, 238, 0.32),
+    inset 0 0 14px rgba(168, 85, 247, 0.35);
+  transform: perspective(360px) rotateX(68deg);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.lobby-hud-float {
+  animation: lobbyHudFloat 5.2s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.lobby-hud-float--delayed {
+  animation-delay: -2.4s;
+}
+
 .robo-walker {
-  animation: roboWalkFromRight 2.6s linear forwards;
+  transform-origin: center bottom;
+  animation: roboWalkFromLeft 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform;
 }
 
 .robo-walker--arrived {
-  animation: none;
-  transform: translateX(0);
+  animation:
+    roboGreetTurn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    roboIdleBreath 3.6s ease-in-out 0.85s infinite;
 }
 
-.robo-shadow {
-  position: absolute;
-  bottom: 4px;
-  width: 96px;
-  height: 14px;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.5) 0%, transparent 72%);
-  animation: roboShadowFromRight 2.6s linear forwards;
-}
-
-.robo-shadow--settled {
-  animation: none;
-  transform: translateX(0);
-}
-
-.robo-leg-left {
-  animation: roboLegSwingA 0.36s ease-in-out infinite alternate;
-}
-
-.robo-leg-right {
-  animation: roboLegSwingB 0.36s ease-in-out infinite alternate;
-}
-
-.robo-arm-walk-left {
-  transform-origin: 44px 106px;
-  animation: roboLegSwingB 0.36s ease-in-out infinite alternate;
-}
-
-.robo-arm-walk-right {
-  animation: roboLegSwingA 0.36s ease-in-out infinite alternate;
-}
-
-.robo-arm-wave {
-  animation: roboWaveHand 0.55s ease-in-out infinite alternate;
+.robo-walker--reduced {
+  animation: none !important;
+  transform: translate3d(0, 0, 0) !important;
 }
 
 .robo-cursor-blink {
-  animation: roboCursorBlink 0.65s steps(1) infinite;
+  animation: roboCursorBlink 0.72s steps(1) infinite;
 }
 
-@keyframes roboWalkFromRight {
+@keyframes lobbyGridDrift {
   0% {
-    transform: translateX(-52vw) translateY(0);
-    opacity: 1;
-  }
-  15% {
-    transform: translateX(-42vw) translateY(-4px);
-    opacity: 1;
-  }
-  35% {
-    transform: translateX(-30vw) translateY(0);
-  }
-  55% {
-    transform: translateX(-18vw) translateY(-4px);
-  }
-  75% {
-    transform: translateX(-8vw) translateY(0);
-  }
-  90% {
-    transform: translateX(-2vw) translateY(-3px);
+    background-position: 0 0, 0 0;
   }
   100% {
-    transform: translateX(0) translateY(0);
-    opacity: 1;
+    background-position: 56px 56px, 56px 56px;
   }
 }
 
-@keyframes roboShadowFromRight {
+@keyframes lobbyParticleFloat {
   0% {
-    transform: translateX(-52vw);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 0.85;
-  }
-}
-
-@keyframes roboIdleFloat {
-  0%, 100% {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.28;
   }
   50% {
-    transform: translateY(-4px);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(8px, -22px, 0) scale(1.15);
+    opacity: 0.35;
   }
 }
 
-@keyframes roboLegSwingA {
+@keyframes lobbyHudFloat {
   0% {
-    transform: rotate(-16deg);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: rotate(16deg);
+    transform: translate3d(0, -8px, 0);
   }
 }
 
-@keyframes roboLegSwingB {
+@keyframes roboWalkFromLeft {
   0% {
-    transform: rotate(16deg);
+    transform: translate3d(calc(-50vw - 150px), 0, 0) rotate(3deg);
+  }
+  16% {
+    transform: translate3d(calc(-40vw - 110px), -6px, 0) rotate(2.5deg);
+  }
+  33% {
+    transform: translate3d(calc(-30vw - 75px), 0, 0) rotate(2deg);
+  }
+  50% {
+    transform: translate3d(calc(-20vw - 45px), -6px, 0) rotate(2deg);
+  }
+  67% {
+    transform: translate3d(calc(-11vw - 20px), 0, 0) rotate(1.5deg);
+  }
+  84% {
+    transform: translate3d(calc(-4vw - 6px), -5px, 0) rotate(1deg);
   }
   100% {
-    transform: rotate(-16deg);
+    transform: translate3d(0, 0, 0) rotate(0deg);
   }
 }
 
-@keyframes roboWaveHand {
+@keyframes roboGreetTurn {
   0% {
-    transform: rotate(-118deg);
+    transform: perspective(600px) rotateY(14deg) rotate(0deg) translateY(0) scale(1);
+  }
+  45% {
+    transform: perspective(600px) rotateY(-8deg) rotate(-2deg) translateY(-6px) scale(1.03);
+  }
+  75% {
+    transform: perspective(600px) rotateY(4deg) rotate(1.5deg) translateY(-2px) scale(1.01);
   }
   100% {
-    transform: rotate(-152deg);
+    transform: perspective(600px) rotateY(0deg) rotate(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes roboIdleBreath {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate3d(0, -4px, 0) rotate(-1deg) scale(1.01);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(0.6deg) scale(1.015);
+  }
+  75% {
+    transform: translate3d(0, -3px, 0) rotate(1deg) scale(1.005);
   }
 }
 
 @keyframes roboCursorBlink {
-  0%, 49% {
+  0%,
+  49% {
     opacity: 1;
   }
-  50%, 100% {
+  50%,
+  100% {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-grid-bg,
+  .lobby-particle,
+  .lobby-hud-float,
+  .robo-walker,
+  .robo-walker--arrived,
+  .robo-cursor-blink {
+    animation: none !important;
   }
 }
