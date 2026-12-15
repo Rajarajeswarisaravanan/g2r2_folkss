@@ -595,6 +595,18 @@ Minimalist Action Button (keeps respective variant & team colors)
   will-change: transform;
 }
 
+.robo-png-arm-wave {
+  transform-origin: 59.82% 52.42%;
+  animation: roboPngWave 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.robo-wave-arcs {
+  transform-origin: 76% 36%;
+  animation: roboWaveArcsPulse 1.15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .robo-walker--reduced {
   animation: none !important;
   transform: translate3d(0, 0, 0) !important;
@@ -702,10 +714,34 @@ Minimalist Action Button (keeps respective variant & team colors)
   }
 }
 
+@keyframes roboPngWave {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes roboWaveArcsPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate3d(-2px, 1px, 0) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(5px, -2px, 0) scale(1.05);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lobby-grid-bg,
   .lobby-particle,
   .robo-center-greet,
+  .robo-png-arm-wave,
+  .robo-wave-arcs,
   .robo-cursor-blink {
     animation: none !important;
   }
