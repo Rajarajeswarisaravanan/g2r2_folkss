@@ -1427,13 +1427,16 @@ export function AppProvider({ children }) {
     );
     if (adminMatch) return { type: 'admin', account: adminMatch };
 
+    const normalizedPass = String(pass || '').trim().toLowerCase();
+
     const leadMatch = stateSnapshot.teams.find(
       (t) =>
         !t.archived &&
         ((t.leadDno && t.leadDno.trim().toLowerCase() === ident) ||
           t.leadName?.trim().toLowerCase() === ident ||
           t.leadEmail?.toLowerCase() === ident) &&
-        t.temporaryPassword === pass
+        ((t.leadDno && normalizedPass === t.leadDno.trim().toLowerCase()) ||
+          (t.temporaryPassword && t.temporaryPassword === pass))
     );
     if (leadMatch) return { type: 'lead', team: leadMatch };
 
@@ -1442,7 +1445,8 @@ export function AppProvider({ children }) {
         ((s.dno && s.dno.trim().toLowerCase() === ident) ||
           s.name?.trim().toLowerCase() === ident ||
           s.email?.trim().toLowerCase() === ident) &&
-        s.password === pass
+        ((s.dno && normalizedPass === s.dno.trim().toLowerCase()) ||
+          (s.password && s.password === pass))
     );
     if (studentMatch) return { type: 'student', student: studentMatch };
 
@@ -1460,36 +1464,8 @@ export function AppProvider({ children }) {
       await hydratePromiseRef.current;
     }
 
-    // Allow a user who is both a Team Lead and a Student member to sign in with either
-    // their Admin-provided Lead password (Lead Space) or Student password (Student Space).
+    // All students (including Team Leads) can sign in using their D.No as both username and password.
     const appStateMatch = matchCredentials(latestDataRef.current, ident, pass);
-
-    if (!appStateMatch) {
-      const leadTeamCandidate = (latestDataRef.current.teams || []).find(
-        (t) =>
-          !t.archived &&
-          ((t.leadDno && t.leadDno.trim().toLowerCase() === ident) ||
-            t.leadName?.trim().toLowerCase() === ident ||
-            t.leadEmail?.toLowerCase() === ident)
-      );
-      const studentCandidate = (latestDataRef.current.students || []).find(
-        (s) =>
-          (s.dno && s.dno.trim().toLowerCase() === ident) ||
-          s.name?.trim().toLowerCase() === ident ||
-          s.email?.trim().toLowerCase() === ident
-      );
-      if (
-        leadTeamCandidate &&
-        !studentCandidate &&
-        leadTeamCandidate.temporaryPassword &&
-        pass !== leadTeamCandidate.temporaryPassword
-      ) {
-        return {
-          ok: false,
-          error: 'Invalid password. Only the Admin-provided Team Lead password is valid.',
-        };
-      }
-    }
 
     if (appStateMatch?.type === 'admin') {
       setAdminPage('teams');
@@ -1517,10 +1493,7 @@ export function AppProvider({ children }) {
         doesStudentMatchTeamLead(t, appStateMatch.student)
       );
       setCurrentStudentId(appStateMatch.student.id);
-      if (
-        matchedLeadTeam &&
-        (!matchedLeadTeam.temporaryPassword || pass === matchedLeadTeam.temporaryPassword)
-      ) {
+      if (matchedLeadTeam) {
         setLeadGroupId(matchedLeadTeam.id);
         setLeadVerifiedTeamId(matchedLeadTeam.id);
       } else {
