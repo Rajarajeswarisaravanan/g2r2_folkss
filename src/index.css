@@ -578,14 +578,24 @@ Minimalist Action Button (keeps respective variant & team colors)
 
 @keyframes roboWalkFromRight {
   0% {
-    transform: translateX(52vw) translateY(0);
+    transform: translateX(-52vw) translateY(0);
     opacity: 0;
   }
   15% {
+    transform: translateX(-42vw) translateY(-4px);
     opacity: 1;
   }
-  30%, 50%, 70%, 90% {
-    transform: translateX(calc(52vw * (1 - 0.5))) translateY(-5px);
+  35% {
+    transform: translateX(-30vw) translateY(0);
+  }
+  55% {
+    transform: translateX(-18vw) translateY(-4px);
+  }
+  75% {
+    transform: translateX(-8vw) translateY(0);
+  }
+  90% {
+    transform: translateX(-2vw) translateY(-3px);
   }
   100% {
     transform: translateX(0) translateY(0);
@@ -595,7 +605,7 @@ Minimalist Action Button (keeps respective variant & team colors)
 
 @keyframes roboShadowFromRight {
   0% {
-    transform: translateX(52vw);
+    transform: translateX(-52vw);
     opacity: 0;
   }
   15% {

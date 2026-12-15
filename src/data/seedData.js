@@ -584,40 +584,4 @@ export const INITIAL_TALKS = [
 
 export const INITIAL_NOTIFICATIONS = [];
 
-export const DEMO_CREDENTIALS = [
-  {
-    role: 'Admin',
-    name: 'Program Admin',
-    identifier: 'admin',
-    password: 'admin123',
-    badgeClass: 'bg-primary text-white',
-  },
-  {
-    role: 'Lead · Full Stack',
-    name: 'Sneha Iyer',
-    identifier: '24UCS001',
-    password: '24UCS001',
-    badgeClass: 'bg-secondary text-white',
-  },
-  {
-    role: 'Lead · Cloud',
-    name: 'Rohan Verma',
-    identifier: '24UCS002',
-    password: '24UCS002',
-    badgeClass: 'bg-secondary text-white',
-  },
-  {
-    role: 'Student · 24UCS101',
-    name: 'Riya Patel',
-    identifier: '24UCS101',
-    password: '24UCS101',
-    badgeClass: 'bg-accent-cyan-soft text-primary',
-  },
-  {
-    role: 'Student · 24UCS103',
-    name: 'Dev Sharma',
-    identifier: '24UCS103',
-    password: '24UCS103',
-    badgeClass: 'bg-accent-cyan-soft text-primary',
-  },
-];
+export const DEMO_CREDENTIALS = [];

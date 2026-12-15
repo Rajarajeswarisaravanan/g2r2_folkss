@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { DEMO_CREDENTIALS } from '../data/seedData';
 import { MaterialIcon } from './SharedUI';
 
 export default function AuthModule() {
@@ -13,7 +12,6 @@ export default function AuthModule() {
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
-  const [demoOpen, setDemoOpen] = useState(true);
 
   const handleSignIn = async (e) => {
     e.preventDefault();
@@ -28,12 +26,6 @@ export default function AuthModule() {
     } finally {
       setAuthBusy(false);
     }
-  };
-
-  const applyDemoCredential = (cred) => {
-    setLoginIdentifier(cred.identifier);
-    setLoginPassword(cred.password);
-    setLoginError('');
   };
 
   return (
@@ -143,56 +135,6 @@ export default function AuthModule() {
                 {authBusy ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
-
-            {/* Demo Credentials Panel */}
-            <div className="pt-3 border-t border-outline-variant">
-              <button
-                type="button"
-                onClick={() => setDemoOpen((o) => !o)}
-                className="w-full flex items-center justify-between text-xs font-semibold text-primary hover:underline"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <MaterialIcon name="key" className="text-[16px] text-brand-orange" />
-                  Demo Sign-In Credentials
-                </span>
-                <MaterialIcon
-                  name={demoOpen ? 'expand_less' : 'expand_more'}
-                  className="text-[18px]"
-                />
-              </button>
-
-              {demoOpen && (
-                <div className="mt-2 sm:mt-2.5 space-y-1.5 max-h-44 sm:max-h-52 overflow-y-auto pr-0.5">
-                  {DEMO_CREDENTIALS.map((cred) => (
-                    <button
-                      key={cred.identifier}
-                      type="button"
-                      onClick={() => applyDemoCredential(cred)}
-                      className="w-full text-left rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-low px-2.5 py-1.5 sm:px-3 sm:py-2 transition flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${cred.badgeClass}`}
-                          >
-                            {cred.role}
-                          </span>
-                          <span className="text-xs font-semibold text-on-surface truncate">
-                            {cred.name}
-                          </span>
-                        </div>
-                        <p className="text-[11px] font-mono text-on-surface-variant truncate mt-0.5">
-                          {cred.identifier} · {cred.password}
-                        </p>
-                      </div>
-                      <span className="text-[11px] font-semibold text-primary shrink-0">
-                        Fill
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </main>
