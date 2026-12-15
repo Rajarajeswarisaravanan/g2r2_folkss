@@ -1,6 +1,7 @@
-import React, { Component, Suspense, lazy } from 'react';
+import React, { Component, Suspense, lazy, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import AuthModule from './components/AuthModule';
+import LandingPage from './components/LandingPage';
 import { ToastBanner } from './components/SharedUI';
 
 const StudentModule = lazy(() => import('./components/StudentModule'));
@@ -69,11 +70,15 @@ function PortalFallback() {
 
 function AppRouter() {
   const { authRole, toast } = useApp();
+  const [enteredLogin, setEnteredLogin] = useState(false);
 
   return (
     <WorkspaceErrorBoundary>
       <Suspense fallback={<PortalFallback />}>
-        {!authRole && <AuthModule />}
+        {!authRole && !enteredLogin && (
+          <LandingPage onContinue={() => setEnteredLogin(true)} />
+        )}
+        {!authRole && enteredLogin && <AuthModule />}
         {authRole === 'student' && <StudentModule />}
         {authRole === 'lead' && <LeadModule />}
         {authRole === 'admin' && <AdminModule />}

@@ -114,6 +114,9 @@ export default function AdminModule() {
   const [adminProfError, setAdminProfError] = useState('');
   const [adminProfSuccess, setAdminProfSuccess] = useState('');
   const [adminProfBusy, setAdminProfBusy] = useState(false);
+  const [showAdminCurrPass, setShowAdminCurrPass] = useState(false);
+  const [showAdminNewPass, setShowAdminNewPass] = useState(false);
+  const [showAdminConfirmPass, setShowAdminConfirmPass] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [profileStudent, setProfileStudent] = useState(null);
 
@@ -2135,49 +2138,88 @@ export default function AdminModule() {
                     <label className="block text-xs font-semibold mb-1">
                       Current Password {adminProfForm.newPassword ? '*' : ''}
                     </label>
-                    <input
-                      type="password"
-                      required={Boolean(adminProfForm.newPassword)}
-                      value={adminProfForm.currentPassword}
-                      onChange={(e) =>
-                        setAdminProfForm((p) => ({ ...p, currentPassword: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showAdminCurrPass ? 'text' : 'password'}
+                        required={Boolean(adminProfForm.newPassword)}
+                        value={adminProfForm.currentPassword}
+                        onChange={(e) =>
+                          setAdminProfForm((p) => ({ ...p, currentPassword: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 pr-9 py-2 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAdminCurrPass((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-admin-ink-variant hover:text-admin-ink"
+                        aria-label="Toggle current password"
+                      >
+                        <MaterialIcon
+                          name={showAdminCurrPass ? 'visibility_off' : 'visibility'}
+                          className="text-[17px]"
+                        />
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold mb-1">
                         New Password
                       </label>
-                      <input
-                        type="password"
-                        minLength={6}
-                        value={adminProfForm.newPassword}
-                        onChange={(e) =>
-                          setAdminProfForm((p) => ({ ...p, newPassword: e.target.value }))
-                        }
-                        placeholder="Min 6 characters"
-                        className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showAdminNewPass ? 'text' : 'password'}
+                          minLength={6}
+                          value={adminProfForm.newPassword}
+                          onChange={(e) =>
+                            setAdminProfForm((p) => ({ ...p, newPassword: e.target.value }))
+                          }
+                          placeholder="Min 6 characters"
+                          className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminNewPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-admin-ink-variant hover:text-admin-ink"
+                          aria-label="Toggle new password"
+                        >
+                          <MaterialIcon
+                            name={showAdminNewPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold mb-1">
                         Confirm New Password
                       </label>
-                      <input
-                        type="password"
-                        minLength={6}
-                        required={Boolean(adminProfForm.newPassword)}
-                        value={adminProfForm.confirmPassword}
-                        onChange={(e) =>
-                          setAdminProfForm((p) => ({
-                            ...p,
-                            confirmPassword: e.target.value,
-                          }))
-                        }
-                        className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showAdminConfirmPass ? 'text' : 'password'}
+                          minLength={6}
+                          required={Boolean(adminProfForm.newPassword)}
+                          value={adminProfForm.confirmPassword}
+                          onChange={(e) =>
+                            setAdminProfForm((p) => ({
+                              ...p,
+                              confirmPassword: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminConfirmPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-admin-ink-variant hover:text-admin-ink"
+                          aria-label="Toggle confirm password"
+                        >
+                          <MaterialIcon
+                            name={showAdminConfirmPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

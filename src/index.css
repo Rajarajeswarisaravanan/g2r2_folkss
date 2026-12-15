@@ -526,3 +526,128 @@ Minimalist Action Button (keeps respective variant & team colors)
   background: #fee2e2;
   opacity: 1;
 }
+
+/* Pre-login Landing Page: Robo-Boy walk-in & wave animations */
+.robo-walker {
+  animation: roboWalkFromRight 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.robo-walker--arrived {
+  animation: roboIdleFloat 2.4s ease-in-out infinite;
+}
+
+.robo-shadow {
+  position: absolute;
+  bottom: 4px;
+  width: 96px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.5) 0%, transparent 72%);
+  animation: roboShadowFromRight 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.robo-shadow--settled {
+  animation: none;
+  transform: translateX(0);
+}
+
+.robo-leg-left {
+  animation: roboLegSwingA 0.36s ease-in-out infinite alternate;
+}
+
+.robo-leg-right {
+  animation: roboLegSwingB 0.36s ease-in-out infinite alternate;
+}
+
+.robo-arm-walk-left {
+  transform-origin: 44px 106px;
+  animation: roboLegSwingB 0.36s ease-in-out infinite alternate;
+}
+
+.robo-arm-walk-right {
+  animation: roboLegSwingA 0.36s ease-in-out infinite alternate;
+}
+
+.robo-arm-wave {
+  animation: roboWaveHand 0.55s ease-in-out infinite alternate;
+}
+
+.robo-cursor-blink {
+  animation: roboCursorBlink 0.65s steps(1) infinite;
+}
+
+@keyframes roboWalkFromRight {
+  0% {
+    transform: translateX(52vw) translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  30%, 50%, 70%, 90% {
+    transform: translateX(calc(52vw * (1 - 0.5))) translateY(-5px);
+  }
+  100% {
+    transform: translateX(0) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes roboShadowFromRight {
+  0% {
+    transform: translateX(52vw);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0.85;
+  }
+}
+
+@keyframes roboIdleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes roboLegSwingA {
+  0% {
+    transform: rotate(-16deg);
+  }
+  100% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes roboLegSwingB {
+  0% {
+    transform: rotate(16deg);
+  }
+  100% {
+    transform: rotate(-16deg);
+  }
+}
+
+@keyframes roboWaveHand {
+  0% {
+    transform: rotate(-118deg);
+  }
+  100% {
+    transform: rotate(-152deg);
+  }
+}
+
+@keyframes roboCursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}

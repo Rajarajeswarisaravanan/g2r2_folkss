@@ -133,6 +133,7 @@ export default function StudentModule() {
   });
   const [showStuCurrPass, setShowStuCurrPass] = useState(false);
   const [showStuNewPass, setShowStuNewPass] = useState(false);
+  const [showStuConfirmPass, setShowStuConfirmPass] = useState(false);
   const [stuProfError, setStuProfError] = useState('');
   const [stuProfSaved, setStuProfSaved] = useState(false);
 
@@ -2124,17 +2125,30 @@ export default function StudentModule() {
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         Confirm New Password
                       </label>
-                      <input
-                        type={showStuNewPass ? 'text' : 'password'}
-                        value={stuProfForm.confirmPassword}
-                        onChange={(e) => {
-                          setStuProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
-                          setStuProfError('');
-                          setStuProfSaved(false);
-                        }}
-                        placeholder="Re-enter new password"
-                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showStuConfirmPass ? 'text' : 'password'}
+                          value={stuProfForm.confirmPassword}
+                          onChange={(e) => {
+                            setStuProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                            setStuProfError('');
+                            setStuProfSaved(false);
+                          }}
+                          placeholder="Re-enter new password"
+                          className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowStuConfirmPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                          aria-label="Toggle confirm password"
+                        >
+                          <MaterialIcon
+                            name={showStuConfirmPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

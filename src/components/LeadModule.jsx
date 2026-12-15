@@ -122,6 +122,7 @@ export default function LeadModule() {
   });
   const [showLeadCurrPass, setShowLeadCurrPass] = useState(false);
   const [showLeadNewPass, setShowLeadNewPass] = useState(false);
+  const [showLeadConfirmPass, setShowLeadConfirmPass] = useState(false);
   const [leadProfError, setLeadProfError] = useState('');
   const [leadProfSaved, setLeadProfSaved] = useState(false);
 
@@ -2410,17 +2411,30 @@ export default function LeadModule() {
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         Confirm New Password
                       </label>
-                      <input
-                        type={showLeadNewPass ? 'text' : 'password'}
-                        value={leadProfForm.confirmPassword}
-                        onChange={(e) => {
-                          setLeadProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
-                          setLeadProfError('');
-                          setLeadProfSaved(false);
-                        }}
-                        placeholder="Re-enter new password"
-                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showLeadConfirmPass ? 'text' : 'password'}
+                          value={leadProfForm.confirmPassword}
+                          onChange={(e) => {
+                            setLeadProfForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                            setLeadProfError('');
+                            setLeadProfSaved(false);
+                          }}
+                          placeholder="Re-enter new password"
+                          className="w-full rounded-lg border border-outline-variant bg-surface px-3 pr-9 py-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowLeadConfirmPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                          aria-label="Toggle confirm password"
+                        >
+                          <MaterialIcon
+                            name={showLeadConfirmPass ? 'visibility_off' : 'visibility'}
+                            className="text-[17px]"
+                          />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
