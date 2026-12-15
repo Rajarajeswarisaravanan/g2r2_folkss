@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MaterialIcon } from './SharedUI';
 
 const FULL_GREETING = 'welcome buddy!';
@@ -7,6 +7,8 @@ export default function LandingPage({ onContinue }) {
   const [arrived, setArrived] = useState(false);
   const [typedText, setTypedText] = useState('');
   const [typingDone, setTypingDone] = useState(false);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
     const arriveTimer = window.setTimeout(() => {
@@ -28,6 +30,58 @@ export default function LandingPage({ onContinue }) {
     }, 95);
     return () => window.clearInterval(typeTimer);
   }, [arrived]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return undefined;
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return undefined;
+
+    let rafId = 0;
+    let active = true;
+
+    const renderFrame = () => {
+      if (!active) return;
+      if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        try {
+          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = frame.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i];
+            const g = d[i + 1];
+            const b = d[i + 2];
+            const minC = Math.min(r, g, b);
+            const maxC = Math.max(r, g, b);
+            const spread = maxC - minC;
+            if (minC >= 232 && spread <= 26) {
+              d[i + 3] = 0;
+            } else if (minC >= 200 && spread <= 30) {
+              d[i + 3] = Math.round(((232 - minC) / 32) * d[i + 3]);
+            }
+          }
+          ctx.putImageData(frame, 0, 0);
+        } catch {
+          // ignore if frame read is unavailable
+        }
+      }
+      rafId = window.requestAnimationFrame(renderFrame);
+    };
+
+    video.play().catch(() => {});
+    rafId = window.requestAnimationFrame(renderFrame);
+
+    return () => {
+      active = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
     <div className="min-h-[100dvh] w-full auth-3d-stage flex flex-col justify-between overflow-hidden relative pb-safe">
@@ -63,20 +117,26 @@ export default function LandingPage({ onContinue }) {
             aria-hidden="true"
           />
 
-          {/* Video Character */}
+          {/* Offscreen video decoder + transparent canvas */}
+          <video
+            ref={videoRef}
+            src="/icons/landing%20video.mp4"
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="absolute opacity-0 pointer-events-none w-px h-px"
+          />
           <div className={`robo-walker ${arrived ? 'robo-walker--arrived' : ''}`}>
-            <video
-              src="/icons/landing%20video.mp4"
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="w-44 h-44 sm:w-56 sm:h-56 object-contain rounded-2xl border-2 border-purple-400/50 bg-[#14072b]/60 shadow-[0_14px_34px_rgba(109,40,217,0.45)]"
+            <canvas
+              ref={canvasRef}
+              className="w-48 h-48 sm:w-60 sm:h-60 object-contain drop-shadow-[0_12px_24px_rgba(109,40,217,0.45)]"
+              aria-label="Animated welcome character"
             />
           </div>
         </div>
 
-        {/* Digital Game-Style Typewriter Box below Robo */}
+        {/* Digital Game-Style Typewriter Box below Character */}
         <div className="mt-5 sm:mt-6 w-full max-w-sm">
           <div className="rounded-xl bg-[#0F1028]/90 border-2 border-purple-400/70 shadow-[0_0_24px_rgba(168,85,247,0.35)] px-4 py-3 sm:px-5 sm:py-3.5">
             <div className="flex items-center justify-center gap-2 font-mono text-base sm:text-xl font-bold tracking-[0.14em] uppercase text-[#67E8F9] min-h-[28px]">
