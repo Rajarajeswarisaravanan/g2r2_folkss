@@ -787,7 +787,7 @@ export default function LeadModule() {
                         ? leadTheme.primary
                         : leadTheme.cardBorder,
                   }}
-                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                  className="md:order-1 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -820,98 +820,9 @@ export default function LeadModule() {
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMyExpandedSection((s) => (s === 'my-builds' ? null : 'my-builds'))
-                  }
-                  style={{
-                    background: leadTheme.cardBg,
-                    borderColor:
-                      myExpandedSection === 'my-builds'
-                        ? leadTheme.primary
-                        : leadTheme.cardBorder,
-                  }}
-                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: leadTheme.gradient,
-                        color: leadTheme.onPrimary || '#FFFFFF',
-                      }}
-                    >
-                      <MaterialIcon name="rocket_launch" className="text-[18px]" />
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
-                      My Builds
-                    </span>
-                  </div>
-                  <div className="mt-2.5">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
-                      {leadMyBuilds.length}
-                    </span>
-                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
-                      Your Recent Updates
-                    </h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      Independent builds you showcased
-                    </p>
-                  </div>
-                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
-                    {myExpandedSection === 'my-builds' ? 'Hide list ↑' : 'View list →'}
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMyExpandedSection((s) => (s === 'team-builds' ? null : 'team-builds'))
-                  }
-                  style={{
-                    background: leadTheme.cardBg,
-                    borderColor:
-                      myExpandedSection === 'team-builds'
-                        ? leadTheme.primary
-                        : leadTheme.cardBorder,
-                  }}
-                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: leadTheme.gradient,
-                        color: leadTheme.onPrimary || '#FFFFFF',
-                      }}
-                    >
-                      <MaterialIcon name="groups" className="text-[18px]" />
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
-                      Teammates
-                    </span>
-                  </div>
-                  <div className="mt-2.5">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
-                      {leadTeamPublishedProjects.length}
-                    </span>
-                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
-                      Team Published Projects
-                    </h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      Projects shared by your team
-                    </p>
-                  </div>
-                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
-                    {myExpandedSection === 'team-builds' ? 'Hide list ↑' : 'View list →'}
-                  </div>
-                </button>
-              </div>
-
               {/* Expanded Section: Assigned Tasks & Tests */}
               {myExpandedSection === 'tasks' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-headline text-lg font-bold text-on-surface">
@@ -1011,9 +922,53 @@ export default function LeadModule() {
                 </section>
               )}
 
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMyExpandedSection((s) => (s === 'my-builds' ? null : 'my-builds'))
+                  }
+                  style={{
+                    background: leadTheme.cardBg,
+                    borderColor:
+                      myExpandedSection === 'my-builds'
+                        ? leadTheme.primary
+                        : leadTheme.cardBorder,
+                  }}
+                  className="md:order-2 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="h-8 w-8 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
+                      }}
+                    >
+                      <MaterialIcon name="rocket_launch" className="text-[18px]" />
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                      My Builds
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                      {leadMyBuilds.length}
+                    </span>
+                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                      Your Recent Updates
+                    </h3>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      Independent builds you showcased
+                    </p>
+                  </div>
+                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
+                    {myExpandedSection === 'my-builds' ? 'Hide list ↑' : 'View list →'}
+                  </div>
+                </button>
+
               {/* Expanded Section: Your Recent Updates */}
               {myExpandedSection === 'my-builds' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
                   <div className="flex items-center justify-between">
                     <h2 className="font-headline text-lg font-bold text-on-surface">
                       Your Recent Updates
@@ -1072,9 +1027,53 @@ export default function LeadModule() {
                 </section>
               )}
 
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMyExpandedSection((s) => (s === 'team-builds' ? null : 'team-builds'))
+                  }
+                  style={{
+                    background: leadTheme.cardBg,
+                    borderColor:
+                      myExpandedSection === 'team-builds'
+                        ? leadTheme.primary
+                        : leadTheme.cardBorder,
+                  }}
+                  className="md:order-3 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="h-8 w-8 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
+                      }}
+                    >
+                      <MaterialIcon name="groups" className="text-[18px]" />
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                      Teammates
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
+                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                      {leadTeamPublishedProjects.length}
+                    </span>
+                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                      Team Published Projects
+                    </h3>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      Projects shared by your team
+                    </p>
+                  </div>
+                  <div className="mt-2 text-xs font-bold" style={{ color: leadTheme.dark }}>
+                    {myExpandedSection === 'team-builds' ? 'Hide list ↑' : 'View list →'}
+                  </div>
+                </button>
+
               {/* Expanded Section: Team Published Projects (List View) */}
               {myExpandedSection === 'team-builds' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
                   <div className="flex items-center justify-between">
                     <h2 className="font-headline text-lg font-bold text-on-surface">
                       Team Published Projects ({leadTeamPublishedProjects.length})
@@ -1188,6 +1187,7 @@ export default function LeadModule() {
                   )}
                 </section>
               )}
+              </div>
             </div>
           )}
 

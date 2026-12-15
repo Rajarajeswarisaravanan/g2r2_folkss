@@ -89,9 +89,6 @@ export default function StudentModule() {
     updateStudentProfile,
     signOut,
     showToast,
-    isOnline,
-    canInstall,
-    promptInstall,
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -360,6 +357,11 @@ export default function StudentModule() {
     [data.talks, activeGroupId]
   );
 
+  const groupSkills = useMemo(
+    () => (data.skills || []).filter((s) => s.groupId === activeGroupId),
+    [data.skills, activeGroupId]
+  );
+
   const activeTalkRequests = useMemo(
     () => [...groupTalks].sort((a, b) => (b.votes || []).length - (a.votes || []).length),
     [groupTalks]
@@ -557,6 +559,27 @@ export default function StudentModule() {
             >
               <MaterialIcon name="forum" className="text-[19px]" />
               Group Hub
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStudentPage('skills');
+                setMobileNavOpen(false);
+              }}
+              style={
+                studentPage === 'skills'
+                  ? { backgroundColor: activeTheme.primary, color: activeTheme.onPrimary || '#FFFFFF' }
+                  : undefined
+              }
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold transition ${
+                studentPage === 'skills'
+                  ? 'shadow-sm'
+                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+              }`}
+            >
+              <MaterialIcon name="auto_stories" className="text-[19px]" />
+              Skills Catalog
             </button>
           </>
         )}
@@ -848,7 +871,6 @@ export default function StudentModule() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <PwaBar isOnline={isOnline} canInstall={canInstall} onInstall={promptInstall} />
             <NotificationBell
               notifications={visibleNotifications}
               onMarkAllRead={markAllNotificationsRead}
@@ -915,6 +937,29 @@ export default function StudentModule() {
                     const pendingTalks = (data.talks || []).filter(
                       (t) => t.groupId === group.id && t.status === 'Pending'
                     ).length;
+                    const scheduledMeetups = (data.meetups || []).filter(
+                      (m) => m.groupId === group.id && m.status === 'Scheduled'
+                    ).length;
+                    const openTasksCount = (data.tasks || []).filter(
+                      (t) =>
+                        t.groupId === group.id &&
+                        (!t.assignedStudentId || t.assignedStudentId === currentStudent?.id) &&
+                        !(data.submissions || []).some(
+                          (s) =>
+                            s.taskId === t.id &&
+                            s.studentId === currentStudent?.id &&
+                            ['Completed', 'Approved', 'Submitted'].includes(s.status)
+                        )
+                    ).length;
+                    const jobsCount = (data.jobs || []).filter(
+                      (j) => j.groupId === group.id
+                    ).length;
+                    const hubUpdatesCount = pendingTalks + scheduledMeetups;
+                    const updateCounts = [
+                      openTasksCount > 0 ? `${openTasksCount}T` : null,
+                      jobsCount > 0 ? `${jobsCount}J` : null,
+                      hubUpdatesCount > 0 ? `${hubUpdatesCount}H` : null,
+                    ].filter(Boolean);
 
                     const theme = getTeamTheme(group);
                     return (
@@ -979,13 +1024,9 @@ export default function StudentModule() {
                                 Dec {nextMeetup.date.slice(8)} ·
                               </span>
                             )}
-                            {pendingTalks > 0 ? (
-                              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
-                                {pendingTalks} new talk requests
-                              </span>
-                            ) : (
-                              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-emerald-800">
-                                All caught up
+                            {updateCounts.length > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900 tabular-nums">
+                                {updateCounts.join(' · ')}
                               </span>
                             )}
                             <span
@@ -1037,7 +1078,7 @@ export default function StudentModule() {
           )}
 
           {/* UNAUTHORIZED GROUP GUARD */}
-          {(studentPage === 'tasks' || studentPage === 'hub') &&
+          {(studentPage === 'tasks' || studentPage === 'hub' || studentPage === 'skills') &&
             (!activeGroup || !hasAccessToActiveGroup) && (
             <div className="rounded-2xl bg-surface-bright border border-outline-variant p-10 text-center max-w-md mx-auto my-8">
               <div className="h-14 w-14 rounded-2xl bg-error-container text-on-error-container mx-auto flex items-center justify-center mb-4">
@@ -1105,7 +1146,7 @@ export default function StudentModule() {
                           ? activeTheme.primary
                           : activeTheme.cardBorder,
                     }}
-                    className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+                    className="md:order-1 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -1138,98 +1179,9 @@ export default function StudentModule() {
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSection((s) => (s === 'my-builds' ? null : 'my-builds'))
-                  }
-                  style={{
-                    background: activeTheme.cardBg,
-                    borderColor:
-                      expandedSection === 'my-builds'
-                        ? activeTheme.primary
-                        : activeTheme.cardBorder,
-                  }}
-                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: activeTheme.gradient,
-                        color: activeTheme.onPrimary || '#FFFFFF',
-                      }}
-                    >
-                      <MaterialIcon name="rocket_launch" className="text-[18px]" />
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
-                      My Builds
-                    </span>
-                  </div>
-                  <div className="mt-2.5">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
-                      {myBuilds.length}
-                    </span>
-                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
-                      Your Recent Updates
-                    </h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      Independent builds you showcased
-                    </p>
-                  </div>
-                  <div className="mt-2 text-xs font-bold" style={{ color: activeTheme.dark }}>
-                    {expandedSection === 'my-builds' ? 'Hide list ↑' : 'View list →'}
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSection((s) => (s === 'team-builds' ? null : 'team-builds'))
-                  }
-                  style={{
-                    background: activeTheme.cardBg,
-                    borderColor:
-                      expandedSection === 'team-builds'
-                        ? activeTheme.primary
-                        : activeTheme.cardBorder,
-                  }}
-                  className="text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="h-8 w-8 rounded-lg flex items-center justify-center"
-                      style={{
-                        background: activeTheme.gradient,
-                        color: activeTheme.onPrimary || '#FFFFFF',
-                      }}
-                    >
-                      <MaterialIcon name="groups" className="text-[18px]" />
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
-                      Teammates
-                    </span>
-                  </div>
-                  <div className="mt-2.5">
-                    <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
-                      {teamPublishedProjects.length}
-                    </span>
-                    <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
-                      Team Published Projects
-                    </h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
-                      Projects shared by your team
-                    </p>
-                  </div>
-                  <div className="mt-2 text-xs font-bold" style={{ color: activeTheme.dark }}>
-                    {expandedSection === 'team-builds' ? 'Hide list ↑' : 'View list →'}
-                  </div>
-                </button>
-              </div>
-
               {/* Expanded Section: Assigned Tasks & Tests */}
               {expandedSection === 'tasks' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-4 animate-surface-enter">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-headline text-lg font-bold text-on-surface">
@@ -1323,9 +1275,54 @@ export default function StudentModule() {
                 </section>
               )}
 
+              {/* Card 2: Your Recent Updates */}
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedSection((s) => (s === 'my-builds' ? null : 'my-builds'))
+                }
+                style={{
+                  background: activeTheme.cardBg,
+                  borderColor:
+                    expandedSection === 'my-builds'
+                      ? activeTheme.primary
+                      : activeTheme.cardBorder,
+                }}
+                className="md:order-2 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="h-8 w-8 rounded-lg flex items-center justify-center"
+                    style={{
+                      background: activeTheme.gradient,
+                      color: activeTheme.onPrimary || '#FFFFFF',
+                    }}
+                  >
+                    <MaterialIcon name="rocket_launch" className="text-[18px]" />
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                    My Builds
+                  </span>
+                </div>
+                <div className="mt-2.5">
+                  <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                    {myBuilds.length}
+                  </span>
+                  <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                    Your Recent Updates
+                  </h3>
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">
+                    Independent builds you showcased
+                  </p>
+                </div>
+                <div className="mt-2 text-xs font-bold" style={{ color: activeTheme.dark }}>
+                  {expandedSection === 'my-builds' ? 'Hide list ↑' : 'View list →'}
+                </div>
+              </button>
+
               {/* Expanded Section: Your Recent Updates */}
               {expandedSection === 'my-builds' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
                   <div className="flex items-center justify-between">
                     <h2 className="font-headline text-lg font-bold text-on-surface">
                       Your Recent Updates
@@ -1384,9 +1381,54 @@ export default function StudentModule() {
                 </section>
               )}
 
+              {/* Card 3: Team Published Projects */}
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedSection((s) => (s === 'team-builds' ? null : 'team-builds'))
+                }
+                style={{
+                  background: activeTheme.cardBg,
+                  borderColor:
+                    expandedSection === 'team-builds'
+                      ? activeTheme.primary
+                      : activeTheme.cardBorder,
+                }}
+                className="md:order-3 text-left rounded-xl border p-3.5 sm:p-4 shadow-subtle transition hover:shadow-md"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="h-8 w-8 rounded-lg flex items-center justify-center"
+                    style={{
+                      background: activeTheme.gradient,
+                      color: activeTheme.onPrimary || '#FFFFFF',
+                    }}
+                  >
+                    <MaterialIcon name="groups" className="text-[18px]" />
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-slate-900">
+                    Teammates
+                  </span>
+                </div>
+                <div className="mt-2.5">
+                  <span className="font-mono text-xl font-bold text-on-surface tabular-nums">
+                    {teamPublishedProjects.length}
+                  </span>
+                  <h3 className="font-headline text-sm font-semibold text-on-surface mt-0.5">
+                    Team Published Projects
+                  </h3>
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">
+                    Projects shared by your team
+                  </p>
+                </div>
+                <div className="mt-2 text-xs font-bold" style={{ color: activeTheme.dark }}>
+                  {expandedSection === 'team-builds' ? 'Hide list ↑' : 'View list →'}
+                </div>
+              </button>
+
               {/* Expanded Section: Team Published Projects (List View) */}
               {expandedSection === 'team-builds' && (
-                <section className="rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
+                <section className="md:col-span-3 md:order-4 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3 animate-surface-enter">
                   <div className="flex items-center justify-between">
                     <h2 className="font-headline text-lg font-bold text-on-surface">
                       Team Published Projects ({teamPublishedProjects.length})
@@ -1500,6 +1542,7 @@ export default function StudentModule() {
                   )}
                 </section>
               )}
+              </div>
             </div>
           )}
 
@@ -1713,6 +1756,59 @@ export default function StudentModule() {
                       })
                     )}
                   </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 2C-2: SKILLS CATALOG */}
+          {studentPage === 'skills' && activeGroup && hasAccessToActiveGroup && (
+            <div className="space-y-6 animate-surface-enter">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="font-headline text-xl sm:text-2xl font-bold text-on-surface">
+                      Skills Catalog
+                    </h1>
+                    <GroupSwitcherChip
+                      groups={studentGroups}
+                      activeGroup={activeGroup}
+                      onSelectGroup={(id) => selectGroup(id, 'skills')}
+                      onAllGroups={() => clearGroupToOverview(false)}
+                    />
+                  </div>
+                  <p className="text-sm text-on-surface-variant">
+                    Skills tracked across your group
+                  </p>
+                </div>
+              </div>
+
+              {groupSkills.length === 0 ? (
+                <div className="rounded-xl bg-surface-bright border border-outline-variant p-6 text-center text-xs text-on-surface-variant">
+                  No skills added to this group&apos;s catalog yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+                  {groupSkills.map((sk) => (
+                    <div
+                      key={sk.id}
+                      className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0"
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
+                          {sk.category || 'Core'}
+                        </span>
+                        <h2 className="font-headline text-xs font-bold text-on-surface mt-0.5 leading-snug break-words">
+                          {sk.name}
+                        </h2>
+                        {sk.description && (
+                          <p className="text-[11px] text-on-surface-variant mt-1 line-clamp-2">
+                            {sk.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
