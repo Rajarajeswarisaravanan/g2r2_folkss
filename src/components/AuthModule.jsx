@@ -55,7 +55,7 @@ export default function AuthModule({ onBack }) {
             <span className="h-8 w-8 rounded-lg bg-white/10 overflow-hidden border border-white/15 shrink-0 flex items-center justify-center p-0.5">
               <img
                 src="/icons/eagle-logo.png"
-                alt="EagleX Assemble logo"
+                alt="The EagleX logo"
                 className="h-full w-full object-contain"
               />
             </span>
@@ -72,7 +72,7 @@ export default function AuthModule({ onBack }) {
         <div className="relative w-full max-w-md space-y-3 sm:space-y-4 animate-surface-enter">
           <img
             src="/icons/eagle-logo.png"
-            alt="EagleX Assemble mascot"
+            alt="The EagleX mascot"
             className="pointer-events-none select-none absolute -top-12 -right-2 sm:-top-16 sm:-right-8 z-20 h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_12px_20px_rgba(15,23,42,0.38)]"
           />
           <div className="rounded-xl sm:rounded-2xl bg-white/95 backdrop-blur-md border border-sky-200/80 shadow-[0_24px_60px_rgba(3,105,161,0.35)] p-4 sm:p-8 space-y-4 sm:space-y-5">
@@ -82,13 +82,13 @@ export default function AuthModule({ onBack }) {
                 <span className="h-10 w-10 rounded-xl bg-sky-50 overflow-hidden border border-sky-200 flex items-center justify-center shrink-0 shadow-sm p-0.5">
                   <img
                     src="/icons/eagle-logo.png"
-                    alt="EagleX Assemble logo"
+                    alt="The EagleX logo"
                     className="h-full w-full object-contain"
                   />
                 </span>
                 <div>
                   <span className="font-display text-lg font-bold tracking-tight text-sky-700 block leading-none">
-                    EagleX Assemble
+                    The EagleX
                   </span>
                   <span className="text-[11px] text-orange-600 font-semibold">
                     SkillTrack Learning Platform

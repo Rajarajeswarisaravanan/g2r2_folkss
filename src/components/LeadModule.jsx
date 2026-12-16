@@ -525,13 +525,13 @@ export default function LeadModule() {
           <span className="h-9 w-9 rounded-xl bg-surface overflow-hidden border border-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
               src="/icons/eagle-logo.png"
-              alt="EagleX Assemble logo"
+              alt="The EagleX logo"
               className="h-full w-full object-contain"
             />
           </span>
           <div>
             <span className="font-display font-bold text-sm text-on-surface block">
-              EagleX Assemble
+              The EagleX
             </span>
             <span
               className="text-[10px] font-bold tracking-wider uppercase"

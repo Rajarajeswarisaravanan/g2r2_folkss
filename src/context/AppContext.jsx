@@ -1089,7 +1089,7 @@ export function AppProvider({ children }) {
     deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
     if (choice?.outcome === 'accepted') {
-      showToast('EagleX Assemble installed as a standalone app.');
+      showToast('The EagleX installed as a standalone app.');
     }
     setDeferredPrompt(null);
   };

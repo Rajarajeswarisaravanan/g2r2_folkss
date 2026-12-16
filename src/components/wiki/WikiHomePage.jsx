@@ -302,7 +302,7 @@ export default function WikiHomePage({
                 {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
               </span>
             </div>
-            <h1 className="wiki-hero-title tracking-tight">EagleX Assemble Wiki</h1>
+            <h1 className="wiki-hero-title tracking-tight">The EagleX Wiki</h1>
             <p className="wiki-hero-subtitle">
               Discover guides, notes, and shared knowledge across the cohort.
             </p>

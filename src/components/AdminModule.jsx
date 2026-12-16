@@ -410,13 +410,13 @@ export default function AdminModule() {
           <span className="h-9 w-9 rounded-xl bg-admin-surface-low overflow-hidden border border-admin-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
               src="/icons/eagle-logo.png"
-              alt="EagleX Assemble logo"
+              alt="The EagleX logo"
               className="h-full w-full object-contain"
             />
           </span>
           <div>
             <span className="font-admin-headline font-bold text-sm text-admin-ink block leading-none">
-              EagleX Assemble
+              The EagleX
             </span>
             <span className="text-[11px] font-semibold text-admin-ink-variant">
               Admin Portal
@@ -613,7 +613,7 @@ export default function AdminModule() {
               <MaterialIcon name="menu" />
             </button>
             <span className="font-admin-headline font-bold text-sm text-admin-ink">
-              EagleX Assemble Admin
+              The EagleX Admin
             </span>
           </div>
 

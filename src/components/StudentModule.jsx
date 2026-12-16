@@ -465,14 +465,14 @@ export default function StudentModule() {
           <span className="h-9 w-9 rounded-xl bg-surface overflow-hidden border border-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
               src="/icons/eagle-logo.png"
-              alt="EagleX Assemble logo"
+              alt="The EagleX logo"
               className="h-full w-full object-contain"
             />
           </span>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm text-on-surface">
-                EagleX Assemble
+                The EagleX
               </span>
               <span
                 className="px-2 py-0.5 rounded-full text-[10px] font-semibold"
@@ -878,7 +878,7 @@ export default function StudentModule() {
               className="font-display font-bold text-sm truncate"
               style={{ color: activeGroup ? activeTheme.dark : '#6D28D9' }}
             >
-              {activeGroup ? activeGroup.name : 'EagleX Assemble'}
+              {activeGroup ? activeGroup.name : 'The EagleX'}
             </span>
           </div>
 
