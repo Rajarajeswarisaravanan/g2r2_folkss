@@ -10,8 +10,7 @@ import {
   getInitials,
   truncatePreview,
 } from '../../lib/wikiService';
-import { MaterialIcon, ModalWrapper, WikiMoreMenu } from '../SharedUI';
-import WikiPostPage from './WikiPostPage';
+import { MaterialIcon, WikiMoreMenu } from '../SharedUI';
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i;
 
@@ -29,11 +28,14 @@ function isImageAttachment(post) {
   return IMAGE_EXT_RE.test(post.attachmentUrl);
 }
 
-function WikiCardCover({ post, onOpen }) {
+function useResolvedPostImage(post) {
   const inlineSrc = useMemo(() => extractInlineImageSrc(post?.content), [post?.content]);
   const hasImgAttachment = isImageAttachment(post);
   const [resolvedUrl, setResolvedUrl] = useState(() => {
-    if (hasImgAttachment && (post.attachmentUrl.startsWith('data:') || post.attachmentUrl.startsWith('http'))) {
+    if (
+      hasImgAttachment &&
+      (post.attachmentUrl.startsWith('data:') || post.attachmentUrl.startsWith('http'))
+    ) {
       return post.attachmentUrl;
     }
     return inlineSrc || '';
@@ -61,22 +63,140 @@ function WikiCardCover({ post, onOpen }) {
     };
   }, [hasImgAttachment, post?.attachmentUrl, inlineSrc]);
 
-  if (!resolvedUrl) return null;
+  return resolvedUrl;
+}
+
+function WikiPostCard({
+  post,
+  catMeta,
+  isAuthor,
+  canAdminRemove,
+  confirmDeleteId,
+  deleteBusyId,
+  onOpen,
+  onNavigate,
+  onRequestDelete,
+  onCancelDelete,
+  onConfirmDelete,
+}) {
+  const resolvedUrl = useResolvedPostImage(post);
+  const moreMenu =
+    (isAuthor || canAdminRemove) && confirmDeleteId !== post.id ? (
+      <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+        <WikiMoreMenu
+          ariaLabel="Post options"
+          buttonClassName="!h-8 !w-8 !rounded-lg !bg-[#5A0852] !border-white/30 !text-white hover:!bg-[#7C148E]"
+          items={[
+            ...(isAuthor
+              ? [
+                  {
+                    label: 'Edit',
+                    icon: 'edit',
+                    onClick: () => onNavigate(`/wiki/edit/${post.id}`),
+                  },
+                  {
+                    label: 'Delete',
+                    icon: 'delete_outline',
+                    danger: true,
+                    onClick: () => onRequestDelete(post.id),
+                  },
+                ]
+              : []),
+            ...(canAdminRemove
+              ? [
+                  {
+                    label: 'Remove',
+                    icon: 'delete_outline',
+                    danger: true,
+                    onClick: () => onRequestDelete(post.id),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+    ) : null;
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="block w-full overflow-hidden rounded-lg border border-[#D8B4FE]/60 bg-[#2C0944] group focus:outline-none"
-      aria-label={`Open ${post.title}`}
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen(post.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(post.id);
+        }
+      }}
+      className="cursor-pointer rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-3.5 flex flex-col justify-between gap-2.5 group focus:outline-none focus:ring-2 focus:ring-[#FFC500]"
+      style={{
+        background: `linear-gradient(155deg, ${catMeta.color}38 0%, #3E125F 52%, #2B0944 100%)`,
+        borderColor: `${catMeta.color}66`,
+        borderTopColor: catMeta.color,
+        borderTopWidth: '4px',
+      }}
     >
-      <img
-        src={resolvedUrl}
-        alt={post.attachmentName || post.title}
-        loading="lazy"
-        className="w-full h-40 object-cover group-hover:scale-[1.03] transition-transform duration-300"
-      />
-    </button>
+      <div className="space-y-2.5 min-w-0 flex-1 flex flex-col">
+        {resolvedUrl ? (
+          <>
+            <div className="block w-full overflow-hidden rounded-lg border border-[#D8B4FE]/60 bg-[#2C0944]">
+              <img
+                src={resolvedUrl}
+                alt={post.attachmentName || post.title}
+                loading="lazy"
+                className="w-full h-40 object-cover group-hover:scale-[1.03] transition-transform duration-300"
+              />
+            </div>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2 min-w-0">
+                {post.title}
+              </h3>
+              {moreMenu}
+            </div>
+          </>
+        ) : (
+          <div
+            className="relative w-full h-48 rounded-lg border border-white/20 flex items-center justify-center p-4 text-center overflow-hidden"
+            style={{
+              background: `linear-gradient(135deg, ${catMeta?.color || '#7C3AED'}D9 0%, #5B0A68 58%, #2B0944 100%)`,
+            }}
+          >
+            {moreMenu && <div className="absolute top-2 right-2 z-10">{moreMenu}</div>}
+            <h3 className="text-lg sm:text-xl font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug line-clamp-4 break-words drop-shadow">
+              {post.title}
+            </h3>
+          </div>
+        )}
+      </div>
+
+      {confirmDeleteId === post.id && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="rounded-lg bg-[#FCE9F0] border border-[#C2255C]/30 p-2.5 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="text-[11px] font-bold text-[#9E1B49]">
+            {canAdminRemove ? 'Remove post?' : 'Delete permanently?'}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onCancelDelete}
+              className="px-2.5 py-1 rounded-md bg-white border border-[#E2DCE6] text-[11px] font-bold text-[#1E0C1B]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleteBusyId === post.id}
+              onClick={() => onConfirmDelete(post)}
+              className="px-2.5 py-1 rounded-md bg-[#C2255C] text-white text-[11px] font-bold disabled:opacity-50"
+            >
+              {deleteBusyId === post.id ? '...' : 'Confirm'}
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -101,15 +221,13 @@ export default function WikiHomePage({
   onPostDeleted,
   onCommentCountSync,
 }) {
-  const [modalPostId, setModalPostId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
 
-  const modalPost = useMemo(
-    () => posts.find((p) => p.id === modalPostId) || null,
-    [posts, modalPostId]
-  );
+  const openPostPage = (postId) => {
+    onNavigate(`/wiki/${encodeURIComponent(postId)}`);
+  };
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
   const hasSearch = Boolean(search.trim());
@@ -327,102 +445,20 @@ export default function WikiHomePage({
                   const canAdminRemove = Boolean(isAdmin && !isAuthor);
 
                   return (
-                    <article
+                    <WikiPostCard
                       key={post.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setModalPostId(post.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setModalPostId(post.id);
-                        }
-                      }}
-                      className="cursor-pointer rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-3.5 flex flex-col justify-between gap-2.5 group focus:outline-none focus:ring-2 focus:ring-[#FFC500]"
-                      style={{
-                        background: `linear-gradient(155deg, ${catMeta.color}38 0%, #3E125F 52%, #2B0944 100%)`,
-                        borderColor: `${catMeta.color}66`,
-                        borderTopColor: catMeta.color,
-                        borderTopWidth: '4px',
-                      }}
-                    >
-                      <div className="space-y-2.5 min-w-0">
-                        {/* Front Cover Image if Post Contains or Attaches an Image */}
-                        <WikiCardCover post={post} onOpen={() => setModalPostId(post.id)} />
-
-                        {/* Title + Optional Three-Dots Menu */}
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2 min-w-0">
-                            {post.title}
-                          </h3>
-
-                          {(isAuthor || canAdminRemove) && confirmDeleteId !== post.id && (
-                            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
-                              <WikiMoreMenu
-                                ariaLabel="Post options"
-                                buttonClassName="!h-7 !w-7 shrink-0 !text-purple-100 hover:!bg-white/15"
-                                items={[
-                                  ...(isAuthor
-                                    ? [
-                                        {
-                                          label: 'Edit',
-                                          icon: 'edit',
-                                          onClick: () => onNavigate(`/wiki/edit/${post.id}`),
-                                        },
-                                        {
-                                          label: 'Delete',
-                                          icon: 'delete_outline',
-                                          danger: true,
-                                          onClick: () => setConfirmDeleteId(post.id),
-                                        },
-                                      ]
-                                    : []),
-                                  ...(canAdminRemove
-                                    ? [
-                                        {
-                                          label: 'Remove',
-                                          icon: 'delete_outline',
-                                          danger: true,
-                                          onClick: () => setConfirmDeleteId(post.id),
-                                        },
-                                      ]
-                                    : []),
-                                ]}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Delete Confirmation */}
-                      {confirmDeleteId === post.id && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="rounded-lg bg-[#FCE9F0] border border-[#C2255C]/30 p-2.5 flex flex-wrap items-center justify-between gap-2"
-                        >
-                          <span className="text-[11px] font-bold text-[#9E1B49]">
-                            {canAdminRemove ? 'Remove post?' : 'Delete permanently?'}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="px-2.5 py-1 rounded-md bg-white border border-[#E2DCE6] text-[11px] font-bold text-[#1E0C1B]"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              disabled={deleteBusyId === post.id}
-                              onClick={() => handleConfirmDelete(post)}
-                              className="px-2.5 py-1 rounded-md bg-[#C2255C] text-white text-[11px] font-bold disabled:opacity-50"
-                            >
-                              {deleteBusyId === post.id ? '...' : 'Confirm'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
+                      post={post}
+                      catMeta={catMeta}
+                      isAuthor={isAuthor}
+                      canAdminRemove={canAdminRemove}
+                      confirmDeleteId={confirmDeleteId}
+                      deleteBusyId={deleteBusyId}
+                      onOpen={openPostPage}
+                      onNavigate={onNavigate}
+                      onRequestDelete={setConfirmDeleteId}
+                      onCancelDelete={() => setConfirmDeleteId(null)}
+                      onConfirmDelete={handleConfirmDelete}
+                    />
                   );
                 })}
               </div>
@@ -459,7 +495,7 @@ export default function WikiHomePage({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setModalPostId(item.id)}
+                    onClick={() => openPostPage(item.id)}
                     className="w-full text-left py-2 first:pt-0 last:pb-0 flex items-start gap-2.5 group"
                   >
                     <span className="h-5 w-5 rounded bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
@@ -515,38 +551,6 @@ export default function WikiHomePage({
           </div>
         </aside>
       </div>
-
-      {/* POST & COMMENTS POP-UP MODAL */}
-      <ModalWrapper
-        open={Boolean(modalPost)}
-        onClose={() => setModalPostId(null)}
-        title={modalPost?.title || 'Wiki Post'}
-        subtitle={
-          modalPost
-            ? `${modalPost.authorName || 'Member'} · ${formatPostedDate(
-                modalPost.createdAt,
-                modalPost.updatedAt
-              )}`
-            : ''
-        }
-        maxWidth="max-w-xl"
-      >
-        {modalPost && (
-          <WikiPostPage
-            inModal
-            onClose={() => setModalPostId(null)}
-            postId={modalPost.id}
-            initialPost={modalPost}
-            isLiked={likedPostIds.has(modalPost.id)}
-            likePop={likePopId === modalPost.id}
-            currentActor={currentActor}
-            onToggleLike={onToggleLike}
-            onNavigate={onNavigate}
-            onPostDeleted={onPostDeleted}
-            onCommentCountSync={onCommentCountSync}
-          />
-        )}
-      </ModalWrapper>
     </div>
   );
 }

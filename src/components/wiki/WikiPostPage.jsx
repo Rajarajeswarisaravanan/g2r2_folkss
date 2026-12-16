@@ -190,7 +190,7 @@ export default function WikiPostPage({
             onClick={() => onNavigate('/wiki')}
             className="wiki-btn-lagoon"
           >
-            Back to Community Wiki
+            Back to Wiki
           </button>
         </div>
       </div>
@@ -200,16 +200,22 @@ export default function WikiPostPage({
   const catMeta = getCategoryMeta(post.category);
 
   return (
-    <div className={inModal ? 'space-y-4' : 'wiki-shell space-y-4 animate-surface-enter'}>
+    <div
+      className={
+        inModal
+          ? 'space-y-4'
+          : 'max-w-5xl mx-auto rounded-2xl p-4 sm:p-6 bg-gradient-to-br from-[#0B2545] via-[#133C6D] to-[#0E2F59] border border-sky-300/25 shadow-2xl space-y-4 animate-surface-enter'
+      }
+    >
       {!inModal && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onNavigate('/wiki')}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow-md transition"
           >
             <MaterialIcon name="arrow_back" className="text-[18px]" />
-            Back to Community Wiki
+            Back to Wiki
           </button>
 
           {shareMsg && (
@@ -237,60 +243,71 @@ export default function WikiPostPage({
       <article
         className={
           inModal
-            ? 'rounded-xl bg-[#F4ECFC] border border-purple-200/80 p-4 space-y-4'
-            : 'rounded-2xl bg-[#F4ECFC] border border-purple-200/80 p-5 sm:p-7 space-y-5 shadow-lg'
+            ? 'rounded-xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] border border-sky-200 p-4 space-y-4'
+            : 'rounded-2xl bg-gradient-to-br from-[#EFF6FF] via-[#E6F1FF] to-[#DBEAFE] border border-sky-200/90 overflow-hidden shadow-2xl'
         }
-        style={{ borderTopColor: catMeta.color, borderTopWidth: '4px' }}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className="h-11 w-11 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0"
-              style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
-            >
-              {getInitials(post.authorName)}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm sm:text-base font-bold text-[#11324D] truncate">
-                {post.authorName}
-              </p>
-              <p className="text-xs text-[#5B7186]">
-                {formatPostedDate(post.createdAt, post.updatedAt)}
-              </p>
+        <div
+          className={inModal ? 'space-y-4' : 'p-5 sm:p-7 space-y-4 text-white'}
+          style={
+            inModal
+              ? undefined
+              : {
+                  background: 'linear-gradient(135deg, #1D4ED8 0%, #0284C7 55%, #0F294A 100%)',
+                }
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className="h-11 w-11 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 ring-2 ring-white/30"
+                style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
+              >
+                {getInitials(post.authorName)}
+              </span>
+              <div className="min-w-0">
+                <p className={`text-sm sm:text-base font-bold truncate ${inModal ? 'text-[#1E0C1B]' : 'text-white'}`}>
+                  {post.authorName}
+                </p>
+                <p className={`text-xs ${inModal ? 'text-[#5B7186]' : 'text-purple-100/85'}`}>
+                  {formatPostedDate(post.createdAt, post.updatedAt)}
+                </p>
+              </div>
             </div>
+
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shrink-0 shadow-sm"
+              style={{ backgroundColor: '#FFC500', color: '#3D003C' }}
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: catMeta.color }}
+              />
+              {catMeta.name}
+            </span>
           </div>
 
-          <span
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0"
-            style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
-          >
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: catMeta.color }}
-            />
-            {catMeta.name}
-          </span>
+          <h1 className={`text-xl sm:text-3xl font-extrabold leading-tight break-words ${inModal ? 'text-[#1E0C1B]' : 'text-white'}`}>
+            {post.title}
+          </h1>
         </div>
 
-        <h1 className="text-xl sm:text-3xl font-extrabold text-[#11324D] leading-tight break-words">
-          {post.title}
-        </h1>
-
-        <div
-          className="wiki-prose"
-          onClick={(e) => {
-            const anchor = e.target.closest?.('a');
-            if (!anchor) return;
-            const rawHref = anchor.getAttribute('href') || '';
-            if (!rawHref) return;
-            e.preventDefault();
-            const targetUrl = /^(https?:\/\/|mailto:|tel:|#)/i.test(rawHref)
-              ? rawHref
-              : `https://${rawHref}`;
-            window.open(targetUrl, '_blank', 'noopener,noreferrer');
-          }}
-          dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
-        />
+        <div className={inModal ? 'space-y-4' : 'p-5 sm:p-7 space-y-5'}>
+          <div
+            className="wiki-prose"
+            onClick={(e) => {
+              const anchor = e.target.closest?.('a');
+              if (!anchor) return;
+              const rawHref = anchor.getAttribute('href') || '';
+              if (!rawHref) return;
+              e.preventDefault();
+              const targetUrl = /^(https?:\/\/|mailto:|tel:|#)/i.test(rawHref)
+                ? rawHref
+                : `https://${rawHref}`;
+              window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            }}
+            dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+          />
 
         <div className="pt-3 border-t border-[#F0E4D2] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -332,7 +349,7 @@ export default function WikiPostPage({
             {(isAuthor || canAdminRemove) && !confirmDelete && (
               <WikiMoreMenu
                 ariaLabel="Post options"
-                buttonClassName="!h-10 !w-10 !rounded-xl"
+                buttonClassName="!h-10 !w-10 !rounded-xl !bg-[#5A0852] !border-purple-300/50 !text-white hover:!bg-[#7C148E]"
                 items={[
                   ...(isAuthor
                     ? [
@@ -407,6 +424,7 @@ export default function WikiPostPage({
             onCommentCountSync?.(post.id, nextCount);
           }}
         />
+        </div>
       </article>
       {/* ATTACHMENT PREVIEW MODAL */}
       <ModalWrapper
