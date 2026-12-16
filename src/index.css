@@ -880,9 +880,20 @@ Minimalist Action Button (keeps respective variant & team colors)
   overflow: hidden;
   border-radius: 1rem;
   padding: 1.15rem;
-  background: linear-gradient(135deg, #3a004d 0%, #5b0a68 55%, #460554 100%);
-  border: 1px solid rgba(255, 197, 0, 0.3);
+  background: linear-gradient(135deg, #3a004d 0%, #5b0a68 45%, #7c148e 72%, #460554 100%);
+  background-size: 220% 220%;
+  animation: wikiHeroGradient 12s ease-in-out infinite;
+  border: 1px solid rgba(255, 197, 0, 0.35);
   box-shadow: 0 12px 32px rgba(20, 2, 30, 0.35);
+}
+
+@keyframes wikiHeroGradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 @media (min-width: 640px) {
@@ -898,7 +909,8 @@ Minimalist Action Button (keeps respective variant & team colors)
   width: 11rem;
   height: 11rem;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(250, 0, 90, 0.38) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(250, 0, 90, 0.42) 0%, transparent 70%);
+  animation: wikiOrbFloatA 7s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -909,8 +921,31 @@ Minimalist Action Button (keeps respective variant & team colors)
   width: 10rem;
   height: 10rem;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 197, 0, 0.28) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 197, 0, 0.34) 0%, transparent 70%);
+  animation: wikiOrbFloatB 8.5s ease-in-out infinite alternate;
   pointer-events: none;
+}
+
+@keyframes wikiOrbFloatA {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-18px, 14px) scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes wikiOrbFloatB {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(20px, -12px) scale(1.16);
+    opacity: 1;
+  }
 }
 
 .wiki-hero-header {
@@ -942,19 +977,27 @@ Minimalist Action Button (keeps respective variant & team colors)
   color: #e9d5ff;
 }
 
-@keyframes wikiSubtitleSlideRtl {
+.wiki-marquee-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@keyframes wikiSubtitleMarquee {
   0% {
-    opacity: 0;
-    transform: translateX(64px);
+    transform: translateX(100%);
   }
   100% {
-    opacity: 1;
-    transform: translateX(0);
+    transform: translateX(-100%);
   }
 }
 
-.wiki-subtitle-slide {
-  animation: wikiSubtitleSlideRtl 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.wiki-subtitle-marquee {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  animation: wikiSubtitleMarquee 14s linear infinite;
 }
 
 .wiki-hero-actions {

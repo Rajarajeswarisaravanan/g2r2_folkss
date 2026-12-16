@@ -419,6 +419,10 @@ function userMgmtRowToStudent(row, existingStudent = null) {
     dno: cleanDno,
     name: cleanName,
     initials: existingStudent?.initials || getInitials(cleanName || cleanDno),
+    photoUrl:
+      row?.photo_url !== undefined && row?.photo_url !== null && row?.photo_url !== ''
+        ? row.photo_url
+        : existingStudent?.photoUrl || '',
     email: String(row?.email || existingStudent?.email || '').trim().toLowerCase(),
     password: String(row?.password ?? existingStudent?.password ?? ''),
     college: row?.college || existingStudent?.college || 'Cohort 2026',

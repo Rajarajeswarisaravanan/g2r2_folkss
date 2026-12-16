@@ -327,8 +327,8 @@ export default function WikiHomePage({
               </span>
             </div>
             <h1 className="wiki-hero-title tracking-tight">The EagleX</h1>
-            <div className="overflow-hidden">
-              <p className="wiki-hero-subtitle wiki-subtitle-slide">
+            <div className="wiki-marquee-wrap">
+              <p className="wiki-hero-subtitle wiki-subtitle-marquee">
                 Discover guides, notes, and shared knowledge across the cohort.
               </p>
             </div>
