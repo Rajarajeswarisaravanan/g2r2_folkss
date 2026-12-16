@@ -48,6 +48,7 @@ export default function AdminModule() {
     createAdminTalk,
     deleteTalk,
     cancelMeetup,
+    saveJob,
     deleteJob,
     assignAdminTask,
     markAllNotificationsRead,
@@ -100,6 +101,17 @@ export default function AdminModule() {
   const [adminTaskError, setAdminTaskError] = useState('');
   const [jobSearch, setJobSearch] = useState('');
   const [jobTeamFilter, setJobTeamFilter] = useState('all');
+  const [adminJobOpen, setAdminJobOpen] = useState(false);
+  const [adminJobForm, setAdminJobForm] = useState({
+    groupId: 'all',
+    title: '',
+    company: '',
+    location: '',
+    type: 'Internship',
+    link: '',
+    description: '',
+    skillsText: '',
+  });
   const [adminTalkOpen, setAdminTalkOpen] = useState(false);
   const [adminTalkError, setAdminTalkError] = useState('');
   const [adminTalkForm, setAdminTalkForm] = useState({
@@ -107,6 +119,9 @@ export default function AdminModule() {
     speaker: '',
     description: '',
     teamId: 'all',
+    date: getLocalTodayIso(),
+    time: '06:00 PM',
+    meetingLink: '',
   });
   const [adminTaskForm, setAdminTaskForm] = useState({
     scope: 'all', // 'all' | 'team' | 'student'
@@ -1170,6 +1185,9 @@ export default function AdminModule() {
                           speaker: '',
                           description: '',
                           teamId: 'all',
+                          date: todayIso,
+                          time: '06:00 PM',
+                          meetingLink: '',
                         });
                         setAdminTalkOpen(true);
                       }}
@@ -1345,6 +1363,11 @@ export default function AdminModule() {
                                 {t.topic}
                               </h3>
                               <p className="text-xs text-slate-700">{t.reason}</p>
+                              {t.proposedDate && t.status !== 'Scheduled' && t.status !== 'Completed' && (
+                                <p className="text-[11px] font-admin-mono font-semibold text-slate-700">
+                                  Requested date: {t.proposedDate}
+                                </p>
+                              )}
                               {t.status === 'Lead approved' && (
                                 <div className="flex gap-2 pt-1">
                                   <button
@@ -1513,6 +1536,11 @@ export default function AdminModule() {
                               </div>
 
                               <p className="text-xs text-slate-700">{t.reason}</p>
+                              {t.proposedDate && t.status !== 'Scheduled' && t.status !== 'Completed' && (
+                                <p className="text-[11px] font-admin-mono font-semibold text-slate-700">
+                                  Requested date: {t.proposedDate}
+                                </p>
+                              )}
 
                               {t.status === 'Rejected' && (t.adminDeclineReason || t.leadNote) && (
                                 <p className="text-xs bg-white/80 rounded-lg px-2.5 py-1.5 text-on-error-container">
@@ -1559,7 +1587,9 @@ export default function AdminModule() {
                                         date:
                                           t.scheduledDate && t.scheduledDate >= todayIso
                                             ? t.scheduledDate
-                                            : '',
+                                            : t.proposedDate && t.proposedDate >= todayIso
+                                              ? t.proposedDate
+                                              : '',
                                         time: t.scheduledTime || '06:00 PM',
                                         meetingLink: t.meetingLink || '',
                                       });
@@ -1978,13 +2008,35 @@ export default function AdminModule() {
           {/* SCREEN G: ALL TEAM JOBS */}
           {adminPage === 'jobs' && (
             <div className="space-y-5 animate-surface-enter">
-              <div>
-                <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
-                  Jobs
-                </h1>
-                <p className="text-xs sm:text-sm text-admin-ink-variant mt-0.5">
-                  All job openings and opportunities posted by all teams
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h1 className="font-admin-headline text-xl sm:text-2xl font-bold text-admin-ink">
+                    Jobs
+                  </h1>
+                  <p className="text-xs sm:text-sm text-admin-ink-variant mt-0.5">
+                    All job openings and opportunities posted by all teams
+                  </p>
+                </div>
+                <Button3D
+                  variant="purple"
+                  size="sm"
+                  onClick={() => {
+                    setAdminJobForm({
+                      groupId: 'all',
+                      title: '',
+                      company: '',
+                      location: '',
+                      type: 'Internship',
+                      link: '',
+                      description: '',
+                      skillsText: '',
+                    });
+                    setAdminJobOpen(true);
+                  }}
+                >
+                  <MaterialIcon name="add" className="text-[17px]" />
+                  Add Job
+                </Button3D>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2021,7 +2073,7 @@ export default function AdminModule() {
               {(() => {
                 const q = jobSearch.trim().toLowerCase();
                 const allJobs = (data.jobs || []).filter((job) => {
-                  if (jobTeamFilter !== 'all' && job.groupId !== jobTeamFilter) return false;
+                  if (jobTeamFilter !== 'all' && job.groupId !== jobTeamFilter && job.groupId !== 'all') return false;
                   if (!q) return true;
                   const teamObj = activeTeams.find((t) => t.id === job.groupId);
                   const teamName = (job.teamName || teamObj?.name || '').toLowerCase();
@@ -3735,6 +3787,54 @@ export default function AdminModule() {
             />
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Schedule Date *
+              </label>
+              <input
+                type="date"
+                required
+                min={todayIso}
+                value={adminTalkForm.date}
+                onChange={(e) =>
+                  setAdminTalkForm((prev) => ({ ...prev, date: e.target.value }))
+                }
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">
+                Time *
+              </label>
+              <input
+                type="text"
+                required
+                value={adminTalkForm.time}
+                onChange={(e) =>
+                  setAdminTalkForm((prev) => ({ ...prev, time: e.target.value }))
+                }
+                placeholder="06:00 PM"
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Meeting Link (optional)
+            </label>
+            <input
+              type="text"
+              value={adminTalkForm.meetingLink}
+              onChange={(e) =>
+                setAdminTalkForm((prev) => ({ ...prev, meetingLink: e.target.value }))
+              }
+              placeholder="meet.google.com/... or https://..."
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-admin-ink mb-1">
               Choose Team Name *
@@ -3768,6 +3868,127 @@ export default function AdminModule() {
             </Button3D>
             <Button3D type="submit" variant="purple" size="sm">
               Post TalkUp
+            </Button3D>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* ADMIN ADD JOB MODAL */}
+      <ModalWrapper
+        open={adminJobOpen}
+        onClose={() => setAdminJobOpen(false)}
+        title="Add Job Post"
+        subtitle="Publish a job or internship opportunity to a team or all teams"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveJob(adminJobForm);
+            setAdminJobOpen(false);
+          }}
+          className="space-y-3"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">Team *</label>
+            <select
+              value={adminJobForm.groupId}
+              onChange={(e) => setAdminJobForm((p) => ({ ...p, groupId: e.target.value }))}
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">All Teams</option>
+              {activeTeams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">Role Title *</label>
+            <input
+              type="text"
+              required
+              value={adminJobForm.title}
+              onChange={(e) => setAdminJobForm((p) => ({ ...p, title: e.target.value }))}
+              placeholder="e.g., Software Engineer Intern"
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">Company *</label>
+              <input
+                type="text"
+                required
+                value={adminJobForm.company}
+                onChange={(e) => setAdminJobForm((p) => ({ ...p, company: e.target.value }))}
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">Location *</label>
+              <input
+                type="text"
+                required
+                value={adminJobForm.location}
+                onChange={(e) => setAdminJobForm((p) => ({ ...p, location: e.target.value }))}
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">Type</label>
+              <select
+                value={adminJobForm.type}
+                onChange={(e) => setAdminJobForm((p) => ({ ...p, type: e.target.value }))}
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              >
+                <option value="Internship">Internship</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Fellowship">Fellowship</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-admin-ink mb-1">Application Link *</label>
+              <input
+                type="text"
+                required
+                value={adminJobForm.link}
+                onChange={(e) => setAdminJobForm((p) => ({ ...p, link: e.target.value }))}
+                placeholder="e.g. careers.company.com or https://..."
+                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">Short Description *</label>
+            <textarea
+              rows={2}
+              required
+              value={adminJobForm.description}
+              onChange={(e) => setAdminJobForm((p) => ({ ...p, description: e.target.value }))}
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-admin-ink mb-1">
+              Skill Tags (comma-separated)
+            </label>
+            <input
+              type="text"
+              value={adminJobForm.skillsText}
+              onChange={(e) => setAdminJobForm((p) => ({ ...p, skillsText: e.target.value }))}
+              placeholder="React, Node.js, SQL"
+              className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setAdminJobOpen(false)}>
+              Cancel
+            </Button3D>
+            <Button3D type="submit" variant="purple" size="sm">
+              Save Job Post
             </Button3D>
           </div>
         </form>

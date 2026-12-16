@@ -133,6 +133,7 @@ export default function StudentModule() {
   // Group Hub states
   const [talkTopic, setTalkTopic] = useState('');
   const [talkSpeaker, setTalkSpeaker] = useState('');
+  const [talkDate, setTalkDate] = useState('');
   const [talkReason, setTalkReason] = useState('');
 
   // Jobs states
@@ -357,8 +358,8 @@ export default function StudentModule() {
   const groupJobs = useMemo(
     () =>
       activeGroupId
-        ? (data.jobs || []).filter((j) => j.groupId === activeGroupId)
-        : (data.jobs || []).filter((j) => studentGroupIdSet.has(j.groupId)),
+        ? (data.jobs || []).filter((j) => j.groupId === activeGroupId || j.groupId === 'all')
+        : (data.jobs || []).filter((j) => studentGroupIdSet.has(j.groupId) || j.groupId === 'all'),
     [data.jobs, activeGroupId, studentGroupIdSet]
   );
 
@@ -382,7 +383,10 @@ export default function StudentModule() {
   );
 
   const groupTalks = useMemo(
-    () => (data.talks || []).filter((t) => t.groupId === activeGroupId),
+    () =>
+      (data.talks || []).filter(
+        (t) => t.groupId === activeGroupId || t.groupId === 'all' || t.assignedScope === 'all'
+      ),
     [data.talks, activeGroupId]
   );
 
@@ -1650,9 +1654,12 @@ export default function StudentModule() {
                         topic: talkTopic,
                         preferredSpeaker: talkSpeaker,
                         reason: talkReason,
+                        preferredDate: talkDate,
                       });
                       setTalkTopic('');
                       setTalkSpeaker('');
+                      setTalkDate('');
+                      setTalkReason('');
                       setTalkReason('');
                     }}
                     className="lg:col-span-5 rounded-2xl bg-surface-bright border border-outline-variant p-5 space-y-3.5 h-fit"
@@ -1695,6 +1702,18 @@ export default function StudentModule() {
                         value={talkReason}
                         onChange={(e) => setTalkReason(e.target.value)}
                         placeholder="How will this help the group's current builds?"
+                        className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-on-surface mb-1">
+                        Preferred Date (optional)
+                      </label>
+                      <input
+                        type="date"
+                        min={new Date().toISOString().slice(0, 10)}
+                        value={talkDate}
+                        onChange={(e) => setTalkDate(e.target.value)}
                         className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                       />
                     </div>
@@ -1758,12 +1777,16 @@ export default function StudentModule() {
                                     {t.topic}
                                   </h3>
                                   {(t.status === 'Scheduled' || t.status === 'Completed') &&
-                                    t.scheduledDate && (
+                                    t.scheduledDate ? (
                                       <span className="text-xs font-mono text-on-surface-variant tabular-nums block mt-0.5">
                                         {t.scheduledDate}
                                         {t.scheduledTime ? ` · ${t.scheduledTime}` : ''}
                                       </span>
-                                    )}
+                                    ) : t.proposedDate ? (
+                                      <span className="text-xs font-mono text-on-surface-variant tabular-nums block mt-0.5">
+                                        Requested date: {t.proposedDate}
+                                      </span>
+                                    ) : null}
                                 </div>
                                 <span
                                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${statusStyle}`}

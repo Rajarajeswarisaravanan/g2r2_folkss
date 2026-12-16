@@ -368,6 +368,32 @@ export async function fetchTrendingWikiPosts(limit = 3) {
   return (data || []).map(mapPostRow);
 }
 
+export async function fetchWikiCategories() {
+  const base = WIKI_CATEGORIES.map((c) => c.name);
+  const seen = new Set(base);
+  if (useLocalWikiMode()) {
+    const store = readLocalWikiStore();
+    for (const p of store.posts || []) {
+      const cat = String(p?.category || '').trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        base.push(cat);
+      }
+    }
+    return base;
+  }
+  const { data, error } = await supabase.from('wiki_posts').select('category');
+  if (error) return base;
+  for (const row of data || []) {
+    const cat = String(row?.category || '').trim();
+    if (cat && !seen.has(cat)) {
+      seen.add(cat);
+      base.push(cat);
+    }
+  }
+  return base;
+}
+
 export async function fetchWikiPostById(postId) {
   if (useLocalWikiMode()) {
     const store = readLocalWikiStore();

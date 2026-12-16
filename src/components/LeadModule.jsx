@@ -115,6 +115,7 @@ export default function LeadModule() {
     topic: '',
     preferredSpeaker: '',
     reason: '',
+    proposedDate: '',
   });
   const [talkReviewNotes, setTalkReviewNotes] = useState({});
 
@@ -250,7 +251,7 @@ export default function LeadModule() {
   const groupJobs = useMemo(() => {
     const q = jobSearch.trim().toLowerCase();
     return (data.jobs || [])
-      .filter((j) => j.groupId === leadGroupId)
+      .filter((j) => j.groupId === leadGroupId || j.groupId === 'all')
       .filter((j) => {
         if (!q) return true;
         return (
@@ -278,7 +279,10 @@ export default function LeadModule() {
   const pendingTasksCount = Math.max(0, totalTaskSlots - completedSubmissionsCount);
 
   const groupTalks = useMemo(
-    () => (data.talks || []).filter((t) => t.groupId === leadGroupId),
+    () =>
+      (data.talks || []).filter(
+        (t) => t.groupId === leadGroupId || t.groupId === 'all' || t.assignedScope === 'all'
+      ),
     [data.talks, leadGroupId]
   );
 
@@ -2038,6 +2042,7 @@ export default function LeadModule() {
                           topic: '',
                           preferredSpeaker: '',
                           reason: '',
+                          proposedDate: '',
                         });
                         setNewTalkOpen(false);
                       }}
@@ -2046,7 +2051,7 @@ export default function LeadModule() {
                       <h2 className="font-headline text-base font-bold text-on-surface">
                         Add New Talk
                       </h2>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <input
                           type="text"
                           required
@@ -2067,6 +2072,16 @@ export default function LeadModule() {
                             }))
                           }
                           placeholder="Speaker"
+                          className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+                        />
+                        <input
+                          type="date"
+                          min={todayIso}
+                          value={talkForm.proposedDate}
+                          onChange={(e) =>
+                            setTalkForm((p) => ({ ...p, proposedDate: e.target.value }))
+                          }
+                          aria-label="Requested date"
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                       </div>
@@ -2136,12 +2151,16 @@ export default function LeadModule() {
                                 {t.reason}
                               </p>
                               {(t.status === 'Scheduled' || t.status === 'Completed') &&
-                                t.scheduledDate && (
+                                t.scheduledDate ? (
                                   <p className="text-[11px] font-mono text-on-surface-variant tabular-nums">
                                     {t.scheduledDate}
                                     {t.scheduledTime ? ` · ${t.scheduledTime}` : ''}
                                   </p>
-                                )}
+                                ) : t.proposedDate ? (
+                                  <p className="text-[11px] font-mono text-on-surface-variant tabular-nums">
+                                    Requested date: {t.proposedDate}
+                                  </p>
+                                ) : null}
                             </div>
 
                             <div className="pt-2 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">

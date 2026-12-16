@@ -214,6 +214,7 @@ export default function WikiHomePage({
   onSearchChange,
   selectedCategory = 'All Posts',
   onCategoryChange,
+  categories = [],
   likedPostIds,
   likePopId,
   currentActor,
@@ -272,20 +273,29 @@ export default function WikiHomePage({
   }, [posts]);
 
   const filterCategories = useMemo(() => {
-    const base = ['All Posts', ...WIKI_CATEGORIES.map((c) => c.name)];
+    const excluded = new Set(['general', 'general discussion']);
+    const base = ['All Posts'];
     const seen = new Set(base);
-    for (const p of [...(posts || []), ...(trendingPosts || [])]) {
-      const cat = String(p?.category || '').trim();
-      if (cat && !seen.has(cat)) {
-        seen.add(cat);
-        base.push(cat);
-      }
+    const candidates = [
+      ...WIKI_CATEGORIES.map((c) => c.name),
+      ...(categories || []),
+      ...[...(posts || []), ...(trendingPosts || [])].map((p) => p?.category),
+    ];
+    for (const rawCat of candidates) {
+      const cat = String(rawCat || '').trim();
+      if (!cat || excluded.has(cat.toLowerCase()) || seen.has(cat)) continue;
+      seen.add(cat);
+      base.push(cat);
     }
-    if (selectedCategory && !seen.has(selectedCategory)) {
+    if (
+      selectedCategory &&
+      !excluded.has(selectedCategory.toLowerCase()) &&
+      !seen.has(selectedCategory)
+    ) {
       base.push(selectedCategory);
     }
     return base;
-  }, [posts, trendingPosts, selectedCategory]);
+  }, [categories, posts, trendingPosts, selectedCategory]);
 
   const handleConfirmDelete = async (post) => {
     if (deleteBusyId) return;
@@ -317,9 +327,11 @@ export default function WikiHomePage({
               </span>
             </div>
             <h1 className="wiki-hero-title tracking-tight">The EagleX</h1>
-            <p className="wiki-hero-subtitle">
-              Discover guides, notes, and shared knowledge across the cohort.
-            </p>
+            <div className="overflow-hidden">
+              <p className="wiki-hero-subtitle wiki-subtitle-slide">
+                Discover guides, notes, and shared knowledge across the cohort.
+              </p>
+            </div>
           </div>
 
           <div className="wiki-hero-actions w-full sm:w-auto flex-col sm:flex-row">

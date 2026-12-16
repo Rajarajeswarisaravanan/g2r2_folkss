@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
+  WIKI_CATEGORIES,
   WIKI_PAGE_SIZE,
   fetchTrendingWikiPosts,
   fetchUserLikedPostIds,
+  fetchWikiCategories,
   fetchWikiPostsPage,
   friendlyWikiError,
   toggleWikiPostLike,
@@ -18,6 +20,9 @@ export default function GlobalWikiSection({ currentActor }) {
 
   const [posts, setPosts] = useState([]);
   const [trendingPosts, setTrendingPosts] = useState([]);
+  const [availableCategories, setAvailableCategories] = useState(() =>
+    WIKI_CATEGORIES.map((c) => c.name)
+  );
   const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -92,9 +97,22 @@ export default function GlobalWikiSection({ currentActor }) {
     }
   }, [currentActor?.id]);
 
+  const loadCategories = useCallback(async () => {
+    try {
+      const cats = await fetchWikiCategories();
+      setAvailableCategories(cats);
+    } catch {
+      // Keep default categories
+    }
+  }, []);
+
   useEffect(() => {
     loadFeed({ reset: true, offset: 0 });
   }, [loadFeed]);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   useEffect(() => {
     loadLikes();
@@ -111,6 +129,7 @@ export default function GlobalWikiSection({ currentActor }) {
         { event: '*', schema: 'public', table: 'wiki_posts' },
         () => {
           loadFeed({ reset: true, offset: 0 });
+          loadCategories();
         }
       )
       .on(
@@ -188,7 +207,13 @@ export default function GlobalWikiSection({ currentActor }) {
       return [savedPost, ...prev];
     });
     if (!wasEditing) setTotalCount((c) => c + 1);
+    if (savedPost?.category) {
+      setAvailableCategories((prev) =>
+        prev.includes(savedPost.category) ? prev : [...prev, savedPost.category]
+      );
+    }
     fetchTrendingWikiPosts(3).then(setTrendingPosts).catch(() => {});
+    loadCategories();
     loadFeed({ reset: true, offset: 0 });
   };
 
@@ -216,6 +241,7 @@ export default function GlobalWikiSection({ currentActor }) {
     return (
       <WikiEditorPage
         currentActor={currentActor}
+        categories={availableCategories}
         onNavigate={navigateWiki}
         onPostSaved={handlePostSaved}
       />
@@ -233,6 +259,7 @@ export default function GlobalWikiSection({ currentActor }) {
         editPostId={editPostId}
         initialPost={existingPost}
         currentActor={currentActor}
+        categories={availableCategories}
         onNavigate={navigateWiki}
         onPostSaved={handlePostSaved}
       />
@@ -274,6 +301,7 @@ export default function GlobalWikiSection({ currentActor }) {
       onSearchChange={setSearch}
       selectedCategory={selectedCategory}
       onCategoryChange={setSelectedCategory}
+      categories={availableCategories}
       myPostsOnly={myPostsOnly}
       onToggleMyPosts={() => setMyPostsOnly((prev) => !prev)}
       likedPostIds={likedPostIds}

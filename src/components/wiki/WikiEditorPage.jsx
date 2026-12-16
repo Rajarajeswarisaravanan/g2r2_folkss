@@ -17,6 +17,7 @@ export default function WikiEditorPage({
   editPostId = null,
   initialPost = null,
   currentActor,
+  categories = [],
   onNavigate,
   onPostSaved,
 }) {
@@ -24,16 +25,25 @@ export default function WikiEditorPage({
   const [loadingPost, setLoadingPost] = useState(Boolean(isEditing && !initialPost));
   const [loadedPost, setLoadedPost] = useState(initialPost || null);
 
-  const isDefaultCategory = (val) => WIKI_CATEGORIES.some((c) => c.name === val);
+  const categoryOptions = React.useMemo(() => {
+    const list = [...WIKI_CATEGORIES.map((c) => c.name)];
+    for (const c of categories || []) {
+      const clean = String(c || '').trim();
+      if (clean && !list.includes(clean)) list.push(clean);
+    }
+    return list;
+  }, [categories]);
+
+  const isKnownCategory = (val) => categoryOptions.includes(val);
   const [title, setTitle] = useState(initialPost?.title || '');
   const [category, setCategory] = useState(
     initialPost?.category || WIKI_CATEGORIES[0].name
   );
   const [useCustomCategory, setUseCustomCategory] = useState(
-    Boolean(initialPost?.category && !isDefaultCategory(initialPost.category))
+    Boolean(initialPost?.category && !isKnownCategory(initialPost.category))
   );
   const [customCategory, setCustomCategory] = useState(
-    initialPost?.category && !isDefaultCategory(initialPost.category) ? initialPost.category : ''
+    initialPost?.category && !isKnownCategory(initialPost.category) ? initialPost.category : ''
   );
   const [content, setContent] = useState(initialPost?.content || '');
   const contentRef = useRef(initialPost?.content || '');
@@ -52,7 +62,7 @@ export default function WikiEditorPage({
       setTitle(initialPost.title || '');
       const nextCat = initialPost.category || WIKI_CATEGORIES[0].name;
       setCategory(nextCat);
-      const isCustom = !isDefaultCategory(nextCat);
+      const isCustom = !isKnownCategory(nextCat);
       setUseCustomCategory(isCustom);
       setCustomCategory(isCustom ? nextCat : '');
       setContent(initialPost.content || '');
@@ -260,9 +270,9 @@ export default function WikiEditorPage({
                 }}
                 className="w-full rounded-2xl border border-[#F0E4D2] bg-[#FFF8EE]/50 px-3.5 py-3 text-sm font-semibold text-[#11324D] focus:outline-none focus:border-[#0E7C86]"
               >
-                {WIKI_CATEGORIES.map((cat) => (
-                  <option key={cat.name} value={cat.name}>
-                    {cat.name}
+                {categoryOptions.map((catName) => (
+                  <option key={catName} value={catName}>
+                    {catName}
                   </option>
                 ))}
                 <option value="__custom__">+ Add Custom Category</option>

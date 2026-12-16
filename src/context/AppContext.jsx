@@ -1886,7 +1886,7 @@ export function AppProvider({ children }) {
     showToast(`RSVP updated: ${status}`);
   };
 
-  const submitTalkRequest = ({ topic, preferredSpeaker, reason }) => {
+  const submitTalkRequest = ({ topic, preferredSpeaker, reason, preferredDate = '' }) => {
     if (!activeGroup || !currentStudent) return;
     const newTalk = {
       id: makeId('talk'),
@@ -1899,7 +1899,7 @@ export function AppProvider({ children }) {
       reason,
       status: 'Pending',
       votes: [currentStudent.id],
-      proposedDate: '',
+      proposedDate: String(preferredDate || '').trim(),
       scheduledDate: '',
       scheduledTime: '',
       leadNote: '',
@@ -1996,19 +1996,30 @@ export function AppProvider({ children }) {
         : `https://${rawJobLink}`
       : '';
     const posterName =
-      authRole === 'lead'
-        ? leadGroup?.leadName || profile?.full_name || 'Team Lead'
-        : currentStudent?.name || profile?.full_name || 'Student';
+      authRole === 'admin'
+        ? profile?.full_name || latestDataRef.current.adminConfig?.name || 'Program Admin'
+        : authRole === 'lead'
+          ? leadGroup?.leadName || profile?.full_name || 'Team Lead'
+          : currentStudent?.name || profile?.full_name || 'Student';
     const posterId =
-      authRole === 'lead'
-        ? leadGroup?.leadId || profile?.user_id || ''
-        : currentStudent?.id || profile?.user_id || '';
+      authRole === 'admin'
+        ? 'admin'
+        : authRole === 'lead'
+          ? leadGroup?.leadId || profile?.user_id || ''
+          : currentStudent?.id || profile?.user_id || '';
     const existingJob = editingId
       ? (latestDataRef.current.jobs || []).find((j) => j.id === editingId)
       : null;
+    const targetTeamObj =
+      targetGroupId === 'all'
+        ? null
+        : (latestDataRef.current.teams || []).find((t) => t.id === targetGroupId);
     const payload = {
       id: editingId || makeId('job'),
       groupId: existingJob?.groupId || targetGroupId,
+      teamName:
+        existingJob?.teamName ||
+        (targetGroupId === 'all' ? 'All Teams' : targetTeamObj?.name || ''),
       title: jobInput.title,
       company: jobInput.company,
       location: jobInput.location,
@@ -2025,7 +2036,10 @@ export function AppProvider({ children }) {
         jobs: editingId
           ? prev.jobs.map((j) => (j.id === editingId ? payload : j))
           : [payload, ...prev.jobs],
-        skills: syncSkillsFromTags(prev.skills, payload.groupId, normalizedTags),
+        skills:
+          payload.groupId && payload.groupId !== 'all'
+            ? syncSkillsFromTags(prev.skills, payload.groupId, normalizedTags)
+            : prev.skills,
       }),
       { immediate: true }
     );
@@ -2464,7 +2478,7 @@ export function AppProvider({ children }) {
     showToast('TalkUp deleted.', 'info');
   };
 
-  const createLeadTalk = ({ topic, preferredSpeaker, reason }) => {
+  const createLeadTalk = ({ topic, preferredSpeaker, reason, proposedDate = '' }) => {
     const item = {
       id: makeId('talk'),
       groupId: leadGroupId,
@@ -2476,7 +2490,7 @@ export function AppProvider({ children }) {
       reason,
       status: 'Lead approved',
       votes: [],
-      proposedDate: '',
+      proposedDate: String(proposedDate || '').trim(),
       scheduledDate: '',
       scheduledTime: '',
       leadNote: 'Approved by Team Lead for Admin scheduling.',
@@ -3095,7 +3109,7 @@ export function AppProvider({ children }) {
     showToast('Student removed from team.', 'info');
   };
 
-  const createAdminTalk = ({ topic, speaker, description, teamId = 'all' }) => {
+  const createAdminTalk = ({ topic, speaker, description, teamId = 'all', date = '', time = '06:00 PM', meetingLink = '' }) => {
     const cleanTopic = String(topic || '').trim();
     const cleanSpeaker = String(speaker || '').trim();
     const cleanDesc = String(description || '').trim();
@@ -3108,41 +3122,79 @@ export function AppProvider({ children }) {
     }
 
     const todayIso = getLocalTodayIso();
+    const cleanDate = String(date || '').trim() || todayIso;
+    if (cleanDate < todayIso) {
+      return { ok: false, error: 'Past dates cannot be scheduled. Choose today or a future date.' };
+    }
+    const cleanTime = String(time || '').trim() || '06:00 PM';
+    const rawLink = String(meetingLink || '').trim();
+    const cleanLink = rawLink
+      ? /^(https?:\/\/|mailto:|tel:)/i.test(rawLink)
+        ? rawLink
+        : `https://${rawLink}`
+      : 'https://meet.google.com/g2r2-talkup-live';
+
     const requesterName =
       profile?.full_name || latestDataRef.current.adminConfig?.name || 'Program Admin';
 
-    const targetTeams =
-      teamId === 'all'
-        ? activeTeamsList
-        : activeTeamsList.filter((t) => t.id === teamId);
-    if (targetTeams.length === 0) {
-      return { ok: false, error: 'Please choose a team.' };
+    let newTalks = [];
+    if (teamId === 'all') {
+      newTalks = [
+        {
+          id: makeId('talk'),
+          broadcastBatchId: null,
+          assignedScope: 'all',
+          groupId: 'all',
+          teamName: 'All Teams',
+          requesterId: 'admin',
+          requesterName,
+          topic: cleanTopic,
+          preferredSpeaker: cleanSpeaker,
+          reason: cleanDesc,
+          mandatory: true,
+          status: 'Scheduled',
+          votes: [],
+          proposedDate: '',
+          scheduledDate: cleanDate,
+          scheduledTime: cleanTime,
+          meetingLink: cleanLink,
+          leadNote: 'Mandatory TalkUp posted by Admin.',
+          adminDeclineReason: '',
+          requestedAt: 'Just now',
+          ratings: {},
+        },
+      ];
+    } else {
+      const targetTeam = activeTeamsList.find((t) => t.id === teamId);
+      if (!targetTeam) {
+        return { ok: false, error: 'Please choose a team.' };
+      }
+      newTalks = [
+        {
+          id: makeId('talk'),
+          broadcastBatchId: null,
+          assignedScope: 'team',
+          groupId: targetTeam.id,
+          teamName: targetTeam.name,
+          requesterId: 'admin',
+          requesterName,
+          topic: cleanTopic,
+          preferredSpeaker: cleanSpeaker,
+          reason: cleanDesc,
+          mandatory: true,
+          status: 'Scheduled',
+          votes: [],
+          proposedDate: '',
+          scheduledDate: cleanDate,
+          scheduledTime: cleanTime,
+          meetingLink: cleanLink,
+          leadNote: 'Mandatory TalkUp posted by Admin.',
+          adminDeclineReason: '',
+          requestedAt: 'Just now',
+          ratings: {},
+        },
+      ];
     }
-
-    const broadcastBatchId = teamId === 'all' ? makeId('talkbatch') : null;
-    const newTalks = targetTeams.map((team) => ({
-      id: makeId('talk'),
-      broadcastBatchId,
-      assignedScope: teamId === 'all' ? 'all' : 'team',
-      groupId: team.id,
-      teamName: team.name,
-      requesterId: 'admin',
-      requesterName,
-      topic: cleanTopic,
-      preferredSpeaker: cleanSpeaker,
-      reason: cleanDesc,
-      mandatory: true,
-      status: 'Scheduled',
-      votes: [],
-      proposedDate: '',
-      scheduledDate: todayIso,
-      scheduledTime: '06:00 PM',
-      meetingLink: 'https://meet.google.com/g2r2-talkup-live',
-      leadNote: 'Mandatory TalkUp posted by Admin.',
-      adminDeclineReason: '',
-      requestedAt: 'Just now',
-      ratings: {},
-    }));
 
     const notif =
       teamId === 'all'
@@ -3153,9 +3205,10 @@ export function AppProvider({ children }) {
             tag: 'talkup',
             talkId: newTalks[0]?.id,
             groupId: null,
+            teamName: 'All Teams',
             icon: 'campaign',
             title: `Mandatory TalkUp: ${cleanTopic}`,
-            body: `${requesterName} posted a mandatory TalkUp "${cleanTopic}" by ${cleanSpeaker} for all teams.`,
+            body: `${requesterName} scheduled "${cleanTopic}" by ${cleanSpeaker} on ${cleanDate} for all teams.`,
             time: 'Just now',
             read: false,
           }
@@ -3165,8 +3218,8 @@ export function AppProvider({ children }) {
             scope: 'group',
             tag: 'talkup',
             talkId: newTalks[0]?.id,
-            groupId: targetTeams[0].id,
-            teamName: targetTeams[0].name,
+            groupId: newTalks[0].groupId,
+            teamName: newTalks[0].teamName,
             icon: 'campaign',
             title: `Mandatory TalkUp: ${cleanTopic}`,
             body: `${requesterName} posted a mandatory TalkUp "${cleanTopic}" by ${cleanSpeaker} for ${targetTeams[0].name}.`,
