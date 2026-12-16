@@ -7,20 +7,33 @@ export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_ATTACHMENT_EXTS = ['pdf', 'png', 'jpg', 'webp', 'docx', 'pptx', 'txt'];
 
 export const WIKI_CATEGORIES = [
-  { name: 'Programming', color: '#0E7C86', textColor: '#0A5E66', bgTint: '#E6F5F6' },
-  { name: 'AI & Machine Learning', color: '#D9531E', textColor: '#A93D12', bgTint: '#FDEEE7' },
-  { name: 'Cybersecurity', color: '#C2255C', textColor: '#9E1B49', bgTint: '#FCE9F0' },
-  { name: 'Cloud Computing', color: '#2563C9', textColor: '#1B4D9E', bgTint: '#EAF1FC' },
-  { name: 'Full Stack Development', color: '#2F8F4E', textColor: '#216A39', bgTint: '#EBF7EE' },
   { name: 'Interview Preparation', color: '#B07A00', textColor: '#7A5400', bgTint: '#FDF5DF' },
+  { name: 'General', color: '#4B5D73', textColor: '#374657', bgTint: '#EEF2F6' },
   { name: 'Learning Resources', color: '#7A3FC4', textColor: '#5B2B98', bgTint: '#F2ECFB' },
-  { name: 'General Discussion', color: '#4B5D73', textColor: '#374657', bgTint: '#EEF2F6' },
+];
+
+const CUSTOM_CATEGORY_PALETTE = [
+  { color: '#0E7C86', textColor: '#0A5E66', bgTint: '#E6F5F6' },
+  { color: '#D9531E', textColor: '#A93D12', bgTint: '#FDEEE7' },
+  { color: '#C2255C', textColor: '#9E1B49', bgTint: '#FCE9F0' },
+  { color: '#2563C9', textColor: '#1B4D9E', bgTint: '#EAF1FC' },
+  { color: '#2F8F4E', textColor: '#216A39', bgTint: '#EBF7EE' },
+  { color: '#7A3FC4', textColor: '#5B2B98', bgTint: '#F2ECFB' },
 ];
 
 const CATEGORY_MAP = Object.fromEntries(WIKI_CATEGORIES.map((c) => [c.name, c]));
 
 export function getCategoryMeta(categoryName) {
-  return CATEGORY_MAP[categoryName] || CATEGORY_MAP['General Discussion'];
+  const clean = String(categoryName || '').trim();
+  if (!clean) return CATEGORY_MAP.General;
+  if (CATEGORY_MAP[clean]) return CATEGORY_MAP[clean];
+  if (clean === 'General Discussion') return { ...CATEGORY_MAP.General, name: clean };
+  let hash = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  }
+  const palette = CUSTOM_CATEGORY_PALETTE[hash % CUSTOM_CATEGORY_PALETTE.length];
+  return { name: clean, ...palette };
 }
 
 export function getAuthorAvatarColor(authorName) {

@@ -269,6 +269,22 @@ export default function WikiHomePage({
       .slice(0, 5);
   }, [posts]);
 
+  const filterCategories = useMemo(() => {
+    const base = ['All Posts', ...WIKI_CATEGORIES.map((c) => c.name)];
+    const seen = new Set(base);
+    for (const p of [...(posts || []), ...(trendingPosts || [])]) {
+      const cat = String(p?.category || '').trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        base.push(cat);
+      }
+    }
+    if (selectedCategory && !seen.has(selectedCategory)) {
+      base.push(selectedCategory);
+    }
+    return base;
+  }, [posts, trendingPosts, selectedCategory]);
+
   const handleConfirmDelete = async (post) => {
     if (deleteBusyId) return;
     setDeleteBusyId(post.id);
@@ -294,15 +310,11 @@ export default function WikiHomePage({
         <div className="wiki-hero-header">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold uppercase tracking-wider">
-                <MaterialIcon name="auto_stories" className="text-[13px]" />
-                Wiki
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-bold tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-md bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold tabular-nums">
                 {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
               </span>
             </div>
-            <h1 className="wiki-hero-title tracking-tight">The EagleX Wiki</h1>
+            <h1 className="wiki-hero-title tracking-tight">The EagleX</h1>
             <p className="wiki-hero-subtitle">
               Discover guides, notes, and shared knowledge across the cohort.
             </p>
@@ -337,7 +349,7 @@ export default function WikiHomePage({
         {/* Category Filters */}
         {onCategoryChange && (
           <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {['All Posts', ...WIKI_CATEGORIES.map((c) => c.name)].map((catName) => {
+            {filterCategories.map((catName) => {
               const active = selectedCategory === catName;
               return (
                 <button
@@ -371,7 +383,7 @@ export default function WikiHomePage({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-300/25 pb-2">
             <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white flex items-center gap-1.5">
               <MaterialIcon name="newspaper" className="text-[18px] text-[#FFC500]" />
-              Wiki Articles
+              Articles
             </h2>
             <span className="text-xs font-semibold text-purple-200 tabular-nums">
               Showing {posts.length} of {totalCount}
@@ -421,7 +433,7 @@ export default function WikiHomePage({
                     <MaterialIcon name="auto_stories" className="text-[26px]" />
                   </div>
                   <h3 className="text-base sm:text-lg font-extrabold text-white">
-                    The wiki is ready for its first article
+                    Ready for the first article
                   </h3>
                   <div>
                     <button

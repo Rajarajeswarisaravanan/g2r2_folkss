@@ -24,9 +24,16 @@ export default function WikiEditorPage({
   const [loadingPost, setLoadingPost] = useState(Boolean(isEditing && !initialPost));
   const [loadedPost, setLoadedPost] = useState(initialPost || null);
 
+  const isDefaultCategory = (val) => WIKI_CATEGORIES.some((c) => c.name === val);
   const [title, setTitle] = useState(initialPost?.title || '');
   const [category, setCategory] = useState(
     initialPost?.category || WIKI_CATEGORIES[0].name
+  );
+  const [useCustomCategory, setUseCustomCategory] = useState(
+    Boolean(initialPost?.category && !isDefaultCategory(initialPost.category))
+  );
+  const [customCategory, setCustomCategory] = useState(
+    initialPost?.category && !isDefaultCategory(initialPost.category) ? initialPost.category : ''
   );
   const [content, setContent] = useState(initialPost?.content || '');
   const contentRef = useRef(initialPost?.content || '');
@@ -42,7 +49,11 @@ export default function WikiEditorPage({
     if (initialPost && initialPost.id === editPostId) {
       setLoadedPost(initialPost);
       setTitle(initialPost.title || '');
-      setCategory(initialPost.category || WIKI_CATEGORIES[0].name);
+      const nextCat = initialPost.category || WIKI_CATEGORIES[0].name;
+      setCategory(nextCat);
+      const isCustom = !isDefaultCategory(nextCat);
+      setUseCustomCategory(isCustom);
+      setCustomCategory(isCustom ? nextCat : '');
       setContent(initialPost.content || '');
       contentRef.current = initialPost.content || '';
       setLoadingPost(false);
@@ -99,6 +110,11 @@ export default function WikiEditorPage({
       setError('Please enter a post title.');
       return;
     }
+    const finalCategory = (useCustomCategory ? customCategory : category).trim();
+    if (!finalCategory) {
+      setError('Please enter a category name.');
+      return;
+    }
     if (!htmlToPlainText(latestContent)) {
       setError('Please write your post content before publishing.');
       return;
@@ -112,7 +128,7 @@ export default function WikiEditorPage({
           postId: loadedPost.id,
           title,
           content: latestContent,
-          category,
+          category: finalCategory,
           newFile: selectedFile,
           removeExistingAttachment,
           existingAttachmentUrl: loadedPost.attachmentUrl,
@@ -125,7 +141,7 @@ export default function WikiEditorPage({
         saved = await createWikiPost({
           title,
           content: latestContent,
-          category,
+          category: finalCategory,
           file: selectedFile,
           actor: currentActor,
         });
@@ -193,7 +209,7 @@ export default function WikiEditorPage({
               />
             </div>
 
-            <div className="md:col-span-4">
+            <div className="md:col-span-4 space-y-2">
               <label
                 htmlFor="wiki-post-category"
                 className="block text-xs font-bold uppercase tracking-wider text-[#5B7186] mb-1.5"
@@ -202,8 +218,16 @@ export default function WikiEditorPage({
               </label>
               <select
                 id="wiki-post-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                value={useCustomCategory ? '__custom__' : category}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__custom__') {
+                    setUseCustomCategory(true);
+                  } else {
+                    setUseCustomCategory(false);
+                    setCategory(val);
+                  }
+                }}
                 className="w-full rounded-2xl border border-[#F0E4D2] bg-[#FFF8EE]/50 px-3.5 py-3 text-sm font-semibold text-[#11324D] focus:outline-none focus:border-[#0E7C86]"
               >
                 {WIKI_CATEGORIES.map((cat) => (
@@ -211,7 +235,19 @@ export default function WikiEditorPage({
                     {cat.name}
                   </option>
                 ))}
+                <option value="__custom__">+ Add Custom Category</option>
               </select>
+              {useCustomCategory && (
+                <input
+                  type="text"
+                  required
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Enter your category..."
+                  aria-label="Custom category name"
+                  className="w-full rounded-2xl border border-[#F0E4D2] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#11324D] focus:outline-none focus:border-[#0E7C86]"
+                />
+              )}
             </div>
           </div>
 
