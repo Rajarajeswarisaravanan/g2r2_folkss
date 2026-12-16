@@ -3,7 +3,7 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icons/favicon.svg',
+  '/icons/eagle-logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable.png',
@@ -12,7 +12,9 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -65,11 +67,21 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
+  // Never serve stale cache-first for versioned JS/CSS bundles or cache HTML error pages
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match(event.request))
     );
     return;
   }
@@ -79,7 +91,8 @@ self.addEventListener('fetch', (event) => {
       (cached) =>
         cached ||
         fetch(event.request).then((res) => {
-          if (res && res.status === 200) {
+          const contentType = res.headers.get('content-type') || '';
+          if (res && res.status === 200 && !contentType.includes('text/html')) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           }

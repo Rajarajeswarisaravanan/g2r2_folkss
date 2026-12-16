@@ -71,22 +71,22 @@ function AppRouter() {
   const { authRole, toast } = useApp();
 
   return (
-    <WorkspaceErrorBoundary>
-      <Suspense fallback={<PortalFallback />}>
-        {!authRole && <AuthModule />}
-        {authRole === 'student' && <StudentModule />}
-        {authRole === 'lead' && <LeadModule />}
-        {authRole === 'admin' && <AdminModule />}
-        <ToastBanner toast={toast} />
-      </Suspense>
-    </WorkspaceErrorBoundary>
+    <Suspense fallback={<PortalFallback />}>
+      {!authRole && <AuthModule />}
+      {authRole === 'student' && <StudentModule />}
+      {authRole === 'lead' && <LeadModule />}
+      {authRole === 'admin' && <AdminModule />}
+      <ToastBanner toast={toast} />
+    </Suspense>
   );
 }
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppRouter />
-    </AppProvider>
+    <WorkspaceErrorBoundary>
+      <AppProvider>
+        <AppRouter />
+      </AppProvider>
+    </WorkspaceErrorBoundary>
   );
 }
