@@ -2662,9 +2662,12 @@ export default function LeadModule() {
                         size="sm"
                         bgColor={leadTheme.primary}
                         onClick={() => {
-                          const val = (customHexInput || '').trim();
-                          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) {
-                            updateTeam(leadGroup.id, { themeColor: val.toUpperCase() });
+                          const raw = (customHexInput || leadTheme.primary || '').trim();
+                          const withHash = raw.startsWith('#') ? raw : `#${raw}`;
+                          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(withHash)) {
+                            const normalized = withHash.toUpperCase();
+                            setCustomHexInput(normalized);
+                            updateTeam(leadGroup.id, { themeColor: normalized });
                           } else {
                             showToast('Enter a valid hex code like #7C3AED.', 'info');
                           }

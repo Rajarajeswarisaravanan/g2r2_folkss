@@ -2693,7 +2693,12 @@ export function AppProvider({ children }) {
       return { ok: false, error: msg };
     }
 
-    if (isSupabaseConfigured && supabase && authUser) {
+    const isThemeOnlyPatch =
+      patch &&
+      typeof patch === 'object' &&
+      Object.keys(patch).every((k) => k === 'themeColor');
+
+    if (!isThemeOnlyPatch && isSupabaseConfigured && supabase && authUser) {
       const leadChanged =
         Boolean(patch.temporaryPassword) ||
         (patch.leadName && patch.leadName.trim() !== existing?.leadName) ||
@@ -2739,13 +2744,17 @@ export function AppProvider({ children }) {
 
     const res = await applyLocalChange(
       (prev) => {
-        const nextTeams = prev.teams.map((t) => {
+        const hasTeam = (prev.teams || []).some((t) => t.id === teamId);
+        const baseTeams = hasTeam
+          ? prev.teams
+          : [...(prev.teams || []), ...(existing ? [existing] : [])];
+        const nextTeams = baseTeams.map((t) => {
           if (t.id !== teamId) return t;
           return {
             ...t,
             ...patch,
-            teamCode: t.teamCode || generateUniqueTeamCode(prev.teams),
-            themeColor: patch.themeColor || t.themeColor || pickRandomTeamTheme(prev.teams),
+            teamCode: t.teamCode || generateUniqueTeamCode(baseTeams),
+            themeColor: patch.themeColor || t.themeColor || pickRandomTeamTheme(baseTeams),
             leadDno: nextLeadDno,
             leadEmail: nextLeadEmail,
             temporaryPassword: patch.temporaryPassword

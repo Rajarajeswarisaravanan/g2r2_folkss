@@ -262,11 +262,89 @@ const LEGACY_THEME_MAP = {
   cyan: 'teal',
 };
 
+function normalizeHexColor(input) {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trimmed);
+  if (!match) return null;
+  let hex = match[1].toUpperCase();
+  if (hex.length === 3) {
+    hex = hex
+      .split('')
+      .map((ch) => ch + ch)
+      .join('');
+  }
+  return `#${hex}`;
+}
+
+function hexToRgb(hex) {
+  const num = parseInt(hex.slice(1), 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+function rgbToHex(r, g, b) {
+  const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+  return (
+    '#' +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+function mixHex(hexA, hexB, weightB) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const w = Math.max(0, Math.min(1, weightB));
+  return rgbToHex(
+    a.r * (1 - w) + b.r * w,
+    a.g * (1 - w) + b.g * w,
+    a.b * (1 - w) + b.b * w
+  );
+}
+
+function buildThemeFromHex(rawHex) {
+  const primary = normalizeHexColor(rawHex);
+  if (!primary) return null;
+  const { r, g, b } = hexToRgb(primary);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const onPrimary = luminance > 0.65 ? '#0F172A' : '#FFFFFF';
+  const dark = mixHex(primary, '#0F172A', 0.42);
+  const soft = mixHex(primary, '#FFFFFF', 0.78);
+  const cardTop = mixHex(primary, '#FFFFFF', 0.76);
+  const pageBg = mixHex(primary, '#FFFFFF', 0.93);
+  const sidebarTop = mixHex(primary, '#FFFFFF', 0.85);
+  const border = mixHex(primary, '#FFFFFF', 0.42);
+
+  return {
+    id: primary,
+    name: primary,
+    primary,
+    onPrimary,
+    dark,
+    gradient: `linear-gradient(135deg, ${primary} 0%, ${dark} 100%)`,
+    cardBg: `linear-gradient(145deg, ${cardTop} 0%, ${pageBg} 100%)`,
+    cardBorder: primary,
+    pageBg,
+    sidebarBg: `linear-gradient(180deg, ${sidebarTop} 0%, #FFFFFF 100%)`,
+    soft,
+    border,
+    text: dark,
+  };
+}
+
 export function getTeamTheme(team) {
   const rawId = team?.themeColor;
   const resolvedId = LEGACY_THEME_MAP[rawId] || rawId;
   const found = ALL_TEAM_THEMES.find((t) => t.id === resolvedId);
   if (found) return found;
+  const customHexTheme = buildThemeFromHex(rawId);
+  if (customHexTheme) return customHexTheme;
   if (team?.id) {
     let hash = 0;
     for (let i = 0; i < team.id.length; i += 1) {
