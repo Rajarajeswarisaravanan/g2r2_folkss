@@ -1,448 +1,338 @@
 import React, { useEffect, useState } from 'react';
 import { MaterialIcon } from './SharedUI';
 
-const WELCOME_MESSAGES = [
-  'Hey buddy! Ready to level up your skills?',
-  'Welcome back, Champion! Your next achievement awaits!',
-  "Every expert was once a beginner. Let's grow together!",
-  "New day, new skills, new possibilities. Let's go!",
-  'Your journey to greatness starts right here. Ready?',
-];
+const TAGLINE = 'Plan. Track. Achieve.';
 
-const LAST_WELCOME_KEY = 'g2r2_last_welcome_idx';
-
-function pickNextWelcomeIndex() {
-  let prev = -1;
-  try {
-    const raw = sessionStorage.getItem(LAST_WELCOME_KEY);
-    if (raw !== null && raw !== '') {
-      const parsed = Number(raw);
-      if (Number.isInteger(parsed) && parsed >= 0 && parsed < WELCOME_MESSAGES.length) {
-        prev = parsed;
-      }
-    }
-  } catch {
-    // ignore storage failures
-  }
-
-  const candidates = WELCOME_MESSAGES.map((_, i) => i).filter((i) => i !== prev);
-  const pool = candidates.length > 0 ? candidates : [0];
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
-
-  try {
-    sessionStorage.setItem(LAST_WELCOME_KEY, String(chosen));
-  } catch {
-    // ignore storage failures
-  }
-  return chosen;
+function BullseyeLogo({ className = 'w-8 h-8' }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="#FFFFFF" />
+      <circle cx="24" cy="24" r="18" fill="#F97316" />
+      <circle cx="24" cy="24" r="12.5" fill="#FFFFFF" />
+      <circle cx="24" cy="24" r="7" fill="#EA580C" />
+      <circle cx="24" cy="24" r="2.8" fill="#FFFFFF" />
+      {/* Blue dart arrow */}
+      <path
+        d="M25 23 L39 9 M39 9 L34 9 M39 9 L39 14"
+        stroke="#0EA5E9"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <polygon points="36,6 42,6 39,11" fill="#38BDF8" />
+    </svg>
+  );
 }
 
-const ARENA_SPARKS = [
-  { top: '14%', left: '9%', size: 6, color: 'rgba(34,211,238,0.85)', delay: '0s' },
-  { top: '20%', left: '88%', size: 7, color: 'rgba(249,115,22,0.85)', delay: '-1.4s' },
-  { top: '42%', left: '15%', size: 5, color: 'rgba(16,185,129,0.85)', delay: '-2.6s' },
-  { top: '52%', left: '84%', size: 6, color: 'rgba(56,189,248,0.8)', delay: '-0.9s' },
-  { top: '70%', left: '11%', size: 7, color: 'rgba(251,191,36,0.8)', delay: '-3.1s' },
-  { top: '76%', left: '80%', size: 5, color: 'rgba(34,211,238,0.75)', delay: '-2.0s' },
-];
-
-// Measured geometry of public/icons/robo.png (896x681)
-const ROBO_ORB_COLOR = [214, 232, 255];
-const SHOULDER_CX = 536;
-const SHOULDER_CY = 357;
-const SHOULDER_CAP_R = 27.5;
-
 export default function LandingPage({ onContinue }) {
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  );
-
-  // Pick ONE message per visit, guaranteed different from the previous visit
-  const [welcomeMsg] = useState(() => WELCOME_MESSAGES[pickNextWelcomeIndex()]);
-  const [typedText, setTypedText] = useState(() =>
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      ? welcomeMsg
-      : ''
-  );
-  const [roboLayers, setRoboLayers] = useState(null);
+  const [typedText, setTypedText] = useState('');
+  const [typingDone, setTypingDone] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return undefined;
-    const onChange = (e) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+    let idx = 0;
+    const timer = window.setInterval(() => {
+      idx += 1;
+      setTypedText(TAGLINE.slice(0, idx));
+      if (idx >= TAGLINE.length) {
+        window.clearInterval(timer);
+        setTypingDone(true);
+      }
+    }, 85);
+    return () => window.clearInterval(timer);
   }, []);
 
-  // Type out the single selected message once cleanly and keep it visible
-  useEffect(() => {
-    if (reducedMotion) {
-      setTypedText(welcomeMsg);
-      return undefined;
-    }
-    if (typedText.length >= welcomeMsg.length) return undefined;
-
-    const timerId = window.setTimeout(() => {
-      setTypedText(welcomeMsg.slice(0, typedText.length + 1));
-    }, 36);
-    return () => window.clearTimeout(timerId);
-  }, [reducedMotion, typedText, welcomeMsg]);
-
-  // Remove pale orb & floor shadow from public/icons/robo.png so robot merges cleanly into the game world,
-  // and split the waving arm+hand, shoulder cap, and wave arcs for smooth animation.
-  useEffect(() => {
-    let cancelled = false;
-    const img = new Image();
-    img.src = '/icons/robo.png';
-
-    img.onload = () => {
-      if (cancelled) return;
-      const w = img.naturalWidth || 896;
-      const h = img.naturalHeight || 681;
-      const scaleX = w / 896;
-      const scaleY = h / 681;
-
-      const makeCanvas = () => {
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        return c;
-      };
-
-      const srcCanvas = makeCanvas();
-      const sctx = srcCanvas.getContext('2d', { willReadFrequently: true });
-      if (!sctx) return;
-      sctx.drawImage(img, 0, 0, w, h);
-
-      const srcData = sctx.getImageData(0, 0, w, h);
-      const sd = srcData.data;
-      const total = w * h;
-
-      // 1. Flood-fill out the pale #D6E8FF orb backdrop & transparent exterior & gap pixels
-      const bgMask = new Uint8Array(total);
-      const queue = new Int32Array(total);
-      let head = 0;
-      let tail = 0;
-
-      const isPaleBackdropPixel = (r, g, b, a) => {
-        if (a < 25) return true;
-        const distOrb =
-          Math.abs(r - ROBO_ORB_COLOR[0]) +
-          Math.abs(g - ROBO_ORB_COLOR[1]) +
-          Math.abs(b - ROBO_ORB_COLOR[2]);
-        const distShadow = Math.abs(r - 180) + Math.abs(g - 204) + Math.abs(b - 237);
-        const distShadow2 = Math.abs(r - 214) + Math.abs(g - 223) + Math.abs(b - 237);
-        return distOrb <= 38 || distShadow <= 28 || distShadow2 <= 28;
-      };
-
-      const tryEnqueue = (idx) => {
-        if (idx < 0 || idx >= total || bgMask[idx]) return;
-        const off = idx * 4;
-        if (isPaleBackdropPixel(sd[off], sd[off + 1], sd[off + 2], sd[off + 3])) {
-          bgMask[idx] = 1;
-          queue[tail++] = idx;
-        }
-      };
-
-      // Seed outer corners, orb interior edges, between legs, and between torso & raised arm
-      const seedPoints = [
-        [0, 0],
-        [w - 1, 0],
-        [0, h - 1],
-        [w - 1, h - 1],
-        [Math.round(145 * scaleX), Math.round(340 * scaleY)],
-        [Math.round(670 * scaleX), Math.round(340 * scaleY)],
-        [Math.round(398 * scaleX), Math.round(70 * scaleY)],
-        [Math.round(398 * scaleX), Math.round(555 * scaleY)],
-        [Math.round(518 * scaleX), Math.round(295 * scaleY)],
-        [Math.round(400 * scaleX), Math.round(625 * scaleY)],
-      ];
-      seedPoints.forEach(([sx, sy]) => {
-        if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
-          tryEnqueue(sy * w + sx);
-        }
-      });
-
-      while (head < tail) {
-        const cur = queue[head++];
-        const x = cur % w;
-        const y = (cur - x) / w;
-        if (x > 0) tryEnqueue(cur - 1);
-        if (x < w - 1) tryEnqueue(cur + 1);
-        if (y > 0) tryEnqueue(cur - w);
-        if (y < h - 1) tryEnqueue(cur + w);
-      }
-
-      // Clean pixel arrays for each animation layer
-      const baseData = new ImageData(w, h);
-      const armData = new ImageData(w, h);
-      const shoulderData = new ImageData(w, h);
-      const waveData = new ImageData(w, h);
-
-      const bd = baseData.data;
-      const ad = armData.data;
-      const shd = shoulderData.data;
-      const wd = waveData.data;
-
-      const shCx = SHOULDER_CX * scaleX;
-      const shCy = SHOULDER_CY * scaleY;
-      const shR = SHOULDER_CAP_R * scaleX;
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const idx = y * w + x;
-          if (bgMask[idx]) continue;
-
-          const off = idx * 4;
-          let r = sd[off];
-          let g = sd[off + 1];
-          let b = sd[off + 2];
-          let a = sd[off + 3];
-          if (a === 0) continue;
-
-          const nx = x / scaleX;
-          const ny = y / scaleY;
-
-          // Remove outer flat 2D dots/stars & feet ground shadow so only the robot + wave arcs remain
-          if (
-            nx < 216 ||
-            ny > 617 ||
-            (nx > 625 && ny > 315) ||
-            (nx > 665 && ny < 185)
-          ) {
-            continue;
-          }
-
-          // Anti-fringe decontamination against pale #D6E8FF orb around silhouette boundaries
-          const nearBg =
-            (x > 0 && bgMask[idx - 1]) ||
-            (x < w - 1 && bgMask[idx + 1]) ||
-            (y > 0 && bgMask[idx - w]) ||
-            (y < h - 1 && bgMask[idx + w]);
-          if (nearBg) {
-            const distOrb =
-              Math.abs(r - ROBO_ORB_COLOR[0]) +
-              Math.abs(g - ROBO_ORB_COLOR[1]) +
-              Math.abs(b - ROBO_ORB_COLOR[2]);
-            if (distOrb < 85 && b >= r) {
-              const alpha = Math.max(0, Math.min(1, (distOrb - 25) / 60));
-              if (alpha <= 0.08) continue;
-              r = Math.max(0, Math.min(255, Math.round((r - (1 - alpha) * ROBO_ORB_COLOR[0]) / alpha)));
-              g = Math.max(0, Math.min(255, Math.round((g - (1 - alpha) * ROBO_ORB_COLOR[1]) / alpha)));
-              b = Math.max(0, Math.min(255, Math.round((b - (1 - alpha) * ROBO_ORB_COLOR[2]) / alpha)));
-              a = Math.round(alpha * a);
-            }
-          }
-
-          // Wave arcs at the upper-right of the hand
-          if (nx >= 664 && nx <= 740 && ny >= 185 && ny <= 305) {
-            wd[off] = r;
-            wd[off + 1] = g;
-            wd[off + 2] = b;
-            wd[off + 3] = a;
-            continue;
-          }
-
-          // Shoulder blue joint cap sits above the rotating arm pivot
-          const distShoulder = Math.hypot(x - shCx, y - shCy);
-          if (distShoulder <= shR) {
-            shd[off] = r;
-            shd[off + 1] = g;
-            shd[off + 2] = b;
-            shd[off + 3] = a;
-          }
-
-          // Raised forearm & blue hand region (excluding right ear and lower-right star)
-          const inArmRegion =
-            nx >= 530 &&
-            nx <= 663 &&
-            ny >= 200 &&
-            ny <= 358 &&
-            !(nx < 564 && ny < 262);
-
-          if (inArmRegion && distShoulder > shR - 3) {
-            ad[off] = r;
-            ad[off + 1] = g;
-            ad[off + 2] = b;
-            ad[off + 3] = a;
-            continue;
-          }
-
-          // Everything else belongs to the main robot body layer
-          bd[off] = r;
-          bd[off + 1] = g;
-          bd[off + 2] = b;
-          bd[off + 3] = a;
-        }
-      }
-
-      const toDataUrl = (imgData) => {
-        const c = makeCanvas();
-        const cctx = c.getContext('2d');
-        if (!cctx) return '';
-        cctx.putImageData(imgData, 0, 0);
-        return c.toDataURL('image/png');
-      };
-
-      setRoboLayers({
-        base: toDataUrl(baseData),
-        arm: toDataUrl(armData),
-        shoulder: toDataUrl(shoulderData),
-        wave: toDataUrl(waveData),
-      });
-    };
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const features = [
+    { icon: 'track_changes', label: 'Set Goals', color: 'text-orange-400' },
+    { icon: 'bar_chart', label: 'Track Progress', color: 'text-sky-400' },
+    { icon: 'menu_book', label: 'Learn Smart', color: 'text-cyan-300' },
+    { icon: 'emoji_events', label: 'Achieve More', color: 'text-amber-400' },
+  ];
 
   return (
-    <div className="min-h-[100dvh] w-full lobby-stage flex flex-col justify-center items-center relative overflow-hidden px-4 py-6 pb-safe">
-      {/* Video-Game Arena Perspective Floor, Horizon & Corner Brackets */}
-      <div className="lobby-arena-floor" aria-hidden="true" />
-      <div className="lobby-arena-horizon" aria-hidden="true" />
-      <span className="lobby-hud-corner top-4 left-4 border-t-2 border-l-2 rounded-tl-lg" aria-hidden="true" />
-      <span className="lobby-hud-corner top-4 right-4 border-t-2 border-r-2 rounded-tr-lg" aria-hidden="true" />
-      <span className="lobby-hud-corner bottom-4 left-4 border-b-2 border-l-2 rounded-bl-lg" aria-hidden="true" />
-      <span className="lobby-hud-corner bottom-4 right-4 border-b-2 border-r-2 rounded-br-lg" aria-hidden="true" />
+    <div className="landing-navy-stage min-h-[100dvh] w-full flex flex-col justify-between overflow-hidden relative pb-safe text-white">
+      {/* Decorative Corner Waves & Subtle Glows */}
+      <div className="landing-glow-center" aria-hidden="true" />
+      <svg
+        viewBox="0 0 400 180"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute top-0 right-0 w-56 sm:w-80 md:w-[420px] h-28 sm:h-40 opacity-90"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="topWaveOrange" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FB923C" />
+            <stop offset="100%" stopColor="#EA580C" />
+          </linearGradient>
+          <linearGradient id="topWaveBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+        </defs>
+        <path d="M110,0 C190,75 290,95 400,65 L400,0 Z" fill="url(#topWaveOrange)" opacity="0.88" />
+        <path d="M180,0 C250,95 330,130 400,115 L400,0 Z" fill="url(#topWaveBlue)" opacity="0.45" />
+      </svg>
 
-      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        {ARENA_SPARKS.map((p, idx) => (
-          <span
-            key={idx}
-            className="lobby-particle"
-            style={{
-              top: p.top,
-              left: p.left,
-              width: p.size,
-              height: p.size,
-              backgroundColor: p.color,
-              boxShadow: `0 0 12px ${p.color}`,
-              animationDelay: p.delay,
-            }}
-          />
-        ))}
-      </div>
+      <svg
+        viewBox="0 0 1200 160"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-16 sm:h-24 opacity-95"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="botWaveOrange" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#F97316" />
+            <stop offset="55%" stopColor="#FB923C" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="transparent" />
+          </linearGradient>
+          <linearGradient id="botWaveBlue" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="transparent" />
+            <stop offset="55%" stopColor="#0EA5E9" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#38BDF8" />
+          </linearGradient>
+        </defs>
+        <path d="M0,70 C240,25 460,135 820,135 L0,160 Z" fill="url(#botWaveOrange)" />
+        <path d="M360,145 C680,120 960,55 1200,85 L1200,160 L360,160 Z" fill="url(#botWaveBlue)" />
+      </svg>
 
-      {/* Centered Robot & Welcome Dialog Only */}
-      <main className="relative z-10 w-full max-w-2xl flex flex-col items-center justify-center text-center">
-        {/* Compact Brand Pill with App Logo */}
-        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#041428]/85 border border-cyan-400/35 backdrop-blur-md text-white mb-4 sm:mb-5 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
-          <span className="h-7 w-7 rounded-lg bg-black overflow-hidden border border-white/20 flex items-center justify-center shrink-0">
-            <img
-              src="/icons/logo.jpeg"
-              alt="g2r2 folks logo"
-              className="h-full w-full object-cover"
-            />
-          </span>
-          <span className="font-display text-xs sm:text-sm font-bold tracking-wide">
-            g2r2 folks
-          </span>
-        </div>
-
-        {/* Standing & Waving Robot Merged Seamlessly into Arena Portal */}
-        <div className="relative flex flex-col items-center justify-end">
-          <div className="lobby-portal-ring top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <div
-            className="lobby-portal-ring lobby-portal-ring--inner top-1/2 -translate-y-1/2"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -bottom-2 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-cyan-500/20 via-sky-500/15 to-orange-500/20 blur-2xl pointer-events-none"
-            aria-hidden="true"
-          />
-
-          <div
-            className={`relative z-10 aspect-[896/681] w-[280px] sm:w-[360px] md:w-[420px] select-none ${
-              reducedMotion ? 'robo-walker--reduced' : 'robo-center-greet'
-            }`}
-          >
-            {roboLayers ? (
-              <>
-                <img
-                  src={roboLayers.base}
-                  alt="Welcome robot"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none drop-shadow-[0_12px_24px_rgba(34,211,238,0.22)]"
-                  draggable={false}
-                />
-                <img
-                  src={roboLayers.arm}
-                  alt=""
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-contain pointer-events-none ${
-                    reducedMotion ? '' : 'robo-png-arm-wave'
-                  }`}
-                  draggable={false}
-                />
-                <img
-                  src={roboLayers.shoulder}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                  draggable={false}
-                />
-                <img
-                  src={roboLayers.wave}
-                  alt=""
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-contain pointer-events-none ${
-                    reducedMotion ? '' : 'robo-wave-arcs'
-                  }`}
-                  draggable={false}
-                />
-              </>
-            ) : (
-              <img
-                src="/icons/robo.png"
-                alt="Welcome robot"
-                className="w-full h-full object-contain opacity-0 pointer-events-none"
-                draggable={false}
+      {/* Top Brand Header */}
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-2.5 sm:pt-3.5 flex items-center justify-between shrink-0">
+        <div className="inline-flex items-center gap-2">
+          <BullseyeLogo className="w-7 h-7 sm:w-9 sm:h-9 drop-shadow-[0_4px_12px_rgba(249,115,22,0.45)] shrink-0" />
+          <div className="relative">
+            <span className="font-brush text-xl sm:text-2xl font-bold tracking-normal text-white">
+              g2r2 Folks
+            </span>
+            <svg
+              viewBox="0 0 120 10"
+              className="w-full h-1.5 sm:h-2 -mt-0.5 text-orange-400"
+              aria-hidden="true"
+            >
+              <path
+                d="M2,7 Q60,1 118,5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
               />
-            )}
+            </svg>
           </div>
-
-          <div className="lobby-holo-ring -mt-4" aria-hidden="true" />
+          <MaterialIcon name="auto_awesome" className="text-[15px] sm:text-[17px] text-amber-300" />
         </div>
+      </header>
 
-        {/* Single Welcome Message Typewriter Box */}
-        <div className="mt-5 sm:mt-6 w-full max-w-xl">
-          <div className="rounded-2xl bg-[#041428]/90 backdrop-blur-xl border border-cyan-400/45 shadow-[0_0_32px_rgba(34,211,238,0.22)] px-4 py-3.5 sm:px-6 sm:py-4">
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                PLAYER LOBBY // ROBO GUIDE
-              </span>
-              <span className="text-[10px] font-mono text-amber-300/90">
-                READY
-              </span>
-            </div>
-            <div className="min-h-[3.25rem] sm:min-h-[2.25rem] flex items-center justify-center text-center">
-              <p className="font-mono text-sm sm:text-base md:text-lg font-semibold tracking-wide text-cyan-100">
-                {typedText}
-                <span
-                  className="inline-block w-2 h-4 sm:h-5 ml-1.5 align-middle bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)] robo-cursor-blink"
+      {/* Main Responsive Center Stage */}
+      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-2 flex flex-col items-center justify-evenly sm:justify-center text-center min-h-0">
+        {/* Hero Headline */}
+        <div className="space-y-1">
+          <div className="inline-flex items-center justify-center gap-2 sm:gap-3 relative">
+            <h1 className="font-brush text-5xl sm:text-5xl md:text-5xl font-bold tracking-normal leading-none">
+              <span className="text-white">Hey </span>
+              <span className="text-[#FFA726] relative inline-block">
+                Folks!
+                <svg
+                  viewBox="0 0 140 14"
+                  className="w-full h-2 sm:h-2.5 mt-0.5 text-[#FB923C]"
                   aria-hidden="true"
-                />
-              </p>
-            </div>
+                >
+                  <path
+                    d="M4,9 Q70,2 136,8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            {/* Accent rays */}
+            <svg viewBox="0 0 28 32" className="w-4 h-5 sm:w-6 sm:h-7 text-orange-400 -mt-2" aria-hidden="true">
+              <path d="M4,12 L18,4 M6,18 L24,16 M4,24 L18,28" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          <p className="font-mono text-xs sm:text-sm tracking-[0.18em] text-slate-200 flex items-center justify-center gap-2.5 sm:gap-3">
+            <span>Track</span>
+            <span className="text-orange-400">•</span>
+            <span>Learn</span>
+            <span className="text-orange-400">•</span>
+            <span>Grow</span>
+          </p>
+        </div>
+
+        {/* Centerpiece: Cute Orange & Blue Robo + Floating Holo Cards */}
+        <div className="relative w-full max-w-sm sm:max-w-sm md:max-w-md my-1 sm:my-2.5 flex flex-col items-center justify-center">
+          {/* Floating Left-Top Analytics Card */}
+          <div
+            className="holo-float-a absolute left-2 sm:left-3 top-2 sm:top-4 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#0D234A]/80 border border-sky-400/70 shadow-[0_0_20px_rgba(56,189,248,0.4)] backdrop-blur-md flex items-center justify-center -rotate-6"
+            aria-hidden="true"
+          >
+            <MaterialIcon name="trending_up" className="text-[24px] sm:text-[26px] text-sky-300" />
+          </div>
+
+          {/* Floating Left-Bottom Trophy Card */}
+          <div
+            className="holo-float-b absolute left-4 sm:left-6 bottom-3 sm:bottom-5 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#0D234A]/80 border border-amber-400/60 shadow-[0_0_20px_rgba(251,191,36,0.3)] backdrop-blur-md flex items-center justify-center rotate-3"
+            aria-hidden="true"
+          >
+            <MaterialIcon name="emoji_events" className="text-[22px] sm:text-[24px] text-amber-300" />
+          </div>
+
+          {/* Floating Right-Top Graduation Card */}
+          <div
+            className="holo-float-a absolute right-2 sm:right-3 top-4 sm:top-5 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#0D234A]/80 border border-sky-400/70 shadow-[0_0_20px_rgba(56,189,248,0.4)] backdrop-blur-md flex items-center justify-center rotate-6"
+            aria-hidden="true"
+          >
+            <MaterialIcon name="school" className="text-[24px] sm:text-[26px] text-sky-300" />
+          </div>
+
+          {/* Subtle Moving Robot SVG */}
+          <div className="robo-gentle-bob relative z-10">
+            <svg
+              viewBox="0 0 260 240"
+              className="w-56 h-52 sm:w-48 sm:h-44 md:w-52 md:h-48 drop-shadow-[0_14px_28px_rgba(14,165,233,0.35)]"
+              role="img"
+              aria-label="Friendly orange and blue robot buddy"
+            >
+              <defs>
+                <linearGradient id="roboOrange" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#FDBA74" />
+                  <stop offset="45%" stopColor="#F97316" />
+                  <stop offset="100%" stopColor="#C2410C" />
+                </linearGradient>
+                <linearGradient id="roboBlue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#60A5FA" />
+                  <stop offset="50%" stopColor="#2563EB" />
+                  <stop offset="100%" stopColor="#1E3A8A" />
+                </linearGradient>
+                <linearGradient id="roboVisor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0F172A" />
+                  <stop offset="100%" stopColor="#020617" />
+                </linearGradient>
+              </defs>
+
+              {/* Antenna */}
+              <line x1="130" y1="22" x2="130" y2="42" stroke="#38BDF8" strokeWidth="5" strokeLinecap="round" />
+              <circle cx="130" cy="18" r="9" fill="#38BDF8" className="robo-antenna-pulse" />
+              <circle cx="127" cy="15" r="3" fill="#E0F2FE" />
+
+              {/* Blue Ear Pods */}
+              <rect x="46" y="70" width="18" height="36" rx="9" fill="url(#roboBlue)" />
+              <rect x="196" y="70" width="18" height="36" rx="9" fill="url(#roboBlue)" />
+
+              {/* Orange Rounded Head */}
+              <rect x="60" y="42" width="140" height="88" rx="34" fill="url(#roboOrange)" stroke="#FDBA74" strokeWidth="2.5" />
+
+              {/* Dark Visor Screen */}
+              <rect x="74" y="56" width="112" height="60" rx="22" fill="url(#roboVisor)" stroke="#38BDF8" strokeWidth="2" opacity="0.96" />
+
+              {/* Happy Glowing Cyan Eyes (^ ^) & Smile */}
+              <path
+                d="M92,84 Q102,71 112,84"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M148,84 Q158,71 168,84"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M118,97 Q130,108 142,97"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+              />
+
+              {/* Neck */}
+              <rect x="116" y="128" width="28" height="10" rx="4" fill="#1E40AF" />
+
+              {/* Torso */}
+              <rect x="86" y="136" width="88" height="56" rx="22" fill="url(#roboBlue)" />
+              <rect x="94" y="142" width="72" height="20" rx="10" fill="url(#roboOrange)" />
+
+              {/* Left Arm holding Tablet */}
+              <path d="M88,148 Q64,154 68,176" fill="none" stroke="url(#roboOrange)" strokeWidth="16" strokeLinecap="round" />
+              <circle cx="72" cy="176" r="10" fill="url(#roboBlue)" />
+
+              {/* Tablet with Bullseye */}
+              <rect x="92" y="148" width="76" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" strokeWidth="2.5" />
+              <circle cx="130" cy="170" r="13" fill="#FFFFFF" />
+              <circle cx="130" cy="170" r="10" fill="#F97316" />
+              <circle cx="130" cy="170" r="6" fill="#FFFFFF" />
+              <circle cx="130" cy="170" r="2.8" fill="#EA580C" />
+              <path d="M131,169 L140,160" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" />
+
+              {/* Right Arm Thumbs-Up (subtle wiggle!) */}
+              <g className="robo-thumbs-up" style={{ transformOrigin: '174px 152px' }}>
+                <path d="M172,150 Q198,154 202,130" fill="none" stroke="url(#roboOrange)" strokeWidth="16" strokeLinecap="round" />
+                <circle cx="203" cy="126" r="11" fill="url(#roboBlue)" />
+                {/* Thumb */}
+                <rect x="199" y="108" width="8" height="16" rx="4" fill="#60A5FA" />
+                {/* 3 Sparkle Rays */}
+                <path d="M192,98 L188,88 M206,96 L212,86 M216,108 L226,104" stroke="#FBBF24" strokeWidth="3" strokeLinecap="round" />
+              </g>
+
+              {/* Sitting Legs & Blue Feet */}
+              <ellipse cx="96" cy="204" rx="22" ry="12" fill="url(#roboOrange)" />
+              <ellipse cx="164" cy="204" rx="22" ry="12" fill="url(#roboOrange)" />
+              <rect x="88" y="192" width="24" height="24" rx="10" fill="url(#roboBlue)" />
+              <rect x="148" y="192" width="24" height="24" rx="10" fill="url(#roboBlue)" />
+            </svg>
           </div>
         </div>
 
-        {/* Enter World Button */}
-        <div className="mt-6 sm:mt-7">
+        {/* Typewriter Tagline */}
+        <div className="mt-0.5 min-h-[26px] flex items-center justify-center">
+          <p className="font-mono text-sm sm:text-base font-semibold tracking-[0.14em] text-slate-100 flex items-center gap-1.5">
+            <span>{typedText}</span>
+            <span
+              className={`inline-block w-1 sm:w-1.5 h-4 sm:h-5 bg-[#FFA726] rounded-xs ${
+                typingDone ? 'animate-pulse' : 'robo-cursor-blink'
+              }`}
+              aria-hidden="true"
+            />
+          </p>
+        </div>
+
+        {/* Primary Gradient Pill CTA Button */}
+        <div className="mt-2.5 sm:mt-3.5 flex items-center justify-center gap-2 sm:gap-3">
+          <svg viewBox="0 0 20 26" className="w-3.5 h-5 sm:w-4 sm:h-6 text-amber-400 shrink-0" aria-hidden="true">
+            <path d="M16,5 L4,2 M16,13 L2,13 M16,21 L4,24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
           <button
             type="button"
             onClick={onContinue}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-cyan-500 text-slate-950 px-7 py-3.5 text-sm sm:text-base font-extrabold tracking-wide shadow-[0_0_28px_rgba(249,115,22,0.45)] hover:shadow-[0_0_36px_rgba(34,211,238,0.55)] hover:-translate-y-0.5 active:scale-[0.98] transition"
+            className="landing-cta-pill inline-flex items-center gap-2.5 rounded-full p-1.5 pr-5 text-slate-950 font-extrabold text-sm tracking-wider uppercase shadow-[0_0_28px_rgba(251,146,60,0.45)] hover:brightness-105 active:scale-[0.98] transition"
           >
-            <MaterialIcon name="sports_esports" className="text-[20px]" />
+            <BullseyeLogo className="w-8 h-8 shrink-0" />
             <span>ENTER YOUR WORLD</span>
+            <MaterialIcon name="arrow_forward" className="text-[17px] sm:text-[19px] font-bold" />
           </button>
+          <svg viewBox="0 0 20 26" className="w-3.5 h-5 sm:w-4 sm:h-6 text-amber-400 shrink-0" aria-hidden="true">
+            <path d="M4,5 L16,2 M4,13 L18,13 M4,21 L16,24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
         </div>
       </main>
+
+      {/* Bottom 4-Item Feature Strip */}
+      <footer className="relative z-10 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-3 sm:pb-4 pt-1 shrink-0">
+        <div className="grid grid-cols-4 divide-x divide-white/15 text-center">
+          {features.map((item) => (
+            <div key={item.label} className="px-1 sm:px-3 flex flex-col items-center gap-1">
+              <MaterialIcon name={item.icon} className={`text-[20px] sm:text-[24px] ${item.color}`} />
+              <span className="text-[10px] sm:text-xs font-semibold text-slate-200 leading-tight">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </footer>
     </div>
   );
 }

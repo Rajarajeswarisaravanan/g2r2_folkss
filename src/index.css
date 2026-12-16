@@ -753,7 +753,105 @@ Minimalist Action Button (keeps respective variant & team colors)
   .robo-center-greet,
   .robo-png-arm-wave,
   .robo-wave-arcs,
-  .robo-cursor-blink {
+  .robo-cursor-blink,
+  .robo-gentle-bob,
+  .robo-thumbs-up,
+  .robo-antenna-pulse,
+  .holo-float-a,
+  .holo-float-b {
     animation: none !important;
+  }
+}
+
+/* Responsive Navy/Orange/Cyan Landing Page Theme & Subtle Robot Motion */
+.font-brush {
+  font-family: 'Kalam', cursive;
+}
+
+.landing-navy-stage {
+  background: radial-gradient(circle at 50% 44%, rgba(14, 165, 233, 0.22) 0%, transparent 52%),
+    linear-gradient(165deg, #050c22 0%, #091840 48%, #040b1d 100%);
+}
+
+.landing-glow-center {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(82vw, 440px);
+  height: min(82vw, 440px);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(37, 99, 235, 0.06) 55%, transparent 75%);
+  pointer-events: none;
+}
+
+.landing-cta-pill {
+  background: linear-gradient(90deg, #ff9f2e 0%, #fcd34d 45%, #38e2ff 100%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.robo-gentle-bob {
+  animation: roboGentleBob 3.2s ease-in-out infinite;
+}
+
+.robo-thumbs-up {
+  animation: roboThumbsWiggle 2.2s ease-in-out infinite alternate;
+}
+
+.robo-antenna-pulse {
+  animation: roboAntennaGlow 2s ease-in-out infinite alternate;
+}
+
+.holo-float-a {
+  animation: holoFloatA 4s ease-in-out infinite;
+}
+
+.holo-float-b {
+  animation: holoFloatB 4.6s ease-in-out infinite;
+}
+
+@keyframes roboGentleBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes roboThumbsWiggle {
+  0% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes roboAntennaGlow {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.9));
+  }
+}
+
+@keyframes holoFloatA {
+  0%, 100% {
+    transform: translateY(0px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+
+@keyframes holoFloatB {
+  0%, 100% {
+    transform: translateY(0px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(6deg);
   }
 }
