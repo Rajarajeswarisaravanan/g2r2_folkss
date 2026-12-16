@@ -2744,7 +2744,7 @@ export function AppProvider({ children }) {
             ...t,
             ...patch,
             teamCode: t.teamCode || generateUniqueTeamCode(prev.teams),
-            themeColor: t.themeColor || pickRandomTeamTheme(prev.teams),
+            themeColor: patch.themeColor || t.themeColor || pickRandomTeamTheme(prev.teams),
             leadDno: nextLeadDno,
             leadEmail: nextLeadEmail,
             temporaryPassword: patch.temporaryPassword

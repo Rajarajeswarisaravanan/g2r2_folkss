@@ -800,15 +800,6 @@ export default function StudentModule() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={signOut}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-error hover:bg-error-container/50 transition"
-        >
-          <MaterialIcon name="logout" className="text-[16px]" />
-          Sign Out
-        </button>
       </div>
     </div>
   );
@@ -876,6 +867,16 @@ export default function StudentModule() {
               onNotificationClick={handleNotificationClick}
               emptyText="No notifications for your teams or Global Wiki yet."
             />
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="h-9 px-2.5 sm:px-3 rounded-lg bg-white border border-outline-variant text-error hover:bg-error-container/40 transition inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <MaterialIcon name="logout" className="text-[17px]" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
           </div>
         </header>
 

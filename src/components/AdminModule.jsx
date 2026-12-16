@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
-import { ALL_TEAM_THEMES, getTeamTheme } from '../data/teamThemes';
+import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import { Button3D, ColorWheelPicker, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -127,6 +127,7 @@ export default function AdminModule() {
   const [confirmDeleteMeetup, setConfirmDeleteMeetup] = useState(null);
   const [confirmDeleteJob, setConfirmDeleteJob] = useState(null);
   const [confirmClearDataOpen, setConfirmClearDataOpen] = useState(false);
+  const [clearDataConfirmText, setClearDataConfirmText] = useState('');
 
   // Hub state
   const [hubSearch, setHubSearch] = useState('');
@@ -551,15 +552,6 @@ export default function AdminModule() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={signOut}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-error hover:bg-error-container/50 transition"
-        >
-          <MaterialIcon name="logout" className="text-[16px]" />
-          Sign out
-        </button>
       </div>
     </div>
   );
@@ -600,12 +592,24 @@ export default function AdminModule() {
             </span>
           </div>
 
-          <NotificationBell
-            notifications={visibleNotifications}
-            onMarkAllRead={markAllNotificationsRead}
-            onNotificationClick={handleNotificationClick}
-            emptyText="No cohort notifications yet."
-          />
+          <div className="flex items-center gap-2 shrink-0">
+            <NotificationBell
+              notifications={visibleNotifications}
+              onMarkAllRead={markAllNotificationsRead}
+              onNotificationClick={handleNotificationClick}
+              emptyText="No cohort notifications yet."
+            />
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="h-9 px-2.5 sm:px-3 rounded-lg bg-white border border-admin-outline-variant text-error hover:bg-error-container/40 transition inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <MaterialIcon name="logout" className="text-[17px]" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
@@ -1437,7 +1441,7 @@ export default function AdminModule() {
                                   {statusLabel}
                                 </span>
                                 {(t.status === 'Scheduled' || t.status === 'Completed') &&
-                                t.scheduledDate ? (
+                                  t.scheduledDate ? (
                                   <span
                                     className="text-xs font-admin-mono font-semibold tabular-nums"
                                     style={{ color: theme.dark }}
@@ -1778,121 +1782,72 @@ export default function AdminModule() {
                 );
 
                 return (
-              <div className="rounded-2xl bg-white border border-admin-outline-variant p-5 shadow-admin-card space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="relative w-full sm:w-72">
-                    <MaterialIcon
-                      name="search"
-                      className="text-[18px] text-admin-outline absolute left-3 top-1/2 -translate-y-1/2"
-                    />
-                    <input
-                      type="search"
-                      value={userSearch}
-                      onChange={(e) => {
-                        setUserSearch(e.target.value);
-                        setUserPage(1);
-                      }}
-                      placeholder="Search by D.No or name"
-                      className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface pl-9 pr-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div className="w-full sm:w-56">
-                    <select
-                      aria-label="Filter students by team"
-                      value={userTeamFilter}
-                      onChange={(e) => {
-                        setUserTeamFilter(e.target.value);
-                        setUserPage(1);
-                      }}
-                      className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface px-3 py-2 text-sm text-admin-ink"
-                    >
-                      <option value="all">All Teams</option>
-                      <option value="unassigned">Unassigned</option>
-                      {activeTeams.map((team) => (
-                        <option key={team.id} value={team.id}>
-                          {team.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-admin-outline-variant overflow-hidden">
-                  {/* Mobile stacked cards (<640px) */}
-                  <div className="sm:hidden divide-y divide-admin-outline-variant">
-                    {pagedStudents.length === 0 ? (
-                      <div className="px-4 py-6 text-center text-xs text-admin-ink-variant">
-                        No students match the current filter.
+                  <div className="rounded-2xl bg-white border border-admin-outline-variant p-5 shadow-admin-card space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="relative w-full sm:w-72">
+                        <MaterialIcon
+                          name="search"
+                          className="text-[18px] text-admin-outline absolute left-3 top-1/2 -translate-y-1/2"
+                        />
+                        <input
+                          type="search"
+                          value={userSearch}
+                          onChange={(e) => {
+                            setUserSearch(e.target.value);
+                            setUserPage(1);
+                          }}
+                          placeholder="Search by D.No or name"
+                          className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface pl-9 pr-3 py-2 text-sm"
+                        />
                       </div>
-                    ) : (
-                      pagedStudents.map((stu) => (
-                        <div
-                          key={stu.id}
-                          className="p-3 flex items-center justify-between gap-2.5 bg-white"
+                      <div className="w-full sm:w-56">
+                        <select
+                          aria-label="Filter students by team"
+                          value={userTeamFilter}
+                          onChange={(e) => {
+                            setUserTeamFilter(e.target.value);
+                            setUserPage(1);
+                          }}
+                          className="w-full rounded-lg border border-admin-outline-variant bg-admin-surface px-3 py-2 text-sm text-admin-ink"
                         >
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[10px] font-admin-mono font-bold">
-                                {stu.dno || 'NO-DNO'}
-                              </span>
-                              <span className="text-xs font-semibold text-admin-ink truncate">
-                                {stu.name}
-                              </span>
-                            </div>
-                            <p className="text-[11px] font-admin-mono text-admin-ink-variant truncate">
-                              Pass: {stu.password || stu.dno || '—'}
-                            </p>
-                          </div>
-                          <div className="shrink-0">
-                            <Button3D
-                              variant="danger"
-                              size="sm"
-                              onClick={() => setDeleteUserTarget(stu)}
-                            >
-                              Remove
-                            </Button3D>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Desktop/Tablet table (>=640px) */}
-                  <div className="hidden sm:block overflow-x-auto">
-                    <div className="min-w-[440px]">
-                      <div className="grid grid-cols-12 gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 bg-admin-surface-low text-[11px] font-bold uppercase tracking-wider text-admin-ink-variant border-b border-admin-outline-variant">
-                        <div className="col-span-3">D.No</div>
-                        <div className="col-span-4">Name</div>
-                        <div className="col-span-3">Password</div>
-                        <div className="col-span-2 text-right">Action</div>
+                          <option value="all">All Teams</option>
+                          <option value="unassigned">Unassigned</option>
+                          {activeTeams.map((team) => (
+                            <option key={team.id} value={team.id}>
+                              {team.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
+                    </div>
 
-                      <div className="divide-y divide-admin-outline-variant">
+                    <div className="rounded-xl border border-admin-outline-variant overflow-hidden">
+                      {/* Mobile stacked cards (<640px) */}
+                      <div className="sm:hidden divide-y divide-admin-outline-variant">
                         {pagedStudents.length === 0 ? (
-                          <div className="px-4 py-8 text-center text-xs text-admin-ink-variant">
+                          <div className="px-4 py-6 text-center text-xs text-admin-ink-variant">
                             No students match the current filter.
                           </div>
                         ) : (
                           pagedStudents.map((stu) => (
                             <div
                               key={stu.id}
-                              className="px-3 sm:px-4 py-3 grid grid-cols-12 gap-2 sm:gap-3 items-center hover:bg-admin-surface/60 transition text-xs"
+                              className="p-3 flex items-center justify-between gap-2.5 bg-white"
                             >
-                              <div className="col-span-3">
-                                <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[11px] font-admin-mono font-bold">
-                                  {stu.dno || 'NO-DNO'}
-                                </span>
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[10px] font-admin-mono font-bold">
+                                    {stu.dno || 'NO-DNO'}
+                                  </span>
+                                  <span className="text-xs font-semibold text-admin-ink truncate">
+                                    {stu.name}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] font-admin-mono text-admin-ink-variant truncate">
+                                  Pass: {stu.password || stu.dno || '—'}
+                                </p>
                               </div>
-
-                              <div className="col-span-4 font-semibold text-admin-ink truncate">
-                                {stu.name}
-                              </div>
-
-                              <div className="col-span-3 font-admin-mono text-admin-ink-variant truncate">
-                                {stu.password || 'student123'}
-                              </div>
-
-                              <div className="col-span-2 text-right">
+                              <div className="shrink-0">
                                 <Button3D
                                   variant="danger"
                                   size="sm"
@@ -1905,34 +1860,83 @@ export default function AdminModule() {
                           ))
                         )}
                       </div>
+
+                      {/* Desktop/Tablet table (>=640px) */}
+                      <div className="hidden sm:block overflow-x-auto">
+                        <div className="min-w-[440px]">
+                          <div className="grid grid-cols-12 gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 bg-admin-surface-low text-[11px] font-bold uppercase tracking-wider text-admin-ink-variant border-b border-admin-outline-variant">
+                            <div className="col-span-3">D.No</div>
+                            <div className="col-span-4">Name</div>
+                            <div className="col-span-3">Password</div>
+                            <div className="col-span-2 text-right">Action</div>
+                          </div>
+
+                          <div className="divide-y divide-admin-outline-variant">
+                            {pagedStudents.length === 0 ? (
+                              <div className="px-4 py-8 text-center text-xs text-admin-ink-variant">
+                                No students match the current filter.
+                              </div>
+                            ) : (
+                              pagedStudents.map((stu) => (
+                                <div
+                                  key={stu.id}
+                                  className="px-3 sm:px-4 py-3 grid grid-cols-12 gap-2 sm:gap-3 items-center hover:bg-admin-surface/60 transition text-xs"
+                                >
+                                  <div className="col-span-3">
+                                    <span className="inline-block px-2 py-0.5 rounded bg-admin-navy-container text-admin-on-navy text-[11px] font-admin-mono font-bold">
+                                      {stu.dno || 'NO-DNO'}
+                                    </span>
+                                  </div>
+
+                                  <div className="col-span-4 font-semibold text-admin-ink truncate">
+                                    {stu.name}
+                                  </div>
+
+                                  <div className="col-span-3 font-admin-mono text-admin-ink-variant truncate">
+                                    {stu.password || 'student123'}
+                                  </div>
+
+                                  <div className="col-span-2 text-right">
+                                    <Button3D
+                                      variant="danger"
+                                      size="sm"
+                                      onClick={() => setDeleteUserTarget(stu)}
+                                    >
+                                      Remove
+                                    </Button3D>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <span className="text-xs font-semibold text-admin-ink-variant tabular-nums">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button3D
+                          variant="neutral"
+                          size="sm"
+                          disabled={safePage <= 1}
+                          onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                        >
+                          Previous
+                        </Button3D>
+                        <Button3D
+                          variant="neutral"
+                          size="sm"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setUserPage((p) => Math.min(totalPages, p + 1))}
+                        >
+                          Next
+                        </Button3D>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <span className="text-xs font-semibold text-admin-ink-variant tabular-nums">
-                    Page {safePage} of {totalPages}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button3D
-                      variant="neutral"
-                      size="sm"
-                      disabled={safePage <= 1}
-                      onClick={() => setUserPage((p) => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </Button3D>
-                    <Button3D
-                      variant="neutral"
-                      size="sm"
-                      disabled={safePage >= totalPages}
-                      onClick={() => setUserPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Next
-                    </Button3D>
-                  </div>
-                </div>
-              </div>
                 );
               })()}
             </div>
@@ -2310,7 +2314,10 @@ export default function AdminModule() {
                 <Button3D
                   variant="danger"
                   size="sm"
-                  onClick={() => setConfirmClearDataOpen(true)}
+                  onClick={() => {
+                    setClearDataConfirmText('');
+                    setConfirmClearDataOpen(true);
+                  }}
                 >
                   <MaterialIcon name="delete_sweep" className="text-[16px]" />
                   Clear All Data
@@ -2470,33 +2477,34 @@ export default function AdminModule() {
               </>
             );
           })()}
-          {/* Team Color Palette Picker */}
-          <div>
-            <label className="block text-xs font-semibold mb-1.5">
+          {/* Team Color Palette + Interactive Color Wheel & Hex */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold">
               Team Color Theme
             </label>
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-1.5 rounded-lg border border-admin-outline-variant bg-slate-50">
-              {ALL_TEAM_THEMES.map((themeItem) => {
-                const isSelected = (teamForm.themeColor || '') === themeItem.id;
-                return (
-                  <button
-                    key={themeItem.id}
-                    type="button"
-                    onClick={() => setTeamForm((p) => ({ ...p, themeColor: themeItem.id }))}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition text-left ${
-                      isSelected
-                        ? 'bg-white border-purple-600 ring-2 ring-purple-500/25 text-admin-ink'
-                        : 'bg-white/80 border-slate-200 hover:border-slate-300 text-slate-700'
-                    }`}
-                  >
-                    <span
-                      className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/10"
-                      style={{ backgroundColor: themeItem.primary }}
-                    />
-                    <span className="truncate">{themeItem.name}</span>
-                  </button>
-                );
-              })}
+            <div className="rounded-lg border border-admin-outline-variant bg-white p-2.5 space-y-2.5">
+              <ColorWheelPicker
+                value={
+                  /^#[0-9a-f]{6}$/i.test(teamForm.themeColor || '')
+                    ? teamForm.themeColor
+                    : getTeamTheme({ themeColor: teamForm.themeColor }).primary
+                }
+                onChange={(hex) => setTeamForm((p) => ({ ...p, themeColor: hex }))}
+              />
+              <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100">
+                <span className="text-[11px] font-semibold text-admin-ink-variant">Hex:</span>
+                <input
+                  type="text"
+                  maxLength={7}
+                  value={teamForm.themeColor || ''}
+                  onChange={(e) =>
+                    setTeamForm((p) => ({ ...p, themeColor: e.target.value.toUpperCase() }))
+                  }
+                  placeholder="#7C3AED"
+                  aria-label="Hex color code"
+                  className="w-28 rounded-md border border-admin-outline-variant bg-slate-50 px-2.5 py-1 text-xs font-mono uppercase"
+                />
+              </div>
             </div>
           </div>
 
@@ -2636,7 +2644,10 @@ export default function AdminModule() {
       {/* CLEAR ALL DATA CONFIRM MODAL */}
       <ModalWrapper
         open={confirmClearDataOpen}
-        onClose={() => setConfirmClearDataOpen(false)}
+        onClose={() => {
+          setConfirmClearDataOpen(false);
+          setClearDataConfirmText('');
+        }}
         title="Clear All Data"
         maxWidth="max-w-sm"
       >
@@ -2644,16 +2655,38 @@ export default function AdminModule() {
           Clear all workspace data for the entire cohort? This will reset teams, students, tasks,
           and submissions in the database.
         </p>
+        <div className="mt-3">
+          <label className="block text-xs font-semibold text-admin-ink mb-1.5">
+            Type <span className="font-mono text-rose-600">clear all data</span> to confirm
+          </label>
+          <input
+            type="text"
+            value={clearDataConfirmText}
+            onChange={(e) => setClearDataConfirmText(e.target.value)}
+            placeholder="clear all data"
+            autoComplete="off"
+            className="w-full rounded-xl border border-admin-border bg-white px-3 py-2 text-xs sm:text-sm text-admin-ink focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
+          />
+        </div>
         <div className="flex justify-end gap-2 mt-4">
-          <Button3D variant="neutral" size="sm" onClick={() => setConfirmClearDataOpen(false)}>
+          <Button3D
+            variant="neutral"
+            size="sm"
+            onClick={() => {
+              setConfirmClearDataOpen(false);
+              setClearDataConfirmText('');
+            }}
+          >
             Cancel
           </Button3D>
           <Button3D
             variant="danger"
             size="sm"
+            disabled={clearDataConfirmText.trim().toLowerCase() !== 'clear all data'}
             onClick={() => {
               clearAllData();
               setConfirmClearDataOpen(false);
+              setClearDataConfirmText('');
             }}
           >
             Clear All Data

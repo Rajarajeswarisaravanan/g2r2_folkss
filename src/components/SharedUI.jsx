@@ -952,3 +952,117 @@ export function WikiMoreMenu({ items = [], ariaLabel = 'More options', buttonCla
     </div>
   );
 }
+
+function hsvToHex(h, s, v) {
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+export function ColorWheelPicker({ value = '#7C3AED', onChange }) {
+  const canvasRef = useRef(null);
+  const draggingRef = useRef(false);
+  const [brightness, setBrightness] = useState(0.88);
+  const size = 112;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const radius = size / 2;
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const dx = x - radius;
+        const dy = y - radius;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const idx = (y * size + x) * 4;
+        if (dist > radius) {
+          data[idx + 3] = 0;
+          continue;
+        }
+        const sat = Math.min(1, dist / radius);
+        const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+        const hex = hsvToHex(deg, sat, brightness);
+        data[idx] = parseInt(hex.slice(1, 3), 16);
+        data[idx + 1] = parseInt(hex.slice(3, 5), 16);
+        data[idx + 2] = parseInt(hex.slice(5, 7), 16);
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }, [brightness]);
+
+  const pickAt = (clientX, clientY) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const radius = rect.width / 2;
+    const dx = clientX - rect.left - radius;
+    const dy = clientY - rect.top - radius;
+    const dist = Math.min(radius, Math.sqrt(dx * dx + dy * dy));
+    const sat = dist / radius;
+    const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+    onChange?.(hsvToHex(deg, sat, brightness));
+  };
+
+  return (
+    <div className="flex items-center gap-3">
+      <canvas
+        ref={canvasRef}
+        width={size}
+        height={size}
+        onPointerDown={(e) => {
+          draggingRef.current = true;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          pickAt(e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (draggingRef.current) pickAt(e.clientX, e.clientY);
+        }}
+        onPointerUp={() => {
+          draggingRef.current = false;
+        }}
+        onPointerCancel={() => {
+          draggingRef.current = false;
+        }}
+        className="w-24 h-24 sm:w-28 sm:h-28 rounded-full cursor-crosshair shrink-0 touch-none border border-slate-300 shadow-sm"
+        aria-label="Interactive color wheel"
+      />
+      <div className="space-y-1.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span
+            className="h-6 w-6 rounded-full border border-black/15 shrink-0 shadow-xs"
+            style={{ backgroundColor: /^#[0-9a-f]{6}$/i.test(value) ? value : '#7C3AED' }}
+          />
+          <span className="text-xs font-mono font-bold text-slate-800">{value}</span>
+        </div>
+        <label className="block text-[10px] font-semibold text-slate-600">
+          Brightness
+          <input
+            type="range"
+            min="0.35"
+            max="1"
+            step="0.05"
+            value={brightness}
+            onChange={(e) => setBrightness(Number(e.target.value))}
+            className="w-full mt-0.5 accent-purple-600"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}

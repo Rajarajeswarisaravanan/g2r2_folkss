@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
-import { ALL_TEAM_THEMES, getTeamTheme } from '../data/teamThemes';
+import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import { Button3D, ColorWheelPicker, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
 export default function LeadModule() {
   const {
@@ -695,15 +695,6 @@ export default function LeadModule() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={signOut}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-error hover:bg-error-container/50 transition"
-        >
-          <MaterialIcon name="logout" className="text-[16px]" />
-          Sign Out
-        </button>
       </div>
     </div>
   );
@@ -754,12 +745,24 @@ export default function LeadModule() {
             </span>
           </div>
 
-          <NotificationBell
-            notifications={visibleNotifications}
-            onMarkAllRead={markAllNotificationsRead}
-            onNotificationClick={handleNotificationClick}
-            emptyText="No notifications for your team or Global Wiki yet."
-          />
+          <div className="flex items-center gap-2 shrink-0">
+            <NotificationBell
+              notifications={visibleNotifications}
+              onMarkAllRead={markAllNotificationsRead}
+              onNotificationClick={handleNotificationClick}
+              emptyText="No notifications for your team or Global Wiki yet."
+            />
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="h-9 px-2.5 sm:px-3 rounded-lg bg-white border border-outline-variant text-error hover:bg-error-container/40 transition inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <MaterialIcon name="logout" className="text-[17px]" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5 overflow-x-hidden">
@@ -859,8 +862,8 @@ export default function LeadModule() {
                               type="button"
                               onClick={() => setMyTaskFilter(f)}
                               className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${myTaskFilter === f
-                                  ? 'bg-primary text-on-primary'
-                                  : 'text-on-surface-variant hover:text-on-surface'
+                                ? 'bg-primary text-on-primary'
+                                : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
                               {f}
@@ -897,16 +900,16 @@ export default function LeadModule() {
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${task.type === 'Test'
-                                        ? 'bg-secondary-container text-on-secondary-container'
-                                        : 'bg-accent-cyan-soft text-primary'
+                                      ? 'bg-secondary-container text-on-secondary-container'
+                                      : 'bg-accent-cyan-soft text-primary'
                                       }`}
                                   >
                                     {task.type}
                                   </span>
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${isDone
-                                        ? 'bg-success-container text-on-success-container'
-                                        : 'bg-warning-container text-on-warning-container'
+                                      ? 'bg-success-container text-on-success-container'
+                                      : 'bg-warning-container text-on-warning-container'
                                       }`}
                                   >
                                     {task.studentStatus}
@@ -2523,31 +2526,43 @@ export default function LeadModule() {
                       Team Color Customization
                     </h2>
                     <p className="text-xs text-on-surface-variant mt-0.5">
-                      Choose a color theme from the palette for {leadGroup.name}
+                      Choose a color from the color wheel, hex code, or palette for {leadGroup.name}
                     </p>
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                    {ALL_TEAM_THEMES.map((themeItem) => {
-                      const isSelected = leadTheme.id === themeItem.id;
-                      return (
-                        <button
-                          key={themeItem.id}
-                          type="button"
-                          onClick={() => updateTeam(leadGroup.id, { themeColor: themeItem.id })}
-                          className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-left ${
-                            isSelected
-                              ? 'bg-surface border-primary ring-2 ring-primary/25 text-on-surface'
-                              : 'bg-white border-outline-variant hover:border-slate-400 text-on-surface-variant'
-                          }`}
-                        >
-                          <span
-                            className="h-4 w-4 rounded-full shrink-0 border border-black/10"
-                            style={{ backgroundColor: themeItem.primary }}
-                          />
-                          <span className="truncate">{themeItem.name}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="rounded-xl border border-outline-variant bg-surface p-3 space-y-2.5">
+                    <ColorWheelPicker
+                      value={/^#[0-9a-f]{6}$/i.test(customHexInput || '') ? customHexInput : leadTheme.primary}
+                      onChange={(hex) => {
+                        setCustomHexInput(hex);
+                        updateTeam(leadGroup.id, { themeColor: hex });
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-outline-variant">
+                      <span className="text-[11px] font-semibold text-on-surface-variant">Hex:</span>
+                      <input
+                        type="text"
+                        maxLength={7}
+                        value={customHexInput || leadTheme.primary}
+                        onChange={(e) => setCustomHexInput(e.target.value.toUpperCase())}
+                        placeholder="#7C3AED"
+                        aria-label="Hex color code"
+                        className="w-28 rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-mono uppercase"
+                      />
+                      <Button3D
+                        size="sm"
+                        bgColor={leadTheme.primary}
+                        onClick={() => {
+                          const val = (customHexInput || '').trim();
+                          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) {
+                            updateTeam(leadGroup.id, { themeColor: val.toUpperCase() });
+                          } else {
+                            showToast('Enter a valid hex code like #7C3AED.', 'info');
+                          }
+                        }}
+                      >
+                        Apply Hex
+                      </Button3D>
+                    </div>
                   </div>
                 </div>
               )}
@@ -3234,8 +3249,8 @@ export default function LeadModule() {
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${selectedMyTask.studentStatus === 'Completed'
-                    ? 'bg-success-container text-on-success-container'
-                    : 'bg-warning-container text-on-warning-container'
+                  ? 'bg-success-container text-on-success-container'
+                  : 'bg-warning-container text-on-warning-container'
                   }`}
               >
                 {selectedMyTask.studentStatus}
