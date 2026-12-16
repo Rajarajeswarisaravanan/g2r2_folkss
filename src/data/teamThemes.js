@@ -244,7 +244,7 @@ export const TEAM_SHADE_THEMES = [
   },
 ];
 
-const ALL_TEAM_THEMES = [...TEAM_COLOR_THEMES, ...TEAM_SHADE_THEMES];
+export const ALL_TEAM_THEMES = [...TEAM_COLOR_THEMES, ...TEAM_SHADE_THEMES];
 
 const LEGACY_THEME_MAP = {
   sunset: 'orange',

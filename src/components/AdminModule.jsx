@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
-import { getTeamTheme } from '../data/teamThemes';
+import { ALL_TEAM_THEMES, getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
 import { Button3D, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
@@ -58,6 +58,7 @@ export default function AdminModule() {
     leadName: '',
     leadDno: '',
     leadEmail: '',
+    themeColor: '',
   });
   const [teamBusy, setTeamBusy] = useState(false);
   const [teamError, setTeamError] = useState('');
@@ -122,6 +123,10 @@ export default function AdminModule() {
   const [showAdminConfirmPass, setShowAdminConfirmPass] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [profileStudent, setProfileStudent] = useState(null);
+  const [confirmDeleteTalk, setConfirmDeleteTalk] = useState(null);
+  const [confirmDeleteMeetup, setConfirmDeleteMeetup] = useState(null);
+  const [confirmDeleteJob, setConfirmDeleteJob] = useState(null);
+  const [confirmClearDataOpen, setConfirmClearDataOpen] = useState(false);
 
   // Hub state
   const [hubSearch, setHubSearch] = useState('');
@@ -264,6 +269,7 @@ export default function AdminModule() {
       leadName: '',
       leadDno: '',
       leadEmail: '',
+      themeColor: '',
     });
     setTeamModalOpen(true);
   };
@@ -278,6 +284,7 @@ export default function AdminModule() {
       leadName: team.leadName,
       leadDno: team.leadDno || '',
       leadEmail: team.leadEmail || '',
+      themeColor: team.themeColor || '',
     });
     setTeamModalOpen(true);
   };
@@ -544,23 +551,6 @@ export default function AdminModule() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              window.confirm(
-                'Clear all workspace data for the entire cohort? This will reset teams, students, tasks, and submissions in the database.'
-              )
-            ) {
-              clearAllData();
-            }
-          }}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-admin-outline-variant text-[11px] font-semibold text-admin-ink-variant hover:bg-admin-surface-low transition"
-        >
-          <MaterialIcon name="delete_sweep" className="text-[15px]" />
-          Clear All Data
-        </button>
 
         <button
           type="button"
@@ -1510,7 +1500,7 @@ export default function AdminModule() {
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                   <button
                                     type="button"
-                                    onClick={() => deleteTalk(t.id)}
+                                    onClick={() => setConfirmDeleteTalk(t)}
                                     className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
                                   >
                                     Delete
@@ -1548,7 +1538,7 @@ export default function AdminModule() {
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                   <button
                                     type="button"
-                                    onClick={() => deleteTalk(t.id)}
+                                    onClick={() => setConfirmDeleteTalk(t)}
                                     className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
                                   >
                                     Delete
@@ -1647,7 +1637,7 @@ export default function AdminModule() {
                           >
                             <button
                               type="button"
-                              onClick={() => cancelMeetup(m.id)}
+                              onClick={() => setConfirmDeleteMeetup(m)}
                               className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1.5 text-[11px] font-semibold transition"
                             >
                               Delete
@@ -2086,7 +2076,7 @@ export default function AdminModule() {
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => deleteJob(job.id)}
+                                onClick={() => setConfirmDeleteJob(job)}
                                 className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1 text-[10px] font-semibold transition"
                               >
                                 Delete
@@ -2307,6 +2297,25 @@ export default function AdminModule() {
                   </Button3D>
                 </div>
               </form>
+
+              <div className="rounded-2xl bg-white border border-red-200 p-5 shadow-admin-card flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-admin-headline text-sm font-bold text-red-700">
+                    Workspace Data Reset
+                  </h2>
+                  <p className="text-xs text-admin-ink-variant mt-0.5">
+                    Reset all teams, students, tasks, and submissions across the cohort database.
+                  </p>
+                </div>
+                <Button3D
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setConfirmClearDataOpen(true)}
+                >
+                  <MaterialIcon name="delete_sweep" className="text-[16px]" />
+                  Clear All Data
+                </Button3D>
+              </div>
             </div>
           )}
         </main>
@@ -2461,6 +2470,36 @@ export default function AdminModule() {
               </>
             );
           })()}
+          {/* Team Color Palette Picker */}
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">
+              Team Color Theme
+            </label>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-1.5 rounded-lg border border-admin-outline-variant bg-slate-50">
+              {ALL_TEAM_THEMES.map((themeItem) => {
+                const isSelected = (teamForm.themeColor || '') === themeItem.id;
+                return (
+                  <button
+                    key={themeItem.id}
+                    type="button"
+                    onClick={() => setTeamForm((p) => ({ ...p, themeColor: themeItem.id }))}
+                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition text-left ${
+                      isSelected
+                        ? 'bg-white border-purple-600 ring-2 ring-purple-500/25 text-admin-ink'
+                        : 'bg-white/80 border-slate-200 hover:border-slate-300 text-slate-700'
+                    }`}
+                  >
+                    <span
+                      className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/10"
+                      style={{ backgroundColor: themeItem.primary }}
+                    />
+                    <span className="truncate">{themeItem.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {teamError && (
             <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-medium">
               {teamError}
@@ -2509,6 +2548,115 @@ export default function AdminModule() {
             }}
           >
             Delete Team
+          </Button3D>
+        </div>
+      </ModalWrapper>
+
+      {/* DELETE TALKUP CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteTalk)}
+        onClose={() => setConfirmDeleteTalk(null)}
+        title="Delete TalkUp"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-xs sm:text-sm text-admin-ink-variant leading-relaxed">
+          Are you sure you want to delete <strong>{confirmDeleteTalk?.topic}</strong>?
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteTalk(null)}>
+            Cancel
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              if (confirmDeleteTalk) deleteTalk(confirmDeleteTalk.id);
+              setConfirmDeleteTalk(null);
+            }}
+          >
+            Delete
+          </Button3D>
+        </div>
+      </ModalWrapper>
+
+      {/* DELETE MEETUP CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteMeetup)}
+        onClose={() => setConfirmDeleteMeetup(null)}
+        title="Delete Meetup"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-xs sm:text-sm text-admin-ink-variant leading-relaxed">
+          Are you sure you want to delete <strong>{confirmDeleteMeetup?.title}</strong>?
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteMeetup(null)}>
+            Cancel
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              if (confirmDeleteMeetup) cancelMeetup(confirmDeleteMeetup.id);
+              setConfirmDeleteMeetup(null);
+            }}
+          >
+            Delete
+          </Button3D>
+        </div>
+      </ModalWrapper>
+
+      {/* DELETE JOB CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteJob)}
+        onClose={() => setConfirmDeleteJob(null)}
+        title="Delete Job"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-xs sm:text-sm text-admin-ink-variant leading-relaxed">
+          Are you sure you want to delete <strong>{confirmDeleteJob?.title}</strong>?
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteJob(null)}>
+            Cancel
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              if (confirmDeleteJob) deleteJob(confirmDeleteJob.id);
+              setConfirmDeleteJob(null);
+            }}
+          >
+            Delete
+          </Button3D>
+        </div>
+      </ModalWrapper>
+
+      {/* CLEAR ALL DATA CONFIRM MODAL */}
+      <ModalWrapper
+        open={confirmClearDataOpen}
+        onClose={() => setConfirmClearDataOpen(false)}
+        title="Clear All Data"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-xs sm:text-sm text-admin-ink-variant leading-relaxed">
+          Clear all workspace data for the entire cohort? This will reset teams, students, tasks,
+          and submissions in the database.
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button3D variant="neutral" size="sm" onClick={() => setConfirmClearDataOpen(false)}>
+            Cancel
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              clearAllData();
+              setConfirmClearDataOpen(false);
+            }}
+          >
+            Clear All Data
           </Button3D>
         </div>
       </ModalWrapper>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
-import { getTeamTheme } from '../data/teamThemes';
+import { ALL_TEAM_THEMES, getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
 import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
 
@@ -37,6 +37,7 @@ export default function LeadModule() {
     addStudentToTeam,
     addOrUpdateStudentUser,
     removeStudentFromTeam,
+    updateTeam,
     updateLeadProfile,
     markAllNotificationsRead,
     signOut,
@@ -64,6 +65,10 @@ export default function LeadModule() {
     skillsText: '',
   });
   const [confirmDeleteJobId, setConfirmDeleteJobId] = useState(null);
+  const [confirmDeleteBuildId, setConfirmDeleteBuildId] = useState(null);
+  const [confirmDeleteSkill, setConfirmDeleteSkill] = useState(null);
+  const [confirmCancelMeetupId, setConfirmCancelMeetupId] = useState(null);
+  const [selectedSkillForJobs, setSelectedSkillForJobs] = useState(null);
 
   // Skills states
   const [addSkillOpen, setAddSkillOpen] = useState(false);
@@ -1030,7 +1035,7 @@ export default function LeadModule() {
                               )}
                               <button
                                 type="button"
-                                onClick={() => deleteBuild(b.id)}
+                                onClick={() => setConfirmDeleteBuildId(b.id)}
                                 className="text-xs font-semibold text-error hover:underline"
                               >
                                 Delete
@@ -1402,7 +1407,16 @@ export default function LeadModule() {
                   {groupSkills.map((sk) => (
                     <div
                       key={sk.id}
-                      className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedSkillForJobs(sk)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedSkillForJobs(sk);
+                        }
+                      }}
+                      className="rounded-xl bg-surface-bright border border-outline-variant hover:border-primary/50 p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0 cursor-pointer transition"
                     >
                       <div className="min-w-0">
                         <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
@@ -1413,16 +1427,22 @@ export default function LeadModule() {
                         </h2>
                       </div>
 
-                      <div className="flex items-center justify-start">
+                      <div className="flex items-center justify-between gap-1">
                         <button
                           type="button"
-                          onClick={() => deleteSkill(sk.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteSkill(sk);
+                          }}
                           aria-label={`Delete ${sk.name}`}
                           title="Delete skill"
                           className="text-on-surface-variant hover:text-error inline-flex items-center justify-center rounded p-0.5 transition"
                         >
                           <MaterialIcon name="delete" className="text-[16px]" />
                         </button>
+                        <span className="text-[10px] font-semibold text-primary">
+                          Jobs →
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1960,7 +1980,7 @@ export default function LeadModule() {
                       setNewMeetupOpen(true);
                     }}
                     onUpdateMeetup={updateMeetup}
-                    onCancelMeetup={cancelMeetup}
+                    onCancelMeetup={(id) => setConfirmCancelMeetupId(id)}
                   />
                 </div>
               )}
@@ -2495,6 +2515,42 @@ export default function LeadModule() {
                   <Button3D type="submit">Save Profile &amp; Password</Button3D>
                 </div>
               </form>
+
+              {leadGroup && (
+                <div className="rounded-2xl bg-surface-bright border border-outline-variant p-5 sm:p-6 space-y-3">
+                  <div>
+                    <h2 className="font-headline text-base font-bold text-on-surface">
+                      Team Color Customization
+                    </h2>
+                    <p className="text-xs text-on-surface-variant mt-0.5">
+                      Choose a color theme from the palette for {leadGroup.name}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {ALL_TEAM_THEMES.map((themeItem) => {
+                      const isSelected = leadTheme.id === themeItem.id;
+                      return (
+                        <button
+                          key={themeItem.id}
+                          type="button"
+                          onClick={() => updateTeam(leadGroup.id, { themeColor: themeItem.id })}
+                          className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-left ${
+                            isSelected
+                              ? 'bg-surface border-primary ring-2 ring-primary/25 text-on-surface'
+                              : 'bg-white border-outline-variant hover:border-slate-400 text-on-surface-variant'
+                          }`}
+                        >
+                          <span
+                            className="h-4 w-4 rounded-full shrink-0 border border-black/10"
+                            style={{ backgroundColor: themeItem.primary }}
+                          />
+                          <span className="truncate">{themeItem.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </main>
@@ -2648,6 +2704,159 @@ export default function LeadModule() {
             Delete
           </button>
         </div>
+      </ModalWrapper>
+
+      {/* DELETE BUILD CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteBuildId)}
+        onClose={() => setConfirmDeleteBuildId(null)}
+        title="Delete Build"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-on-surface-variant">
+            Are you sure you want to delete this showcased build?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteBuildId(null)}>
+              Cancel
+            </Button3D>
+            <Button3D
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                deleteBuild(confirmDeleteBuildId);
+                setConfirmDeleteBuildId(null);
+              }}
+            >
+              Delete
+            </Button3D>
+          </div>
+        </div>
+      </ModalWrapper>
+
+      {/* DELETE SKILL CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteSkill)}
+        onClose={() => setConfirmDeleteSkill(null)}
+        title="Delete Skill"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-on-surface-variant">
+            Delete <strong>{confirmDeleteSkill?.name}</strong> from your group&apos;s Skills Catalog?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteSkill(null)}>
+              Cancel
+            </Button3D>
+            <Button3D
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                if (confirmDeleteSkill) deleteSkill(confirmDeleteSkill.id);
+                setConfirmDeleteSkill(null);
+              }}
+            >
+              Delete
+            </Button3D>
+          </div>
+        </div>
+      </ModalWrapper>
+
+      {/* CANCEL MEETUP CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmCancelMeetupId)}
+        onClose={() => setConfirmCancelMeetupId(null)}
+        title="Delete Meetup"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-on-surface-variant">
+            Are you sure you want to delete this scheduled meetup?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setConfirmCancelMeetupId(null)}>
+              Cancel
+            </Button3D>
+            <Button3D
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                cancelMeetup(confirmCancelMeetupId);
+                setConfirmCancelMeetupId(null);
+              }}
+            >
+              Delete
+            </Button3D>
+          </div>
+        </div>
+      </ModalWrapper>
+
+      {/* SKILL RELATED JOBS MODAL */}
+      <ModalWrapper
+        open={Boolean(selectedSkillForJobs)}
+        onClose={() => setSelectedSkillForJobs(null)}
+        title={selectedSkillForJobs ? `Jobs for ${selectedSkillForJobs.name}` : 'Related Jobs'}
+        subtitle={selectedSkillForJobs?.category || 'Skills Catalog'}
+        maxWidth="max-w-lg"
+      >
+        {selectedSkillForJobs &&
+          (() => {
+            const targetName = String(selectedSkillForJobs.name || '').trim().toLowerCase();
+            const matchingJobs = (data.jobs || []).filter((j) => {
+              const inSkills = (j.skills || []).some(
+                (s) => String(s || '').trim().toLowerCase() === targetName
+              );
+              const inText =
+                (j.title || '').toLowerCase().includes(targetName) ||
+                (j.description || '').toLowerCase().includes(targetName);
+              return (j.groupId === leadGroupId || inSkills) && (inSkills || inText);
+            });
+            return matchingJobs.length === 0 ? (
+              <p className="text-sm text-on-surface-variant py-3 text-center">
+                No jobs posted for &ldquo;{selectedSkillForJobs.name}&rdquo; yet.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                {matchingJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    className="rounded-xl border border-outline-variant bg-surface p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="font-headline text-sm font-bold text-on-surface">
+                          {job.title}
+                        </h4>
+                        <p className="text-xs text-on-surface-variant">
+                          {job.company} · {job.location}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary shrink-0">
+                        {job.type || 'Full-time'}
+                      </span>
+                    </div>
+                    {job.description && (
+                      <p className="text-xs text-on-surface-variant">{job.description}</p>
+                    )}
+                    {job.link && (
+                      <div className="pt-1">
+                        <a
+                          href={job.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          Apply / View Role ↗
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
       </ModalWrapper>
 
       {/* ADD STUDENT TO TEAM MODAL (Recommend from Student Management, no password shown) */}

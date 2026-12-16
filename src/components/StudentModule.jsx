@@ -103,6 +103,8 @@ export default function StudentModule() {
   const [taskFilter, setTaskFilter] = useState('All'); // 'All' | 'New Task' | 'Completed'
   const [selectedTask, setSelectedTask] = useState(null);
   const [showcaseOpen, setShowcaseOpen] = useState(false);
+  const [confirmDeleteBuildId, setConfirmDeleteBuildId] = useState(null);
+  const [selectedSkillForJobs, setSelectedSkillForJobs] = useState(null);
 
   // Task submission form
   const [evLink, setEvLink] = useState('');
@@ -1329,7 +1331,7 @@ export default function StudentModule() {
                             )}
                             <button
                               type="button"
-                              onClick={() => deleteBuild(b.id)}
+                              onClick={() => setConfirmDeleteBuildId(b.id)}
                               className="text-xs font-semibold text-error hover:underline"
                             >
                               Delete
@@ -1751,9 +1753,11 @@ export default function StudentModule() {
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
                   {groupSkills.map((sk) => (
-                    <div
+                    <button
                       key={sk.id}
-                      className="rounded-xl bg-surface-bright border border-outline-variant p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0"
+                      type="button"
+                      onClick={() => setSelectedSkillForJobs(sk)}
+                      className="text-left rounded-xl bg-surface-bright border border-outline-variant hover:border-primary/50 p-2.5 shadow-subtle flex flex-col justify-between gap-2 min-h-[76px] min-w-0 transition"
                     >
                       <div className="min-w-0">
                         <span className="block text-[10px] font-semibold uppercase tracking-wide text-outline truncate">
@@ -1768,7 +1772,10 @@ export default function StudentModule() {
                           </p>
                         )}
                       </div>
-                    </div>
+                      <span className="text-[10px] font-semibold text-primary">
+                        View jobs →
+                      </span>
+                    </button>
                   ))}
                 </div>
               )}
@@ -2490,6 +2497,101 @@ export default function StudentModule() {
             </button>
           </div>
         </form>
+      </ModalWrapper>
+
+      {/* DELETE BUILD CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteBuildId)}
+        onClose={() => setConfirmDeleteBuildId(null)}
+        title="Delete Build"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-on-surface-variant">
+            Are you sure you want to delete this showcased build?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteBuildId(null)}>
+              Cancel
+            </Button3D>
+            <Button3D
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                deleteBuild(confirmDeleteBuildId);
+                setConfirmDeleteBuildId(null);
+              }}
+            >
+              Delete
+            </Button3D>
+          </div>
+        </div>
+      </ModalWrapper>
+
+      {/* SKILL RELATED JOBS MODAL */}
+      <ModalWrapper
+        open={Boolean(selectedSkillForJobs)}
+        onClose={() => setSelectedSkillForJobs(null)}
+        title={selectedSkillForJobs ? `Jobs for ${selectedSkillForJobs.name}` : 'Related Jobs'}
+        subtitle={selectedSkillForJobs?.category || 'Skills Catalog'}
+        maxWidth="max-w-lg"
+      >
+        {selectedSkillForJobs &&
+          (() => {
+            const targetName = String(selectedSkillForJobs.name || '').trim().toLowerCase();
+            const matchingJobs = (data.jobs || []).filter((j) => {
+              const inSkills = (j.skills || []).some(
+                (s) => String(s || '').trim().toLowerCase() === targetName
+              );
+              const inText =
+                (j.title || '').toLowerCase().includes(targetName) ||
+                (j.description || '').toLowerCase().includes(targetName);
+              return (j.groupId === activeGroupId || inSkills) && (inSkills || inText);
+            });
+            return matchingJobs.length === 0 ? (
+              <p className="text-sm text-on-surface-variant py-3 text-center">
+                No jobs posted for &ldquo;{selectedSkillForJobs.name}&rdquo; yet.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                {matchingJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    className="rounded-xl border border-outline-variant bg-surface p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="font-headline text-sm font-bold text-on-surface">
+                          {job.title}
+                        </h4>
+                        <p className="text-xs text-on-surface-variant">
+                          {job.company} · {job.location}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary shrink-0">
+                        {job.type || 'Full-time'}
+                      </span>
+                    </div>
+                    {job.description && (
+                      <p className="text-xs text-on-surface-variant">{job.description}</p>
+                    )}
+                    {job.link && (
+                      <div className="pt-1">
+                        <a
+                          href={job.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          Apply / View Role ↗
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
       </ModalWrapper>
     </div>
   );

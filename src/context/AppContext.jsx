@@ -2540,7 +2540,7 @@ export function AppProvider({ children }) {
     );
   };
 
-  const addTeam = async ({ name, leadName, leadEmail, leadDno, temporaryPassword, description = '' }) => {
+  const addTeam = async ({ name, leadName, leadEmail, leadDno, temporaryPassword, description = '', themeColor: customThemeColor = '' }) => {
     const cleanTeamName = String(name || '').trim();
     if (!cleanTeamName) {
       return { ok: false, error: 'Team name is required.' };
@@ -2570,7 +2570,7 @@ export function AppProvider({ children }) {
     }
 
     const teamCode = generateUniqueTeamCode(mergedData.teams);
-    const themeColor = pickRandomTeamTheme(mergedData.teams);
+    const themeColor = customThemeColor || pickRandomTeamTheme(mergedData.teams);
 
     if (isSupabaseConfigured && supabase && authUser) {
       const { data: fnData, error: fnErr } = await supabase.functions.invoke('create-team-lead', {
