@@ -1,9 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, ColorWheelPicker, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import {
+  Button3D,
+  ColorWheelPicker,
+  MaterialIcon,
+  MobileBottomNav,
+  ModalWrapper,
+  NotificationBell,
+  UserAvatar,
+  compressImageToAvatarDataUrl,
+} from './SharedUI';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -128,6 +137,7 @@ export default function AdminModule() {
   const [confirmDeleteJob, setConfirmDeleteJob] = useState(null);
   const [confirmClearDataOpen, setConfirmClearDataOpen] = useState(false);
   const [clearDataConfirmText, setClearDataConfirmText] = useState('');
+  const adminPhotoInputRef = useRef(null);
 
   // Hub state
   const [hubSearch, setHubSearch] = useState('');
@@ -397,16 +407,16 @@ export default function AdminModule() {
     <div className="flex flex-col h-full bg-white border-r border-admin-outline-variant">
       <div className="p-4 border-b border-admin-outline-variant flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+          <span className="h-9 w-9 rounded-xl bg-admin-surface-low overflow-hidden border border-admin-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
-              src="/icons/logo.jpeg"
-              alt="g2r2 folks logo"
-              className="h-full w-full object-cover"
+              src="/icons/eagle-logo.png"
+              alt="EagleX Assemble logo"
+              className="h-full w-full object-contain"
             />
           </span>
           <div>
             <span className="font-admin-headline font-bold text-sm text-admin-ink block leading-none">
-              G2R2 Folks
+              EagleX Assemble
             </span>
             <span className="text-[11px] font-semibold text-admin-ink-variant">
               Admin Portal
@@ -540,9 +550,13 @@ export default function AdminModule() {
 
       <div className="p-3 border-t border-admin-outline-variant space-y-2.5">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="h-9 w-9 rounded-full bg-admin-inverse text-white text-xs font-bold flex items-center justify-center shrink-0">
-            {profile?.initials || 'PA'}
-          </div>
+          <UserAvatar
+            photoUrl={data.adminConfig?.photoUrl}
+            initials={profile?.initials || 'PA'}
+            name={profile?.full_name || data.adminConfig?.name || 'Program Admin'}
+            sizeClass="h-9 w-9"
+            className="bg-admin-inverse text-white"
+          />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-admin-ink truncate">
               {profile?.full_name || data.adminConfig?.name || 'Program Admin'}
@@ -552,6 +566,17 @@ export default function AdminModule() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            signOut();
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-error bg-error-container/30 hover:bg-error-container/60 transition"
+        >
+          <MaterialIcon name="logout" className="text-[17px]" />
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -588,7 +613,7 @@ export default function AdminModule() {
               <MaterialIcon name="menu" />
             </button>
             <span className="font-admin-headline font-bold text-sm text-admin-ink">
-              G2R2 Folks Admin
+              EagleX Assemble Admin
             </span>
           </div>
 
@@ -612,7 +637,7 @@ export default function AdminModule() {
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
+        <main className="flex-1 p-3 pb-20 sm:p-5 sm:pb-20 lg:p-6 lg:pb-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
           {/* SCREEN B: STUDENTS & TEAMS */}
           {adminPage === 'teams' && (
             <div className="space-y-4 sm:space-y-5 animate-surface-enter">
@@ -1010,9 +1035,13 @@ export default function AdminModule() {
                               className="cursor-pointer rounded-2xl bg-white border border-admin-outline-variant p-4 shadow-admin-card hover:border-admin-primary/50 transition space-y-3"
                             >
                               <div className="flex items-center gap-3">
-                                <span className="h-10 w-10 rounded-full bg-admin-navy text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                  {stu.initials}
-                                </span>
+                                <UserAvatar
+                                  photoUrl={stu.photoUrl}
+                                  initials={stu.initials}
+                                  name={stu.name}
+                                  sizeClass="h-10 w-10"
+                                  className="bg-admin-navy text-white"
+                                />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5">
                                     <h3 className="text-sm font-bold text-admin-ink truncate">
@@ -2161,6 +2190,83 @@ export default function AdminModule() {
                 }}
                 className="rounded-xl bg-white border border-admin-outline-variant p-4 sm:p-5 shadow-admin-card space-y-4"
               >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-admin-outline-variant">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <UserAvatar
+                      photoUrl={data.adminConfig?.photoUrl}
+                      initials={profile?.initials || 'PA'}
+                      name={profile?.full_name || data.adminConfig?.name || 'Program Admin'}
+                      sizeClass="h-14 w-14"
+                      textClass="text-base"
+                      roundedClass="rounded-2xl"
+                      className="bg-admin-inverse text-white shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-admin-headline text-sm sm:text-base font-bold text-admin-ink truncate">
+                        {profile?.full_name || data.adminConfig?.name || 'Program Admin'}
+                      </h2>
+                      <p className="text-xs font-admin-mono text-admin-ink-variant truncate">
+                        @{data.adminConfig?.username || 'admin'} · Administrator
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={adminPhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setAdminProfError('');
+                        setAdminProfSuccess('');
+                        try {
+                          const dataUrl = await compressImageToAvatarDataUrl(file);
+                          const res = await updateAdminProfile({ photoUrl: dataUrl });
+                          if (!res?.ok) {
+                            setAdminProfError(res?.error || 'Could not save photo.');
+                          } else {
+                            setAdminProfSuccess('Profile photo updated.');
+                          }
+                        } catch (err) {
+                          setAdminProfError(err.message || 'Could not process image.');
+                        }
+                      }}
+                    />
+                    <Button3D
+                      type="button"
+                      variant="neutral"
+                      size="sm"
+                      onClick={() => adminPhotoInputRef.current?.click()}
+                    >
+                      <MaterialIcon name="photo_camera" className="text-[15px]" />
+                      {data.adminConfig?.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                    </Button3D>
+                    {data.adminConfig?.photoUrl && (
+                      <Button3D
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={async () => {
+                          setAdminProfError('');
+                          setAdminProfSuccess('');
+                          const res = await updateAdminProfile({ photoUrl: '' });
+                          if (!res?.ok) {
+                            setAdminProfError(res?.error || 'Could not remove photo.');
+                          } else {
+                            setAdminProfSuccess('Profile photo removed.');
+                          }
+                        }}
+                      >
+                        <MaterialIcon name="delete" className="text-[15px]" />
+                        Remove
+                      </Button3D>
+                    )}
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold mb-1">Full Name *</label>
                   <input
@@ -2295,7 +2401,16 @@ export default function AdminModule() {
                   <Button3D
                     type="submit"
                     variant="purple"
-                    disabled={adminProfBusy}
+                    disabled={
+                      adminProfBusy ||
+                      (adminProfForm.name.trim() ===
+                        (profile?.full_name || data.adminConfig?.name || 'Program Admin').trim() &&
+                        adminProfForm.username.trim().toLowerCase() ===
+                          (data.adminConfig?.username || 'admin').trim().toLowerCase() &&
+                        !adminProfForm.newPassword &&
+                        !adminProfForm.confirmPassword &&
+                        !adminProfForm.currentPassword)
+                    }
                   >
                     {adminProfBusy ? 'Saving...' : 'Save Profile'}
                   </Button3D>
@@ -3655,6 +3770,31 @@ export default function AdminModule() {
           </div>
         </form>
       </ModalWrapper>
+
+      <MobileBottomNav
+        activeKey={adminPage}
+        accentColor="#6D28D9"
+        items={[
+          { key: 'teams', label: 'Teams', icon: 'teams', onClick: () => setAdminPage('teams') },
+          { key: 'students', label: 'Students', icon: 'students', onClick: () => setAdminPage('students') },
+          { key: 'hub', label: 'Hub', icon: 'hub', onClick: () => setAdminPage('hub') },
+          {
+            key: 'profile',
+            label: 'Profile',
+            icon: 'profile',
+            onClick: () => {
+              setAdminProfForm({
+                name: profile?.full_name || data.adminConfig?.name || 'Program Admin',
+                username: data.adminConfig?.username || 'admin',
+                currentPassword: '',
+                newPassword: '',
+                confirmPassword: '',
+              });
+              setAdminPage('profile');
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

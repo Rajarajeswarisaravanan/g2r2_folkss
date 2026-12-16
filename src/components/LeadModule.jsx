@@ -1,8 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getLocalTodayIso, useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, ColorWheelPicker, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import {
+  Button3D,
+  ColorWheelPicker,
+  GroupCalendar,
+  MaterialIcon,
+  MobileBottomNav,
+  ModalWrapper,
+  NotificationBell,
+  UserAvatar,
+  compressImageToAvatarDataUrl,
+} from './SharedUI';
 
 export default function LeadModule() {
   const {
@@ -133,6 +143,7 @@ export default function LeadModule() {
   const [leadProfError, setLeadProfError] = useState('');
   const [leadProfSaved, setLeadProfSaved] = useState(false);
   const [customHexInput, setCustomHexInput] = useState('');
+  const leadPhotoInputRef = useRef(null);
 
   const leadTheme = getTeamTheme(leadGroup);
   const leadActor = {
@@ -143,6 +154,7 @@ export default function LeadModule() {
       leadGroup?.leadName ||
       'Team Lead',
     dno: linkedStudentForLead?.dno || leadGroup?.leadDno || '',
+    photoUrl: linkedStudentForLead?.photoUrl || leadGroup?.leadPhotoUrl || '',
     role: 'Team Lead',
     groups: leadGroup ? [leadGroup] : [],
   };
@@ -510,16 +522,16 @@ export default function LeadModule() {
         style={{ borderColor: leadTheme.border }}
       >
         <div className="flex items-center gap-2.5">
-          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+          <span className="h-9 w-9 rounded-xl bg-surface overflow-hidden border border-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
-              src="/icons/logo.jpeg"
-              alt="g2r2 folks logo"
-              className="h-full w-full object-cover"
+              src="/icons/eagle-logo.png"
+              alt="EagleX Assemble logo"
+              className="h-full w-full object-contain"
             />
           </span>
           <div>
             <span className="font-display font-bold text-sm text-on-surface block">
-              g2r2 folks
+              EagleX Assemble
             </span>
             <span
               className="text-[10px] font-bold tracking-wider uppercase"
@@ -676,17 +688,18 @@ export default function LeadModule() {
         style={{ borderColor: leadTheme.border }}
       >
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div
-            className="h-9 w-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0"
-            style={{ background: leadTheme.gradient, color: leadTheme.onPrimary || '#FFFFFF' }}
-          >
-            {(leadGroup?.leadName || 'TL')
+          <UserAvatar
+            photoUrl={leadActor.photoUrl}
+            initials={(leadGroup?.leadName || 'TL')
               .split(/\s+/)
               .map((p) => p[0] || '')
               .join('')
               .slice(0, 2)
               .toUpperCase()}
-          </div>
+            name={profile?.full_name || leadGroup?.leadName || 'Team Lead'}
+            sizeClass="h-9 w-9"
+            style={{ background: leadTheme.gradient, color: leadTheme.onPrimary || '#FFFFFF' }}
+          />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-on-surface truncate">
               {profile?.full_name || leadGroup?.leadName || 'Team Lead'}
@@ -696,6 +709,17 @@ export default function LeadModule() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            signOut();
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-error bg-error-container/30 hover:bg-error-container/60 transition"
+        >
+          <MaterialIcon name="logout" className="text-[17px]" />
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -766,7 +790,7 @@ export default function LeadModule() {
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5 overflow-x-hidden">
+        <main className="flex-1 p-3 pb-20 sm:p-5 sm:pb-20 lg:p-6 lg:pb-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5 overflow-x-hidden">
           {/* SCREEN 3A: MY TASKS */}
           {leadPage === 'mytasks' && (
             <div className="space-y-4 sm:space-y-6 animate-surface-enter">
@@ -1135,15 +1159,20 @@ export default function LeadModule() {
                                 className="px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-3 items-start bg-surface hover:bg-surface-bright transition text-xs"
                               >
                                 <div className="md:col-span-3 flex items-center gap-2.5 min-w-0">
-                                  <span
-                                    className="h-7 w-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                                  <UserAvatar
+                                    photoUrl={
+                                      data.students.find((s) => s.name === item.memberName)?.photoUrl ||
+                                      (leadGroup?.leadName === item.memberName ? leadGroup?.leadPhotoUrl : '')
+                                    }
+                                    initials={item.memberInitials}
+                                    name={item.memberName}
+                                    sizeClass="h-7 w-7"
+                                    textClass="text-[11px]"
                                     style={{
                                       background: leadTheme.gradient,
                                       color: leadTheme.onPrimary || '#FFFFFF',
                                     }}
-                                  >
-                                    {item.memberInitials}
-                                  </span>
+                                  />
                                   <div className="min-w-0">
                                     <p className="font-semibold text-on-surface truncate">
                                       {item.memberName}
@@ -1726,9 +1755,16 @@ export default function LeadModule() {
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2.5">
-                                  <span className="h-9 w-9 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">
-                                    {sub.studentInitials}
-                                  </span>
+                                  <UserAvatar
+                                    photoUrl={
+                                      data.students.find((s) => s.id === sub.studentId || s.name === sub.studentName)?.photoUrl ||
+                                      ''
+                                    }
+                                    initials={sub.studentInitials}
+                                    name={sub.studentName}
+                                    sizeClass="h-9 w-9"
+                                    className="bg-primary text-white"
+                                  />
                                   <div>
                                     <p className="text-sm font-bold text-on-surface">
                                       {sub.studentName}{' '}
@@ -2224,15 +2260,17 @@ export default function LeadModule() {
                     >
                       <div className="flex items-start sm:items-center justify-between gap-1.5 sm:gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span
-                            className="h-7 w-7 sm:h-8 sm:w-8 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center shrink-0"
+                          <UserAvatar
+                            photoUrl={mem.photoUrl}
+                            initials={mem.initials}
+                            name={mem.name}
+                            sizeClass="h-7 w-7 sm:h-8 sm:w-8"
+                            textClass="text-[10px] sm:text-[11px]"
                             style={{
                               background: leadTheme.gradient,
                               color: leadTheme.onPrimary || '#FFFFFF',
                             }}
-                          >
-                            {mem.initials}
-                          </span>
+                          />
                           <div className="min-w-0">
                             <h2 className="font-headline text-xs sm:text-sm font-bold text-on-surface truncate">
                               {mem.name}
@@ -2345,28 +2383,89 @@ export default function LeadModule() {
                 }}
                 className="rounded-2xl bg-surface-bright border border-outline-variant p-6 shadow-subtle space-y-5"
               >
-                <div className="flex items-center gap-3 pb-4 border-b border-outline-variant">
-                  <div
-                    className="h-12 w-12 rounded-2xl font-bold flex items-center justify-center text-base shadow-sm"
-                    style={{
-                      background: leadTheme.gradient,
-                      color: leadTheme.onPrimary || '#FFFFFF',
-                    }}
-                  >
-                    {(leadActor.name || 'TL')
-                      .split(/\s+/)
-                      .map((p) => p[0] || '')
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <UserAvatar
+                      photoUrl={leadActor.photoUrl}
+                      initials={(leadActor.name || 'TL')
+                        .split(/\s+/)
+                        .map((p) => p[0] || '')
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                      name={leadActor.name || 'Team Lead'}
+                      sizeClass="h-14 w-14"
+                      textClass="text-base"
+                      roundedClass="rounded-2xl"
+                      className="shadow-sm"
+                      style={{
+                        background: leadTheme.gradient,
+                        color: leadTheme.onPrimary || '#FFFFFF',
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-headline text-base font-bold text-on-surface truncate">
+                        {leadActor.name || 'Team Lead'}
+                      </h2>
+                      <p className="text-xs text-on-surface-variant font-mono">
+                        D.No: {leadActor.dno || '—'} · Team Lead ({leadGroup?.name || 'Cohort'})
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-headline text-base font-bold text-on-surface">
-                      {leadActor.name || 'Team Lead'}
-                    </h2>
-                    <p className="text-xs text-on-surface-variant font-mono">
-                      D.No: {leadActor.dno || '—'} · Team Lead ({leadGroup?.name || 'Cohort'})
-                    </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={leadPhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setLeadProfError('');
+                        setLeadProfSaved(false);
+                        try {
+                          const dataUrl = await compressImageToAvatarDataUrl(file);
+                          const res = await updateLeadProfile({ photoUrl: dataUrl });
+                          if (!res?.ok) {
+                            setLeadProfError(res?.error || 'Could not update photo.');
+                          } else {
+                            setLeadProfSaved(true);
+                          }
+                        } catch (err) {
+                          setLeadProfError(err.message || 'Could not process image.');
+                        }
+                      }}
+                    />
+                    <Button3D
+                      type="button"
+                      variant="neutral"
+                      size="sm"
+                      onClick={() => leadPhotoInputRef.current?.click()}
+                    >
+                      <MaterialIcon name="photo_camera" className="text-[15px]" />
+                      {leadActor.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                    </Button3D>
+                    {leadActor.photoUrl && (
+                      <Button3D
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={async () => {
+                          setLeadProfError('');
+                          setLeadProfSaved(false);
+                          const res = await updateLeadProfile({ photoUrl: '' });
+                          if (!res?.ok) {
+                            setLeadProfError(res?.error || 'Could not remove photo.');
+                          } else {
+                            setLeadProfSaved(true);
+                          }
+                        }}
+                      >
+                        <MaterialIcon name="delete" className="text-[15px]" />
+                        Remove
+                      </Button3D>
+                    )}
                   </div>
                 </div>
 
@@ -2516,7 +2615,17 @@ export default function LeadModule() {
                 )}
 
                 <div className="flex justify-end">
-                  <Button3D type="submit">Save Profile &amp; Password</Button3D>
+                  <Button3D
+                    type="submit"
+                    disabled={
+                      leadProfForm.name.trim() === (leadActor.name || 'Team Lead').trim() &&
+                      !leadProfForm.newPassword &&
+                      !leadProfForm.confirmPassword &&
+                      !leadProfForm.currentPassword
+                    }
+                  >
+                    Save Profile &amp; Password
+                  </Button3D>
                 </div>
               </form>
 
@@ -3557,6 +3666,17 @@ export default function LeadModule() {
             );
           })()}
       </ModalWrapper>
+
+      <MobileBottomNav
+        activeKey={leadPage}
+        accentColor={leadTheme.primary}
+        items={[
+          { key: 'mytasks', label: 'My Tasks', icon: 'mytasks', onClick: () => setLeadPage('mytasks') },
+          { key: 'progress', label: 'Team Progress', icon: 'progress', onClick: () => setLeadPage('progress') },
+          { key: 'hub', label: 'Hub', icon: 'hub', onClick: () => setLeadPage('hub') },
+          { key: 'profile', label: 'Profile', icon: 'profile', onClick: () => setLeadPage('profile') },
+        ]}
+      />
     </div>
   );
 }

@@ -1,8 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getTeamTheme } from '../data/teamThemes';
 import GlobalWikiSection from './GlobalWikiSection';
-import { Button3D, GroupCalendar, MaterialIcon, ModalWrapper, NotificationBell } from './SharedUI';
+import {
+  Button3D,
+  GroupCalendar,
+  MaterialIcon,
+  MobileBottomNav,
+  ModalWrapper,
+  NotificationBell,
+  UserAvatar,
+  compressImageToAvatarDataUrl,
+} from './SharedUI';
 
 function GroupSwitcherChip({ groups, activeGroup, onSelectGroup, onAllGroups }) {
   const [open, setOpen] = useState(false);
@@ -105,6 +114,7 @@ export default function StudentModule() {
   const [showcaseOpen, setShowcaseOpen] = useState(false);
   const [confirmDeleteBuildId, setConfirmDeleteBuildId] = useState(null);
   const [selectedSkillForJobs, setSelectedSkillForJobs] = useState(null);
+  const studentPhotoInputRef = useRef(null);
 
   // Task submission form
   const [evLink, setEvLink] = useState('');
@@ -452,17 +462,17 @@ export default function StudentModule() {
         style={activeGroup ? { borderColor: activeTheme.border } : { borderColor: '#E9DDFB' }}
       >
         <div className="flex items-center gap-2.5">
-          <span className="h-9 w-9 rounded-xl bg-black overflow-hidden border border-black/10 flex items-center justify-center shadow-sm shrink-0">
+          <span className="h-9 w-9 rounded-xl bg-surface overflow-hidden border border-outline-variant flex items-center justify-center shadow-sm shrink-0 p-0.5">
             <img
-              src="/icons/logo.jpeg"
-              alt="g2r2 folks logo"
-              className="h-full w-full object-cover"
+              src="/icons/eagle-logo.png"
+              alt="EagleX Assemble logo"
+              className="h-full w-full object-contain"
             />
           </span>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm text-on-surface">
-                g2r2 folks
+                EagleX Assemble
               </span>
               <span
                 className="px-2 py-0.5 rounded-full text-[10px] font-semibold"
@@ -782,15 +792,16 @@ export default function StudentModule() {
 
       <div className="p-3 border-t border-outline-variant space-y-2.5">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div
-            className="h-9 w-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0"
+          <UserAvatar
+            photoUrl={currentStudent?.photoUrl}
+            initials={currentStudent?.initials}
+            name={currentStudent?.name}
+            sizeClass="h-9 w-9"
             style={{
               backgroundColor: activeGroup ? activeTheme.primary : '#0B193C',
               color: activeGroup ? activeTheme.onPrimary || '#FFFFFF' : '#FFFFFF',
             }}
-          >
-            {currentStudent?.initials}
-          </div>
+          />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-on-surface truncate">
               {currentStudent?.name}
@@ -800,6 +811,17 @@ export default function StudentModule() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            signOut();
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-error bg-error-container/30 hover:bg-error-container/60 transition"
+        >
+          <MaterialIcon name="logout" className="text-[17px]" />
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -856,7 +878,7 @@ export default function StudentModule() {
               className="font-display font-bold text-sm truncate"
               style={{ color: activeGroup ? activeTheme.dark : '#6D28D9' }}
             >
-              {activeGroup ? activeGroup.name : 'g2r2 folks'}
+              {activeGroup ? activeGroup.name : 'EagleX Assemble'}
             </span>
           </div>
 
@@ -880,7 +902,7 @@ export default function StudentModule() {
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
+        <main className="flex-1 p-3 pb-20 sm:p-5 sm:pb-20 lg:p-6 lg:pb-6 max-w-6xl w-full mx-auto space-y-4 sm:space-y-5">
           {/* SCREEN 2A: OVERVIEW (MY GROUPS) */}
           {studentPage === 'overview' && (
             <div className="space-y-4 sm:space-y-5 animate-surface-enter">
@@ -1429,15 +1451,20 @@ export default function StudentModule() {
                               className="px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-3 items-start bg-surface hover:bg-surface-bright transition text-xs"
                             >
                               <div className="md:col-span-3 flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className="h-7 w-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0"
+                                <UserAvatar
+                                  photoUrl={
+                                    data.students.find((s) => s.name === item.memberName)?.photoUrl ||
+                                    (activeGroup?.leadName === item.memberName ? activeGroup?.leadPhotoUrl : '')
+                                  }
+                                  initials={item.memberInitials}
+                                  name={item.memberName}
+                                  sizeClass="h-7 w-7"
+                                  textClass="text-[11px]"
                                   style={{
                                     background: activeTheme.gradient,
                                     color: activeTheme.onPrimary || '#FFFFFF',
                                   }}
-                                >
-                                  {item.memberInitials}
-                                </span>
+                                />
                                 <div className="min-w-0">
                                   <p className="font-semibold text-on-surface truncate">
                                     {item.memberName}
@@ -1998,29 +2025,84 @@ export default function StudentModule() {
                 }}
                 className="rounded-2xl bg-surface-bright border border-outline-variant p-6 shadow-subtle space-y-5"
               >
-                <div className="flex items-center gap-3 pb-4 border-b border-outline-variant">
-                  <div
-                    className="h-12 w-12 rounded-2xl text-white font-bold flex items-center justify-center text-base shadow-sm"
-                    style={{
-                      background: activeGroup ? activeTheme.gradient : undefined,
-                    }}
-                  >
-                    {!activeGroup ? (
-                      <span className="h-12 w-12 rounded-2xl bg-gradient-to-br from-purple-700 to-pink-600 text-white font-bold flex items-center justify-center text-base">
-                        {currentStudent?.initials || 'ST'}
-                      </span>
-                    ) : (
-                      currentStudent?.initials || 'ST'
-                    )}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <UserAvatar
+                      photoUrl={currentStudent?.photoUrl}
+                      initials={currentStudent?.initials || 'ST'}
+                      name={currentStudent?.name || 'Student'}
+                      sizeClass="h-14 w-14"
+                      textClass="text-base"
+                      roundedClass="rounded-2xl"
+                      className={`shadow-sm ${!activeGroup ? 'bg-gradient-to-br from-purple-700 to-pink-600 text-white' : 'text-white'}`}
+                      style={{
+                        background: activeGroup ? activeTheme.gradient : undefined,
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-headline text-base font-bold text-on-surface truncate">
+                        {currentStudent?.name || 'Student'}
+                      </h2>
+                      <p className="text-xs text-on-surface-variant font-mono">
+                        D.No: {currentStudent?.dno || profile?.dno || '—'} ·{' '}
+                        {ledTeamForStudent ? 'Team Lead & Student' : 'Student'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-headline text-base font-bold text-on-surface">
-                      {currentStudent?.name || 'Student'}
-                    </h2>
-                    <p className="text-xs text-on-surface-variant font-mono">
-                      D.No: {currentStudent?.dno || profile?.dno || '—'} ·{' '}
-                      {ledTeamForStudent ? 'Team Lead & Student' : 'Student'}
-                    </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={studentPhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setStuProfError('');
+                        setStuProfSaved(false);
+                        try {
+                          const dataUrl = await compressImageToAvatarDataUrl(file);
+                          const res = await updateStudentProfile({ photoUrl: dataUrl });
+                          if (!res?.ok) {
+                            setStuProfError(res?.error || 'Could not update photo.');
+                          } else {
+                            setStuProfSaved(true);
+                          }
+                        } catch (err) {
+                          setStuProfError(err.message || 'Could not process image.');
+                        }
+                      }}
+                    />
+                    <Button3D
+                      type="button"
+                      variant="neutral"
+                      size="sm"
+                      onClick={() => studentPhotoInputRef.current?.click()}
+                    >
+                      <MaterialIcon name="photo_camera" className="text-[15px]" />
+                      {currentStudent?.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                    </Button3D>
+                    {currentStudent?.photoUrl && (
+                      <Button3D
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={async () => {
+                          setStuProfError('');
+                          setStuProfSaved(false);
+                          const res = await updateStudentProfile({ photoUrl: '' });
+                          if (!res?.ok) {
+                            setStuProfError(res?.error || 'Could not remove photo.');
+                          } else {
+                            setStuProfSaved(true);
+                          }
+                        }}
+                      >
+                        <MaterialIcon name="delete" className="text-[15px]" />
+                        Remove
+                      </Button3D>
+                    )}
                   </div>
                 </div>
 
@@ -2170,7 +2252,17 @@ export default function StudentModule() {
                 )}
 
                 <div className="flex justify-end">
-                  <Button3D type="submit">Save Profile &amp; Password</Button3D>
+                  <Button3D
+                    type="submit"
+                    disabled={
+                      stuProfForm.name.trim() === (currentStudent?.name || '').trim() &&
+                      !stuProfForm.newPassword &&
+                      !stuProfForm.confirmPassword &&
+                      !stuProfForm.currentPassword
+                    }
+                  >
+                    Save Profile &amp; Password
+                  </Button3D>
                 </div>
               </form>
             </div>
@@ -2594,6 +2686,37 @@ export default function StudentModule() {
             );
           })()}
       </ModalWrapper>
+
+      <MobileBottomNav
+        activeKey={studentPage}
+        accentColor={activeGroup ? activeTheme.primary : '#6D28D9'}
+        items={[
+          { key: 'overview', label: 'Overview', icon: 'overview', onClick: () => setStudentPage('overview') },
+          {
+            key: 'tasks',
+            label: 'My Tasks',
+            icon: 'mytasks',
+            onClick: () => {
+              if (!activeGroup && studentGroups.length > 0) {
+                selectGroup(studentGroups[0].id);
+              }
+              setStudentPage(activeGroup || studentGroups.length > 0 ? 'tasks' : 'overview');
+            },
+          },
+          {
+            key: 'hub',
+            label: 'Hub',
+            icon: 'hub',
+            onClick: () => {
+              if (!activeGroup && studentGroups.length > 0) {
+                selectGroup(studentGroups[0].id);
+              }
+              setStudentPage(activeGroup || studentGroups.length > 0 ? 'hub' : 'overview');
+            },
+          },
+          { key: 'profile', label: 'Profile', icon: 'profile', onClick: () => setStudentPage('profile') },
+        ]}
+      />
     </div>
   );
 }

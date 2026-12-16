@@ -59,9 +59,9 @@
 
 .auth-3d-stage {
   position: relative;
-  background: radial-gradient(circle at 16% 18%, rgba(236, 72, 153, 0.24), transparent 44%),
-    radial-gradient(circle at 84% 22%, rgba(139, 92, 246, 0.28), transparent 48%),
-    linear-gradient(145deg, #1d0938 0%, #3b0d54 50%, #500d48 100%);
+  background: radial-gradient(circle at 16% 18%, rgba(249, 115, 22, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 20%, rgba(125, 211, 252, 0.42), transparent 48%),
+    linear-gradient(145deg, #0284c7 0%, #0ea5e9 48%, #0369a1 100%);
   perspective: 950px;
 }
 
@@ -71,8 +71,8 @@
   transform-style: preserve-3d;
   transform: rotateX(64deg) rotateZ(-14deg) translateZ(-40px);
   background-image:
-    linear-gradient(to right, rgba(192, 132, 252, 0.24) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 114, 182, 0.24) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 146, 60, 0.25) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 52%, #000 35%, transparent 100%);
   animation: authGridDrift 18s linear infinite;
@@ -100,17 +100,17 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(244, 114, 182, 0.92) 50%,
+    rgba(249, 115, 22, 0.95) 50%,
     transparent 100%
   );
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.5);
 }
 
 .auth-line-blue {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(192, 132, 252, 0.92) 50%,
+    rgba(186, 230, 253, 0.95) 50%,
     transparent 100%
   );
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);

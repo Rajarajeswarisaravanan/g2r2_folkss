@@ -1066,3 +1066,182 @@ export function ColorWheelPicker({ value = '#7C3AED', onChange }) {
     </div>
   );
 }
+
+/**
+ * Renders a user's uploaded profile photo if present, falling back to initials.
+ */
+export function UserAvatar({
+  photoUrl,
+  initials = 'U',
+  name = '',
+  sizeClass = 'h-9 w-9',
+  textClass = 'text-xs',
+  roundedClass = 'rounded-full',
+  style,
+  className = '',
+}) {
+  if (photoUrl) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name || initials || 'Profile photo'}
+        className={`${sizeClass} ${roundedClass} object-cover shrink-0 ${className}`}
+        style={style}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${sizeClass} ${roundedClass} ${textClass} font-bold flex items-center justify-center shrink-0 ${className}`}
+      style={style}
+    >
+      {initials}
+    </div>
+  );
+}
+
+/**
+ * Center-crops and scales an image file to a compact 240x240 data URL for profile avatars.
+ */
+export function compressImageToAvatarDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type?.startsWith('image/')) {
+      reject(new Error('Please select a valid image file (PNG, JPG, or WebP).'));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      reject(new Error('Image size must be under 8 MB.'));
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const size = 240;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        let dataUrl = canvas.toDataURL('image/webp', 0.85);
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        }
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not load the selected image.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+function NavSvgIcon({ name, active }) {
+  const strokeWidth = active ? 2.2 : 1.8;
+  switch (name) {
+    case 'overview':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'mytasks':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+      );
+    case 'progress':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M3 3v18h18" />
+          <path d="M7 15l4-4 4 3 5-6" />
+        </svg>
+      );
+    case 'teams':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case 'students':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+          <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </svg>
+      );
+    case 'hub':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+    case 'profile':
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      );
+  }
+}
+
+export function MobileBottomNav({ items, activeKey, accentColor = '#6D28D9' }) {
+  return (
+    <nav
+      aria-label="Mobile bottom navigation"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] pb-safe"
+    >
+      <div className="grid grid-cols-4 h-16 max-w-lg mx-auto px-1">
+        {items.map((item) => {
+          const isActive = activeKey === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={item.onClick}
+              style={isActive ? { color: accentColor } : undefined}
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl transition ${
+                isActive ? 'font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'
+              }`}
+            >
+              {isActive && (
+                <span
+                  className="absolute top-0.5 w-7 h-0.5 rounded-full"
+                  style={{ backgroundColor: accentColor }}
+                />
+              )}
+              <span
+                className="p-1 rounded-lg transition-colors"
+                style={isActive ? { backgroundColor: `${accentColor}16` } : undefined}
+              >
+                <NavSvgIcon name={item.icon} active={isActive} />
+              </span>
+              <span className="text-[10px] leading-tight truncate max-w-[76px]">
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

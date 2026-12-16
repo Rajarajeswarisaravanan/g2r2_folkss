@@ -1089,7 +1089,7 @@ export function AppProvider({ children }) {
     deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
     if (choice?.outcome === 'accepted') {
-      showToast('g2r2 folks installed as a standalone app.');
+      showToast('EagleX Assemble installed as a standalone app.');
     }
     setDeferredPrompt(null);
   };
@@ -1234,6 +1234,7 @@ export function AppProvider({ children }) {
         dno: leadTeam.leadDno || '',
         name: leadTeam.leadName || 'Team Lead',
         initials: getInitials(leadTeam.leadName || 'TL'),
+        photoUrl: leadTeam.leadPhotoUrl || '',
         email: leadTeam.leadEmail || '',
         college: 'Cohort 2026',
         groupIds: [],
@@ -3395,8 +3396,11 @@ export function AppProvider({ children }) {
   };
 
   // Admin Profile & Password Update
-  const updateAdminProfile = async ({ name, username, email, currentPassword, newPassword }) => {
-    const cleanName = String(name || '').trim();
+  const updateAdminProfile = async ({ name, username, email, photoUrl, currentPassword, newPassword }) => {
+    const cleanName = String(name || currentCfgFallbackName() || '').trim();
+    function currentCfgFallbackName() {
+      return latestDataRef.current.adminConfig?.name || 'Program Admin';
+    }
     const currentCfg = latestDataRef.current.adminConfig || buildDefaultAdminConfig();
     const cleanUsername = String(username || currentCfg.username || 'admin').trim().toLowerCase();
     const cleanEmail = String(email || currentCfg.email || 'admin@g2r2.edu').trim().toLowerCase();
@@ -3431,6 +3435,7 @@ export function AppProvider({ children }) {
       name: cleanName,
       username: cleanUsername,
       email: cleanEmail,
+      ...(photoUrl !== undefined ? { photoUrl } : {}),
       password: newPassword ? newPassword : currentCfg.password,
     };
 
@@ -3445,12 +3450,16 @@ export function AppProvider({ children }) {
     if (!res.ok) {
       return { ok: false, error: res.error };
     }
-    showToast(newPassword ? 'Admin profile and password updated.' : 'Admin profile updated.');
+    if (photoUrl !== undefined && !newPassword && name === undefined) {
+      showToast(photoUrl ? 'Profile photo updated.' : 'Profile photo removed.');
+    } else {
+      showToast(newPassword ? 'Admin profile and password updated.' : 'Admin profile updated.');
+    }
     return { ok: true };
   };
 
-  const updateStudentProfile = async ({ name, currentPassword, newPassword }) => {
-    const cleanName = String(name || '').trim();
+  const updateStudentProfile = async ({ name, photoUrl, currentPassword, newPassword }) => {
+    const cleanName = String(name !== undefined ? name : currentStudent?.name || '').trim();
     if (!cleanName) {
       return { ok: false, error: 'Name is required.' };
     }
@@ -3460,7 +3469,7 @@ export function AppProvider({ children }) {
 
     const storedStudent = latestDataRef.current.students.find((s) => s.id === currentStudent.id);
     if (!storedStudent && ledTeamForStudent) {
-      return updateLeadProfile({ name: cleanName, currentPassword, newPassword });
+      return updateLeadProfile({ name: cleanName, photoUrl, currentPassword, newPassword });
     }
     if (!storedStudent) {
       return { ok: false, error: 'Student account not found.' };
@@ -3484,26 +3493,39 @@ export function AppProvider({ children }) {
                 ...s,
                 name: cleanName,
                 initials: getInitials(cleanName),
+                ...(photoUrl !== undefined ? { photoUrl } : {}),
                 password: newPassword ? newPassword : s.password,
               }
             : s
         ),
+        teams:
+          photoUrl !== undefined
+            ? prev.teams.map((t) =>
+                doesStudentMatchTeamLead(t, storedStudent)
+                  ? { ...t, leadPhotoUrl: photoUrl }
+                  : t
+              )
+            : prev.teams,
       }),
       { immediate: true }
     );
     if (!res.ok) {
       return { ok: false, error: res.error };
     }
-    showToast(newPassword ? 'Profile and password updated.' : 'Profile updated.');
+    if (photoUrl !== undefined && !newPassword && name === undefined) {
+      showToast(photoUrl ? 'Profile photo updated.' : 'Profile photo removed.');
+    } else {
+      showToast(newPassword ? 'Profile and password updated.' : 'Profile updated.');
+    }
     return { ok: true };
   };
 
-  const updateLeadProfile = async ({ name, currentPassword, newPassword }) => {
-    const cleanName = String(name || '').trim();
+  const updateLeadProfile = async ({ name, photoUrl, currentPassword, newPassword }) => {
+    const targetTeam = leadGroup || ledTeamForStudent;
+    const cleanName = String(name !== undefined ? name : targetTeam?.leadName || '').trim();
     if (!cleanName) {
       return { ok: false, error: 'Name is required.' };
     }
-    const targetTeam = leadGroup || ledTeamForStudent;
     if (!targetTeam) {
       return { ok: false, error: 'Team Lead profile not found.' };
     }
@@ -3525,6 +3547,7 @@ export function AppProvider({ children }) {
             ? {
                 ...t,
                 leadName: cleanName,
+                ...(photoUrl !== undefined ? { leadPhotoUrl: photoUrl } : {}),
                 temporaryPassword: newPassword ? newPassword : t.temporaryPassword,
               }
             : t
@@ -3535,6 +3558,7 @@ export function AppProvider({ children }) {
                 ...s,
                 name: cleanName,
                 initials: getInitials(cleanName),
+                ...(photoUrl !== undefined ? { photoUrl } : {}),
               }
             : s
         ),
@@ -3544,7 +3568,11 @@ export function AppProvider({ children }) {
     if (!res.ok) {
       return { ok: false, error: res.error };
     }
-    showToast(newPassword ? 'Lead profile and password updated.' : 'Lead profile updated.');
+    if (photoUrl !== undefined && !newPassword && name === undefined) {
+      showToast(photoUrl ? 'Profile photo updated.' : 'Profile photo removed.');
+    } else {
+      showToast(newPassword ? 'Lead profile and password updated.' : 'Lead profile updated.');
+    }
     return { ok: true };
   };
 
