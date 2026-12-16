@@ -189,13 +189,13 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
           {linkModalOpen && (
             <div className="flex items-center gap-1.5 pt-1 border-t border-[#F0E4D2]">
               <input
-                type="url"
+                type="text"
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') applyLink(e);
                 }}
-                placeholder="https://..."
+                placeholder="example.com or https://..."
                 className="w-44 rounded-lg border border-[#F0E4D2] bg-[#FFF8EE]/50 px-2 py-1 text-xs text-[#11324D]"
               />
               <button

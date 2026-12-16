@@ -346,21 +346,33 @@ export default function WikiPostPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(isAuthor || canAdminRemove) && !confirmDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (inModal) onClose?.();
+                onNavigate(`/wiki/edit/${post.id}`);
+              }}
+              className="wiki-action-btn min-h-[44px]"
+            >
+              <MaterialIcon name="edit" className="text-[18px]" />
+              <span>Edit</span>
+            </button>
+
+            {!confirmDelete && (
               <WikiMoreMenu
                 ariaLabel="Post options"
                 buttonClassName="!h-10 !w-10 !rounded-xl !bg-[#5A0852] !border-purple-300/50 !text-white hover:!bg-[#7C148E]"
                 items={[
+                  {
+                    label: 'Edit',
+                    icon: 'edit',
+                    onClick: () => {
+                      if (inModal) onClose?.();
+                      onNavigate(`/wiki/edit/${post.id}`);
+                    },
+                  },
                   ...(isAuthor
                     ? [
-                        {
-                          label: 'Edit',
-                          icon: 'edit',
-                          onClick: () => {
-                            if (inModal) onClose?.();
-                            onNavigate(`/wiki/edit/${post.id}`);
-                          },
-                        },
                         {
                           label: 'Delete',
                           icon: 'delete_outline',

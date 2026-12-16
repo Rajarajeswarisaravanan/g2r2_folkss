@@ -81,19 +81,19 @@ function WikiPostCard({
 }) {
   const resolvedUrl = useResolvedPostImage(post);
   const moreMenu =
-    (isAuthor || canAdminRemove) && confirmDeleteId !== post.id ? (
+    confirmDeleteId !== post.id ? (
       <div onClick={(e) => e.stopPropagation()} className="shrink-0">
         <WikiMoreMenu
           ariaLabel="Post options"
-          buttonClassName="!h-8 !w-8 !rounded-lg !bg-[#5A0852] !border-white/30 !text-white hover:!bg-[#7C148E]"
+          buttonClassName="!h-8 !w-8 !rounded-lg !bg-purple-950/70 !border-white/25 !text-white hover:!bg-[#5A0852]"
           items={[
+            {
+              label: 'Edit',
+              icon: 'edit',
+              onClick: () => onNavigate(`/wiki/edit/${post.id}`),
+            },
             ...(isAuthor
               ? [
-                  {
-                    label: 'Edit',
-                    icon: 'edit',
-                    onClick: () => onNavigate(`/wiki/edit/${post.id}`),
-                  },
                   {
                     label: 'Delete',
                     icon: 'delete_outline',
@@ -128,43 +128,45 @@ function WikiPostCard({
           onOpen(post.id);
         }
       }}
-      className="cursor-pointer rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-3.5 flex flex-col justify-between gap-2.5 group focus:outline-none focus:ring-2 focus:ring-[#FFC500]"
-      style={{
-        background: `linear-gradient(155deg, ${catMeta.color}38 0%, #3E125F 52%, #2B0944 100%)`,
-        borderColor: `${catMeta.color}66`,
-        borderTopColor: catMeta.color,
-        borderTopWidth: '4px',
-      }}
+      className="cursor-pointer transition hover:-translate-y-0.5 flex flex-col justify-between gap-2 group focus:outline-none"
     >
-      <div className="space-y-2.5 min-w-0 flex-1 flex flex-col">
+      <div className="space-y-2 min-w-0 flex-1 flex flex-col">
         {resolvedUrl ? (
           <>
-            <div className="block w-full overflow-hidden rounded-lg border border-[#D8B4FE]/60 bg-[#2C0944]">
+            <div className="relative block w-full overflow-hidden rounded-xl border border-purple-300/25 bg-purple-950/40 shadow-md">
               <img
                 src={resolvedUrl}
                 alt={post.attachmentName || post.title}
                 loading="lazy"
-                className="w-full h-40 object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                className="w-full h-44 object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
             </div>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2 min-w-0">
-                {post.title}
-              </h3>
+            <div className="flex items-start justify-between gap-2 px-0.5">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2">
+                  {post.title}
+                </h3>
+                <p className="text-[11px] font-medium text-purple-200/85 truncate mt-0.5">
+                  Posted by {post.authorName || 'Member'}
+                </p>
+              </div>
               {moreMenu}
             </div>
           </>
         ) : (
           <div
-            className="relative w-full h-48 rounded-lg border border-white/20 flex items-center justify-center p-4 text-center overflow-hidden"
+            className="relative w-full h-48 rounded-xl border border-purple-300/20 flex flex-col items-center justify-center p-4 text-center overflow-hidden shadow-md"
             style={{
-              background: `linear-gradient(135deg, ${catMeta?.color || '#7C3AED'}D9 0%, #5B0A68 58%, #2B0944 100%)`,
+              background: `linear-gradient(135deg, ${catMeta?.color || '#7C3AED'}88 0%, rgba(74, 18, 108, 0.72) 60%, rgba(43, 9, 68, 0.78) 100%)`,
             }}
           >
-            {moreMenu && <div className="absolute top-2 right-2 z-10">{moreMenu}</div>}
-            <h3 className="text-lg sm:text-xl font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug line-clamp-4 break-words drop-shadow">
+            {moreMenu && <div className="absolute top-2.5 right-2.5 z-10">{moreMenu}</div>}
+            <h3 className="text-lg sm:text-xl font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug line-clamp-3 break-words drop-shadow">
               {post.title}
             </h3>
+            <p className="text-xs font-semibold text-purple-100/90 truncate max-w-full mt-2">
+              Posted by {post.authorName || 'Member'}
+            </p>
           </div>
         )}
       </div>

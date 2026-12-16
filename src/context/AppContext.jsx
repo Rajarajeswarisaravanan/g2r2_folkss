@@ -1786,6 +1786,12 @@ export function AppProvider({ children }) {
             : null)
         : currentStudent);
     if (!targetGroupId || !targetActor) return;
+    const rawLink = String(link || '').trim();
+    const cleanLink = rawLink
+      ? /^(https?:\/\/|mailto:|tel:)/i.test(rawLink)
+        ? rawLink
+        : `https://${rawLink}`
+      : '';
     applyLocalChange(
       (prev) => {
         const existing = prev.submissions.find(
@@ -1801,7 +1807,7 @@ export function AppProvider({ children }) {
           studentInitials: targetActor.initials || getInitials(targetActor.name),
           version: nextVer,
           status: 'Completed',
-          link,
+          link: cleanLink,
           images,
           notes,
           leadNote: '',
@@ -1834,13 +1840,19 @@ export function AppProvider({ children }) {
             : null)
         : currentStudent);
     if (!targetGroupId || !targetActor) return;
+    const rawLink = String(link || '').trim();
+    const normalizedLink = rawLink
+      ? /^(https?:\/\/|mailto:|tel:)/i.test(rawLink)
+        ? rawLink
+        : `https://${rawLink}`
+      : '';
     const item = {
       id: makeId('build'),
       groupId: targetGroupId,
       studentId: targetActor.id,
       studentName: targetActor.name,
       title,
-      link,
+      link: normalizedLink,
       techStack,
       date: new Date().toISOString().slice(0, 10),
     };
@@ -1967,6 +1979,8 @@ export function AppProvider({ children }) {
   };
 
   const saveJob = (jobInput, editingId = null) => {
+    const targetGroupId = jobInput.groupId || (authRole === 'lead' ? leadGroupId : activeGroupId);
+    if (!targetGroupId) return;
     const normalizedTags = Array.from(
       new Set(
         String(jobInput.skillsText || '')
@@ -1975,16 +1989,35 @@ export function AppProvider({ children }) {
           .filter(Boolean)
       )
     );
+    const rawJobLink = String(jobInput.link || '').trim();
+    const normalizedJobLink = rawJobLink
+      ? /^(https?:\/\/|mailto:|tel:)/i.test(rawJobLink)
+        ? rawJobLink
+        : `https://${rawJobLink}`
+      : '';
+    const posterName =
+      authRole === 'lead'
+        ? leadGroup?.leadName || profile?.full_name || 'Team Lead'
+        : currentStudent?.name || profile?.full_name || 'Student';
+    const posterId =
+      authRole === 'lead'
+        ? leadGroup?.leadId || profile?.user_id || ''
+        : currentStudent?.id || profile?.user_id || '';
+    const existingJob = editingId
+      ? (latestDataRef.current.jobs || []).find((j) => j.id === editingId)
+      : null;
     const payload = {
       id: editingId || makeId('job'),
-      groupId: leadGroupId,
+      groupId: existingJob?.groupId || targetGroupId,
       title: jobInput.title,
       company: jobInput.company,
       location: jobInput.location,
       type: jobInput.type,
-      link: jobInput.link,
+      link: normalizedJobLink,
       description: jobInput.description,
       skills: normalizedTags,
+      postedBy: existingJob?.postedBy || posterName,
+      postedById: existingJob?.postedById || posterId,
     };
     applyLocalChange(
       (prev) => ({
@@ -1992,7 +2025,7 @@ export function AppProvider({ children }) {
         jobs: editingId
           ? prev.jobs.map((j) => (j.id === editingId ? payload : j))
           : [payload, ...prev.jobs],
-        skills: syncSkillsFromTags(prev.skills, leadGroupId, normalizedTags),
+        skills: syncSkillsFromTags(prev.skills, payload.groupId, normalizedTags),
       }),
       { immediate: true }
     );
@@ -2280,7 +2313,12 @@ export function AppProvider({ children }) {
       showToast('Past dates cannot be scheduled. Choose today or an upcoming date.', 'error');
       return;
     }
-    const cleanLink = (meetingLink || '').trim();
+    const rawCleanLink = (meetingLink || '').trim();
+    const cleanLink = rawCleanLink
+      ? /^(https?:\/\/|mailto:|tel:)/i.test(rawCleanLink)
+        ? rawCleanLink
+        : `https://${rawCleanLink}`
+      : '';
     const cleanLocation = (location || '').trim();
     const cleanTime = (time || '').trim() || '05:00 PM';
     const timeWin = getMeetupTimeWindow(date, cleanTime);
@@ -2351,9 +2389,18 @@ export function AppProvider({ children }) {
           patch.date !== undefined || patch.time !== undefined
             ? getMeetupTimeWindow(nextDate, nextTime)
             : null;
+        const normalizedPatch = { ...patch };
+        if (normalizedPatch.meetingLink !== undefined) {
+          const rawM = String(normalizedPatch.meetingLink || '').trim();
+          normalizedPatch.meetingLink = rawM
+            ? /^(https?:\/\/|mailto:|tel:)/i.test(rawM)
+              ? rawM
+              : `https://${rawM}`
+            : '';
+        }
         const nextPatch = nextWin
-          ? { ...patch, startAt: nextWin.startAt, endAt: nextWin.endAt }
-          : patch;
+          ? { ...normalizedPatch, startAt: nextWin.startAt, endAt: nextWin.endAt }
+          : normalizedPatch;
         const notif =
           justEnabled && targetGroupId
             ? {
@@ -3156,10 +3203,16 @@ export function AppProvider({ children }) {
         const target = prev.talks.find((t) => t.id === talkId);
         const schedDate = scheduleInput?.date || target?.scheduledDate || todayIso;
         const schedTime = scheduleInput?.time || target?.scheduledTime || '06:00 PM';
-        const schedLink =
+        const rawSchedLink = String(
           scheduleInput?.meetingLink ||
-          target?.meetingLink ||
-          'https://meet.google.com/g2r2-talkup-live';
+            target?.meetingLink ||
+            'https://meet.google.com/g2r2-talkup-live'
+        ).trim();
+        const schedLink = rawSchedLink
+          ? /^(https?:\/\/|mailto:|tel:)/i.test(rawSchedLink)
+            ? rawSchedLink
+            : `https://${rawSchedLink}`
+          : '';
         const notif = target
           ? {
               id: makeId('notif'),

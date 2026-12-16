@@ -160,6 +160,13 @@ export function getMeetupTimeWindow(dateStr, timeStr, fallbackStartAt, fallbackE
   };
 }
 
+export function normalizeExternalUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 export function GroupCalendar({
   meetups,
   talks,
@@ -399,7 +406,7 @@ export function GroupCalendar({
                       {m.meetingLink ? (
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           <a
-                            href={joinReady ? m.meetingLink : undefined}
+                            href={joinReady ? normalizeExternalUrl(m.meetingLink) : undefined}
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => {
@@ -492,18 +499,19 @@ export function GroupCalendar({
                       {isLead && editingLinkId === m.id && (
                         <div className="flex gap-2 pt-1">
                           <input
-                            type="url"
+                            type="text"
                             value={linkDraft}
                             onChange={(e) => setLinkDraft(e.target.value)}
-                            placeholder="https://meet.google.com/..."
+                            placeholder="meet.google.com/... or https://..."
                             className="flex-1 rounded-lg border border-outline-variant bg-surface-bright px-2.5 py-1.5 text-xs"
                           />
                           <button
                             type="button"
                             onClick={() => {
+                              const nextUrl = normalizeExternalUrl(linkDraft);
                               onUpdateMeetup?.(m.id, {
-                                meetingLink: linkDraft,
-                                linkEnabled: Boolean(linkDraft),
+                                meetingLink: nextUrl,
+                                linkEnabled: Boolean(nextUrl),
                               });
                               setEditingLinkId(null);
                             }}
@@ -722,6 +730,26 @@ export function NotificationBell({
   );
   const unreadCount = unreadNotifications.length;
   const displayedItems = openedItems.length > 0 ? openedItems : unreadNotifications;
+  const groupedItems = useMemo(() => {
+    const map = new Map();
+    for (const n of displayedItems) {
+      const meta = getNotificationMeta(n);
+      const existing = map.get(meta.tag);
+      if (!existing) {
+        map.set(meta.tag, {
+          tag: meta.tag,
+          meta,
+          count: 1,
+          latest: n,
+          hasUnread: !n.read,
+        });
+      } else {
+        existing.count += 1;
+        if (!n.read) existing.hasUnread = true;
+      }
+    }
+    return Array.from(map.values());
+  }, [displayedItems]);
 
   useEffect(() => {
     if (!open) {
@@ -792,7 +820,7 @@ export function NotificationBell({
             )}
           </div>
           <div className="divide-y divide-outline-variant max-h-64 overflow-y-auto">
-            {displayedItems.length === 0 ? (
+            {groupedItems.length === 0 ? (
               <div className="py-5 text-center space-y-1">
                 <MaterialIcon name="check_circle" className="text-[22px] text-emerald-600 mx-auto" />
                 <p className="text-xs font-medium text-on-surface-variant">
@@ -800,37 +828,37 @@ export function NotificationBell({
                 </p>
               </div>
             ) : (
-              displayedItems.map((n) => {
-                const meta = getNotificationMeta(n);
+              groupedItems.map((group) => {
+                const { meta, latest, count, hasUnread } = group;
                 return (
                   <button
-                    key={n.id}
+                    key={group.tag}
                     type="button"
                     onClick={() => {
                       setOpen(false);
-                      onNotificationClick?.(n, meta);
+                      onNotificationClick?.(latest, meta);
                     }}
                     className="w-full text-left py-2.5 px-1.5 rounded-lg hover:bg-surface-container-low transition flex items-center gap-2.5"
                   >
                     <span
                       className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${meta.iconClass}`}
                     >
-                      <MaterialIcon name={n.icon || meta.icon} className="text-[16px]" />
+                      <MaterialIcon name={latest.icon || meta.icon} className="text-[16px]" />
                     </span>
                     <div className="min-w-0 flex-1 flex items-center gap-2">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
                       >
-                        {meta.label}
+                        {count > 1 ? `${meta.label} (${count})` : meta.label}
                       </span>
-                      {!n.read && (
+                      {hasUnread && (
                         <span
                           className="h-2 w-2 rounded-full bg-brand-orange shrink-0"
                           aria-label="Unread"
                         />
                       )}
                       <span className="text-[10px] text-outline ml-auto shrink-0">
-                        {n.time}
+                        {latest.time}
                       </span>
                     </div>
                     <MaterialIcon

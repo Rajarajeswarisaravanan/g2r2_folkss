@@ -12,6 +12,7 @@ import {
   NotificationBell,
   UserAvatar,
   compressImageToAvatarDataUrl,
+  normalizeExternalUrl,
 } from './SharedUI';
 
 export default function LeadModule() {
@@ -436,7 +437,7 @@ export default function LeadModule() {
   const handleMySubmitEvidence = (e) => {
     e.preventDefault();
     if (!selectedMyTask) return;
-    const cleanLink = evLink.trim();
+    const cleanLink = normalizeExternalUrl(evLink);
     if (!cleanLink && evImages.length === 0) {
       const msg = 'Please provide either a project link or upload at least one document/file.';
       setEvError(msg);
@@ -490,7 +491,7 @@ export default function LeadModule() {
         company: '',
         location: '',
         type: 'Internship',
-        link: 'https://',
+        link: '',
         description: '',
         skillsText: '',
       });
@@ -1053,7 +1054,7 @@ export default function LeadModule() {
                             <div className="flex items-center gap-3">
                               {b.link && (
                                 <a
-                                  href={b.link}
+                                  href={normalizeExternalUrl(b.link)}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="text-xs font-semibold text-primary hover:underline"
@@ -1203,7 +1204,7 @@ export default function LeadModule() {
                                     <>
                                       {item.evidenceLink && (
                                         <a
-                                          href={item.evidenceLink}
+                                          href={normalizeExternalUrl(item.evidenceLink)}
                                           target="_blank"
                                           rel="noreferrer"
                                           className="inline-flex items-center gap-1 font-semibold text-primary hover:underline break-all"
@@ -1321,7 +1322,7 @@ export default function LeadModule() {
 
                     <div className="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
                       <a
-                        href={job.link}
+                        href={normalizeExternalUrl(job.link)}
                         target="_blank"
                         rel="noreferrer"
                         className="text-xs font-semibold text-primary hover:underline"
@@ -1789,7 +1790,7 @@ export default function LeadModule() {
                               <div className="flex flex-wrap items-center gap-2">
                                 {sub.link && (
                                   <a
-                                    href={sub.link}
+                                    href={normalizeExternalUrl(sub.link)}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan-soft text-primary text-xs font-semibold hover:underline"
@@ -1931,12 +1932,12 @@ export default function LeadModule() {
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                         <input
-                          type="url"
+                          type="text"
                           value={meetupForm.meetingLink}
                           onChange={(e) =>
                             setMeetupForm((p) => ({ ...p, meetingLink: e.target.value }))
                           }
-                          placeholder="Meeting Link (https://meet.google.com/...)"
+                          placeholder="Meeting Link (e.g. meet.google.com/...)"
                           className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                         />
                         <input
@@ -2746,13 +2747,14 @@ export default function LeadModule() {
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">
-                Application Link (https://)
+                Application Link
               </label>
               <input
-                type="url"
+                type="text"
                 required
                 value={jobForm.link}
                 onChange={(e) => setJobForm((p) => ({ ...p, link: e.target.value }))}
+                placeholder="e.g. careers.company.com or https://..."
                 className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
               />
             </div>
@@ -2971,7 +2973,7 @@ export default function LeadModule() {
                     {job.link && (
                       <div className="pt-1">
                         <a
-                          href={job.link}
+                          href={normalizeExternalUrl(job.link)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -3390,7 +3392,7 @@ export default function LeadModule() {
                   {selectedMyTask.referenceLinks.map((url) => (
                     <a
                       key={url}
-                      href={url}
+                      href={normalizeExternalUrl(url)}
                       target="_blank"
                       rel="noreferrer"
                       className="text-xs font-semibold text-primary hover:underline block truncate"
@@ -3434,13 +3436,13 @@ export default function LeadModule() {
                     Project / GitHub / Live Demo Link (optional if file attached)
                   </label>
                   <input
-                    type="url"
+                    type="text"
                     value={evLink}
                     onChange={(e) => {
                       setEvLink(e.target.value);
                       if (evError) setEvError('');
                     }}
-                    placeholder="https://github.com/..."
+                    placeholder="e.g. github.com/... or https://..."
                     className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                   />
                 </div>
@@ -3538,11 +3540,11 @@ export default function LeadModule() {
               GitHub Link / Live Demo Link
             </label>
             <input
-              type="url"
+              type="text"
               required
               value={buildLink}
               onChange={(e) => setBuildLink(e.target.value)}
-              placeholder="https://github.com/..."
+              placeholder="e.g. github.com/... or https://..."
               className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
             />
           </div>

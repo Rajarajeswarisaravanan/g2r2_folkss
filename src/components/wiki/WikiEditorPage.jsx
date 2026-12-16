@@ -10,7 +10,7 @@ import {
   updateWikiPost,
   validateAttachmentFile,
 } from '../../lib/wikiService';
-import { MaterialIcon } from '../SharedUI';
+import { MaterialIcon, ModalWrapper } from '../SharedUI';
 import WikiRichEditor from './WikiRichEditor';
 
 export default function WikiEditorPage({
@@ -43,6 +43,7 @@ export default function WikiEditorPage({
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -99,8 +100,7 @@ export default function WikiEditorPage({
     setRemoveExistingAttachment(false);
   };
 
-  const handleSubmit = async (e) => {
-    if (e?.preventDefault) e.preventDefault();
+  const executeSave = async () => {
     if (saving) return;
     setError('');
 
@@ -146,13 +146,43 @@ export default function WikiEditorPage({
           actor: currentActor,
         });
       }
+      setConfirmSaveOpen(false);
       onPostSaved?.(saved, isEditing);
       onNavigate(isEditing ? `/wiki/${saved.id}` : '/wiki');
     } catch (err) {
+      setConfirmSaveOpen(false);
       setError(friendlyWikiError(err, 'Could not save post.'));
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (saving) return;
+    setError('');
+
+    const latestContent =
+      editorRef.current?.getHTML?.() || contentRef.current || content;
+    if (!title.trim()) {
+      setError('Please enter a post title.');
+      return;
+    }
+    const finalCategory = (useCustomCategory ? customCategory : category).trim();
+    if (!finalCategory) {
+      setError('Please enter a category name.');
+      return;
+    }
+    if (!htmlToPlainText(latestContent)) {
+      setError('Please write your post content before publishing.');
+      return;
+    }
+
+    if (isEditing) {
+      setConfirmSaveOpen(true);
+      return;
+    }
+    await executeSave();
   };
 
   if (loadingPost) {
@@ -382,7 +412,7 @@ export default function WikiEditorPage({
               type="button"
               onClick={handleSubmit}
               disabled={saving}
-              className="wiki-btn-sunset min-h-[44px] disabled:opacity-55"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] text-sm font-extrabold shadow-md transition disabled:opacity-55"
             >
               <MaterialIcon name={isEditing ? 'save' : 'publish'} className="text-[18px]" />
               {saving ? 'Saving...' : isEditing ? 'Save changes' : 'Publish Post'}
@@ -390,6 +420,35 @@ export default function WikiEditorPage({
           </div>
         </form>
       </div>
+
+      <ModalWrapper
+        open={confirmSaveOpen}
+        onClose={() => !saving && setConfirmSaveOpen(false)}
+        title="Confirm Edit"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+          Save these edited changes? Your updates will be reflected to all users in the wiki.
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setConfirmSaveOpen(false)}
+            className="px-4 py-2 rounded-xl border border-outline-variant bg-white text-xs sm:text-sm font-bold text-on-surface-variant hover:text-on-surface transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={executeSave}
+            className="px-4 py-2 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] text-xs sm:text-sm font-extrabold shadow-sm transition disabled:opacity-55"
+          >
+            {saving ? 'Saving...' : 'Confirm & Save'}
+          </button>
+        </div>
+      </ModalWrapper>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   NotificationBell,
   UserAvatar,
   compressImageToAvatarDataUrl,
+  normalizeExternalUrl,
 } from './SharedUI';
 
 function GroupSwitcherChip({ groups, activeGroup, onSelectGroup, onAllGroups }) {
@@ -95,6 +96,8 @@ export default function StudentModule() {
     deleteBuild,
     submitTalkRequest,
     toggleTalkVote,
+    saveJob,
+    deleteJob,
     updateStudentProfile,
     signOut,
     showToast,
@@ -135,6 +138,19 @@ export default function StudentModule() {
   // Jobs states
   const [jobSearch, setJobSearch] = useState('');
   const [jobTypeFilter, setJobTypeFilter] = useState('All');
+  const [stuJobModalOpen, setStuJobModalOpen] = useState(false);
+  const [editingStuJobId, setEditingStuJobId] = useState(null);
+  const [confirmDeleteStuJobId, setConfirmDeleteStuJobId] = useState(null);
+  const [stuJobForm, setStuJobForm] = useState({
+    groupId: '',
+    title: '',
+    company: '',
+    location: '',
+    type: 'Internship',
+    link: '',
+    description: '',
+    skillsText: '',
+  });
 
   // Student Profile states
   const [stuProfForm, setStuProfForm] = useState({
@@ -416,7 +432,7 @@ export default function StudentModule() {
   const handleSubmitEvidence = (e) => {
     e.preventDefault();
     if (!selectedTask) return;
-    const cleanLink = evLink.trim();
+    const cleanLink = normalizeExternalUrl(evLink);
     if (!cleanLink && evImages.length === 0) {
       const msg = 'Please provide either a project link or upload at least one document/file.';
       setEvError(msg);
@@ -446,6 +462,36 @@ export default function StudentModule() {
   const copyMeetingLink = (url) => {
     navigator.clipboard?.writeText(url).catch(() => {});
     showToast('Meeting link copied to clipboard.');
+  };
+
+  const openStuJobModal = (job = null) => {
+    const defaultTeamId = activeGroup?.id || studentGroups[0]?.id || '';
+    if (job) {
+      setEditingStuJobId(job.id);
+      setStuJobForm({
+        groupId: job.groupId || defaultTeamId,
+        title: job.title || '',
+        company: job.company || '',
+        location: job.location || '',
+        type: job.type || 'Internship',
+        link: job.link || '',
+        description: job.description || '',
+        skillsText: (job.skills || []).join(', '),
+      });
+    } else {
+      setEditingStuJobId(null);
+      setStuJobForm({
+        groupId: defaultTeamId,
+        title: '',
+        company: '',
+        location: '',
+        type: 'Internship',
+        link: '',
+        description: '',
+        skillsText: '',
+      });
+    }
+    setStuJobModalOpen(true);
   };
 
   const navContent = (
@@ -1344,7 +1390,7 @@ export default function StudentModule() {
                           <div className="flex items-center gap-3">
                             {b.link && (
                               <a
-                                href={b.link}
+                                href={normalizeExternalUrl(b.link)}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-xs font-semibold text-primary hover:underline"
@@ -1495,7 +1541,7 @@ export default function StudentModule() {
                                   <>
                                     {item.evidenceLink && (
                                       <a
-                                        href={item.evidenceLink}
+                                        href={normalizeExternalUrl(item.evidenceLink)}
                                         target="_blank"
                                         rel="noreferrer"
                                         className="inline-flex items-center gap-1 font-semibold text-primary hover:underline break-all"
@@ -1849,6 +1895,17 @@ export default function StudentModule() {
                       className="w-full rounded-lg border border-outline-variant bg-surface-bright pl-9 pr-3 py-2 text-sm"
                     />
                   </div>
+                  {(activeGroup || studentGroups.length > 0) && (
+                    <Button3D
+                      type="button"
+                      size="sm"
+                      bgColor={activeGroup ? activeTheme.primary : undefined}
+                      onClick={() => openStuJobModal()}
+                    >
+                      <MaterialIcon name="add_link" className="text-[17px]" />
+                      Post Job Link
+                    </Button3D>
+                  )}
                 </div>
               </div>
 
@@ -1947,26 +2004,50 @@ export default function StudentModule() {
                         </div>
 
                         <div
-                          className="pt-3 border-t flex items-center justify-between gap-2"
+                          className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
                           style={{ borderColor: theme.cardBorder }}
                         >
                           <span className="text-[11px] font-semibold text-slate-600 truncate">
-                            {jobTeam?.name || activeGroup?.name || ''}
+                            {job.postedBy
+                              ? `Posted by ${job.postedBy}`
+                              : jobTeam?.name || activeGroup?.name || ''}
                           </span>
-                          {job.link && (
-                            <a
-                              href={job.link}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{
-                                backgroundColor: theme.primary,
-                                color: theme.onPrimary || '#FFFFFF',
-                              }}
-                              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 shrink-0"
-                            >
-                              Apply ↗
-                            </a>
-                          )}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {job.postedById &&
+                              currentStudent?.id &&
+                              job.postedById === currentStudent.id && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openStuJobModal(job)}
+                                    className="text-[11px] font-semibold text-slate-700 hover:underline"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteStuJobId(job.id)}
+                                    className="text-[11px] font-semibold text-error hover:underline"
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
+                            {job.link && (
+                              <a
+                                href={normalizeExternalUrl(job.link)}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{
+                                  backgroundColor: theme.primary,
+                                  color: theme.onPrimary || '#FFFFFF',
+                                }}
+                                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 shrink-0"
+                              >
+                                Apply ↗
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -2315,7 +2396,7 @@ export default function StudentModule() {
                   {selectedTask.referenceLinks.map((url) => (
                     <a
                       key={url}
-                      href={url}
+                      href={normalizeExternalUrl(url)}
                       target="_blank"
                       rel="noreferrer"
                       className="text-xs font-semibold text-primary hover:underline block truncate"
@@ -2359,13 +2440,13 @@ export default function StudentModule() {
                     Project / GitHub / Live Demo Link (optional if file attached)
                   </label>
                   <input
-                    type="url"
+                    type="text"
                     value={evLink}
                     onChange={(e) => {
                       setEvLink(e.target.value);
                       if (evError) setEvError('');
                     }}
-                    placeholder="https://github.com/..."
+                    placeholder="e.g. github.com/... or https://..."
                     className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                   />
                 </div>
@@ -2463,11 +2544,11 @@ export default function StudentModule() {
               GitHub Link / Live Demo Link
             </label>
             <input
-              type="url"
+              type="text"
               required
               value={buildLink}
               onChange={(e) => setBuildLink(e.target.value)}
-              placeholder="https://github.com/..."
+              placeholder="e.g. github.com/... or https://..."
               className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
             />
           </div>
@@ -2671,7 +2752,7 @@ export default function StudentModule() {
                     {job.link && (
                       <div className="pt-1">
                         <a
-                          href={job.link}
+                          href={normalizeExternalUrl(job.link)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -2685,6 +2766,152 @@ export default function StudentModule() {
               </div>
             );
           })()}
+      </ModalWrapper>
+
+      {/* STUDENT POST JOB LINK MODAL */}
+      <ModalWrapper
+        open={stuJobModalOpen}
+        onClose={() => setStuJobModalOpen(false)}
+        title={editingStuJobId ? 'Edit Job Link' : 'Post Job Link'}
+        subtitle="Share a job or internship opportunity with your team"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveJob(stuJobForm, editingStuJobId);
+            setStuJobModalOpen(false);
+          }}
+          className="space-y-3"
+        >
+          {studentGroups.length > 1 && !editingStuJobId && (
+            <div>
+              <label className="block text-xs font-semibold mb-1">Team</label>
+              <select
+                value={stuJobForm.groupId}
+                onChange={(e) => setStuJobForm((p) => ({ ...p, groupId: e.target.value }))}
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              >
+                {studentGroups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-semibold mb-1">Role Title *</label>
+            <input
+              type="text"
+              required
+              value={stuJobForm.title}
+              onChange={(e) => setStuJobForm((p) => ({ ...p, title: e.target.value }))}
+              placeholder="e.g., Frontend Intern"
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Company *</label>
+              <input
+                type="text"
+                required
+                value={stuJobForm.company}
+                onChange={(e) => setStuJobForm((p) => ({ ...p, company: e.target.value }))}
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Location</label>
+              <input
+                type="text"
+                value={stuJobForm.location}
+                onChange={(e) => setStuJobForm((p) => ({ ...p, location: e.target.value }))}
+                placeholder="Remote / Bengaluru"
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Type</label>
+              <select
+                value={stuJobForm.type}
+                onChange={(e) => setStuJobForm((p) => ({ ...p, type: e.target.value }))}
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              >
+                <option value="Internship">Internship</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Fellowship">Fellowship</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Application Link *</label>
+              <input
+                type="text"
+                required
+                value={stuJobForm.link}
+                onChange={(e) => setStuJobForm((p) => ({ ...p, link: e.target.value }))}
+                placeholder="e.g. google.com/careers or https://..."
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Short Description</label>
+            <textarea
+              rows={2}
+              value={stuJobForm.description}
+              onChange={(e) => setStuJobForm((p) => ({ ...p, description: e.target.value }))}
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Skill Tags (comma-separated)</label>
+            <input
+              type="text"
+              value={stuJobForm.skillsText}
+              onChange={(e) => setStuJobForm((p) => ({ ...p, skillsText: e.target.value }))}
+              placeholder="React, Python, SQL"
+              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button3D variant="neutral" size="sm" onClick={() => setStuJobModalOpen(false)}>
+              Cancel
+            </Button3D>
+            <Button3D type="submit" size="sm" bgColor={activeGroup ? activeTheme.primary : undefined}>
+              {editingStuJobId ? 'Save Changes' : 'Post Job Link'}
+            </Button3D>
+          </div>
+        </form>
+      </ModalWrapper>
+
+      {/* CONFIRM DELETE STUDENT JOB MODAL */}
+      <ModalWrapper
+        open={Boolean(confirmDeleteStuJobId)}
+        onClose={() => setConfirmDeleteStuJobId(null)}
+        title="Delete Job Post"
+        maxWidth="max-w-sm"
+      >
+        <p className="text-sm text-on-surface-variant">
+          Are you sure you want to remove this job post?
+        </p>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button3D variant="neutral" size="sm" onClick={() => setConfirmDeleteStuJobId(null)}>
+            Cancel
+          </Button3D>
+          <Button3D
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              if (confirmDeleteStuJobId) deleteJob(confirmDeleteStuJobId);
+              setConfirmDeleteStuJobId(null);
+            }}
+          >
+            Delete
+          </Button3D>
+        </div>
       </ModalWrapper>
 
       <MobileBottomNav

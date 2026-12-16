@@ -12,6 +12,7 @@ import {
   NotificationBell,
   UserAvatar,
   compressImageToAvatarDataUrl,
+  normalizeExternalUrl,
 } from './SharedUI';
 
 const MONTH_NAMES = [
@@ -1578,7 +1579,7 @@ export default function AdminModule() {
                                   </button>
                                   {t.meetingLink && t.status === 'Scheduled' ? (
                                     <a
-                                      href={t.meetingLink}
+                                      href={normalizeExternalUrl(t.meetingLink)}
                                       target="_blank"
                                       rel="noreferrer"
                                       style={{
@@ -1677,7 +1678,7 @@ export default function AdminModule() {
                             </button>
                             {m.meetingLink ? (
                               <a
-                                href={m.meetingLink}
+                                href={normalizeExternalUrl(m.meetingLink)}
                                 target="_blank"
                                 rel="noreferrer"
                                 style={{ backgroundColor: theme.primary, color: theme.onPrimary || '#FFFFFF' }}
@@ -2104,7 +2105,7 @@ export default function AdminModule() {
                             style={{ borderColor: theme.cardBorder }}
                           >
                             <span className="text-[10px] text-slate-600 truncate">
-                              Posted by {teamObj?.leadName || 'Team Lead'}
+                              Posted by {job.postedBy || teamObj?.leadName || 'Team Lead'}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
@@ -2115,13 +2116,14 @@ export default function AdminModule() {
                                 Delete
                               </button>
                               {job.link && (
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/60 text-slate-400 border border-slate-200/80 cursor-not-allowed opacity-75 shrink-0"
+                                <a
+                                  href={normalizeExternalUrl(job.link)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white text-admin-primary border border-admin-primary/30 hover:bg-admin-primary hover:text-white transition shrink-0"
                                 >
                                   Apply link →
-                                </button>
+                                </a>
                               )}
                             </div>
                           </div>
@@ -3133,7 +3135,7 @@ export default function AdminModule() {
                               </p>
                               {sub.link && (
                                 <a
-                                  href={sub.link}
+                                  href={normalizeExternalUrl(sub.link)}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="text-xs text-admin-primary hover:underline block"
@@ -3489,12 +3491,12 @@ export default function AdminModule() {
           <div>
             <label className="block text-xs font-semibold mb-1">Meeting Link (optional)</label>
             <input
-              type="url"
+              type="text"
               value={scheduleForm.meetingLink}
               onChange={(e) =>
                 setScheduleForm((p) => ({ ...p, meetingLink: e.target.value }))
               }
-              placeholder="https://meet.google.com/..."
+              placeholder="meet.google.com/... or https://..."
               className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
             />
           </div>
