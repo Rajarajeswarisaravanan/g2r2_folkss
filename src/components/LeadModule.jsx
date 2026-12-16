@@ -35,6 +35,8 @@ export default function LeadModule() {
     createLeadTalk,
     reviewTalkRequest,
     addStudentToTeam,
+    addOrUpdateStudentUser,
+    removeStudentFromTeam,
     updateLeadProfile,
     markAllNotificationsRead,
     signOut,
@@ -210,6 +212,11 @@ export default function LeadModule() {
   const [selectedMemberId, setSelectedMemberId] = useState(null);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [addMemberForm, setAddMemberForm] = useState({ dno: '', name: '', email: '' });
+  const [editingMember, setEditingMember] = useState(null);
+  const [editMemberForm, setEditMemberForm] = useState({ dno: '', name: '', email: '' });
+  const [editMemberError, setEditMemberError] = useState('');
+  const [editMemberBusy, setEditMemberBusy] = useState(false);
+  const [removingMember, setRemovingMember] = useState(null);
 
   const groupMembers = useMemo(
     () => (data.students || []).filter((s) => (s.groupIds || []).includes(leadGroupId)),
@@ -2175,11 +2182,18 @@ export default function LeadModule() {
                       (mem.dno && s.studentDno === mem.dno)
                   ).length;
                   return (
-                    <button
+                    <div
                       key={mem.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelectedMemberId(mem.id)}
-                      className={`text-left rounded-xl bg-surface-bright border p-2.5 sm:p-3.5 shadow-subtle transition space-y-2 sm:space-y-2.5 min-w-0 w-full ${selectedMemberId === mem.id
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedMemberId(mem.id);
+                        }
+                      }}
+                      className={`text-left rounded-xl bg-surface-bright border p-2.5 sm:p-3.5 shadow-subtle transition space-y-2 sm:space-y-2.5 min-w-0 w-full cursor-pointer ${selectedMemberId === mem.id
                         ? 'border-primary ring-2 ring-primary/15'
                         : 'border-outline-variant hover:border-primary/40'
                         }`}
@@ -2223,7 +2237,35 @@ export default function LeadModule() {
                           <span className="text-[10px] text-outline">Tasks</span>
                         </div>
                       </div>
-                    </button>
+                      <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditMemberError('');
+                            setEditingMember(mem);
+                            setEditMemberForm({
+                              dno: mem.dno || '',
+                              name: mem.name || '',
+                              email: mem.email || '',
+                            });
+                          }}
+                          className="rounded-lg border border-slate-300/80 bg-white text-slate-800 hover:bg-slate-50 py-1 px-2 text-[11px] font-semibold transition text-center"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setRemovingMember(mem);
+                          }}
+                          className="rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 py-1 px-2 text-[11px] font-semibold transition text-center"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -2760,6 +2802,127 @@ export default function LeadModule() {
             </form>
           );
         })()}
+      </ModalWrapper>
+
+      {/* EDIT TEAM STUDENT MODAL */}
+      <ModalWrapper
+        open={Boolean(editingMember)}
+        onClose={() => setEditingMember(null)}
+        title="Edit Student"
+        subtitle={leadGroup?.name || 'Update student details in your team'}
+      >
+        {editingMember && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (editMemberBusy) return;
+              setEditMemberError('');
+              setEditMemberBusy(true);
+              try {
+                const res = await addOrUpdateStudentUser({
+                  id: editingMember.id,
+                  dno: editMemberForm.dno,
+                  name: editMemberForm.name,
+                  email: editMemberForm.email,
+                  groupIds: editingMember.groupIds || [leadGroupId],
+                });
+                if (!res?.ok) {
+                  setEditMemberError(res?.error || 'Could not update student.');
+                } else {
+                  setEditingMember(null);
+                }
+              } finally {
+                setEditMemberBusy(false);
+              }
+            }}
+            className="space-y-3.5"
+          >
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                D.No *
+              </label>
+              <input
+                type="text"
+                required
+                value={editMemberForm.dno}
+                onChange={(e) =>
+                  setEditMemberForm((p) => ({ ...p, dno: e.target.value.toUpperCase() }))
+                }
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm font-mono uppercase"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={editMemberForm.name}
+                onChange={(e) => setEditMemberForm((p) => ({ ...p, name: e.target.value }))}
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                Email (optional)
+              </label>
+              <input
+                type="email"
+                value={editMemberForm.email}
+                onChange={(e) => setEditMemberForm((p) => ({ ...p, email: e.target.value }))}
+                className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
+              />
+            </div>
+            {editMemberError && (
+              <div className="rounded-lg bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold">
+                {editMemberError}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button3D variant="neutral" size="sm" onClick={() => setEditingMember(null)}>
+                Cancel
+              </Button3D>
+              <Button3D type="submit" size="sm" bgColor={leadTheme.primary} disabled={editMemberBusy}>
+                {editMemberBusy ? 'Saving...' : 'Save Changes'}
+              </Button3D>
+            </div>
+          </form>
+        )}
+      </ModalWrapper>
+
+      {/* REMOVE TEAM STUDENT CONFIRM MODAL */}
+      <ModalWrapper
+        open={Boolean(removingMember)}
+        onClose={() => setRemovingMember(null)}
+        title="Remove Student from Team"
+        subtitle={leadGroup?.name || 'Team roster'}
+      >
+        {removingMember && (
+          <div className="space-y-4">
+            <p className="text-sm text-on-surface-variant">
+              Remove <strong className="text-on-surface">{removingMember.name}</strong> (
+              <span className="font-mono">{removingMember.dno}</span>) from{' '}
+              <strong className="text-on-surface">{leadGroup?.name}</strong>?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button3D variant="neutral" size="sm" onClick={() => setRemovingMember(null)}>
+                Cancel
+              </Button3D>
+              <Button3D
+                variant="danger"
+                size="sm"
+                onClick={async () => {
+                  await removeStudentFromTeam(removingMember.id, leadGroupId);
+                  if (selectedMemberId === removingMember.id) setSelectedMemberId(null);
+                  setRemovingMember(null);
+                }}
+              >
+                Remove
+              </Button3D>
+            </div>
+          </div>
+        )}
       </ModalWrapper>
 
       {/* FIRST-LOGIN PASSWORD CHANGE GATE */}

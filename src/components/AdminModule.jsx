@@ -1730,12 +1730,33 @@ export default function AdminModule() {
 
               {/* Student Directory (List View) */}
               {(() => {
+                const getEffectiveGroupIds = (s) => {
+                  const base = new Set(s.groupIds || []);
+                  const stuDno = String(s.dno || '').trim().toUpperCase();
+                  const stuEmail = String(s.email || '').trim().toLowerCase();
+                  const stuName = String(s.name || '').trim().toLowerCase();
+                  for (const t of activeTeams) {
+                    const leadDno = String(t.leadDno || '').trim().toUpperCase();
+                    const leadEmail = String(t.leadEmail || '').trim().toLowerCase();
+                    const leadName = String(t.leadName || '').trim().toLowerCase();
+                    const isLeadOfTeam =
+                      t.leadId === s.id ||
+                      t.leadUserId === s.id ||
+                      (stuDno && leadDno && stuDno === leadDno) ||
+                      (stuEmail && leadEmail && stuEmail === leadEmail) ||
+                      (stuName && leadName && stuName === leadName);
+                    if (isLeadOfTeam) base.add(t.id);
+                  }
+                  return Array.from(base);
+                };
+
                 const filteredSortedStudents = data.students
                   .filter((s) => {
+                    const effectiveIds = getEffectiveGroupIds(s);
                     if (userTeamFilter === 'unassigned') {
-                      if ((s.groupIds || []).length > 0) return false;
+                      if (effectiveIds.length > 0) return false;
                     } else if (userTeamFilter !== 'all') {
-                      if (!(s.groupIds || []).includes(userTeamFilter)) return false;
+                      if (!effectiveIds.includes(userTeamFilter)) return false;
                     }
                     const q = userSearch.trim().toLowerCase();
                     if (!q) return true;

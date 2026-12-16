@@ -2640,7 +2640,17 @@ export function AppProvider({ children }) {
       archived: false,
     };
     const res = await applyLocalChange(
-      (prev) => ({ ...prev, teams: [item, ...prev.teams] }),
+      (prev) => ({
+        ...prev,
+        teams: [item, ...prev.teams],
+        students: (prev.students || []).map((s) => {
+          if (!doesStudentMatchTeamLead(item, s)) return s;
+          const nextGroups = (s.groupIds || []).includes(item.id)
+            ? s.groupIds
+            : [...(s.groupIds || []), item.id];
+          return { ...s, groupIds: nextGroups };
+        }),
+      }),
       { immediate: true }
     );
     if (!res.ok) {
@@ -2727,9 +2737,8 @@ export function AppProvider({ children }) {
     }
 
     const res = await applyLocalChange(
-      (prev) => ({
-        ...prev,
-        teams: prev.teams.map((t) => {
+      (prev) => {
+        const nextTeams = prev.teams.map((t) => {
           if (t.id !== teamId) return t;
           return {
             ...t,
@@ -2742,8 +2751,22 @@ export function AppProvider({ children }) {
               ? patch.temporaryPassword
               : t.temporaryPassword,
           };
-        }),
-      }),
+        });
+        const updatedTeam = nextTeams.find((t) => t.id === teamId);
+        return {
+          ...prev,
+          teams: nextTeams,
+          students: updatedTeam
+            ? (prev.students || []).map((s) => {
+                if (!doesStudentMatchTeamLead(updatedTeam, s)) return s;
+                const nextGroups = (s.groupIds || []).includes(teamId)
+                  ? s.groupIds
+                  : [...(s.groupIds || []), teamId];
+                return { ...s, groupIds: nextGroups };
+              })
+            : prev.students,
+        };
+      },
       { immediate: true }
     );
     if (!res.ok) {
