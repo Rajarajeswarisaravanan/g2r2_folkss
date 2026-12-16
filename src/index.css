@@ -855,3 +855,171 @@ Minimalist Action Button (keeps respective variant & team colors)
     transform: translateY(-5px) rotate(6deg);
   }
 }
+
+/* Fandom-inspired Polished Purple Community Wiki */
+.wiki-shell {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 1rem;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(250, 0, 90, 0.18), transparent 36%),
+    radial-gradient(circle at 88% 10%, rgba(255, 197, 0, 0.14), transparent 34%),
+    linear-gradient(155deg, #28083e 0%, #3e125e 52%, #240738 100%);
+  border: 1px solid rgba(216, 180, 254, 0.22);
+  box-shadow: 0 20px 50px rgba(24, 5, 38, 0.28);
+}
+
+@media (min-width: 640px) {
+  .wiki-shell {
+    padding: 1.5rem;
+  }
+}
+
+.wiki-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 1.15rem;
+  background: linear-gradient(135deg, #3a004d 0%, #5b0a68 55%, #460554 100%);
+  border: 1px solid rgba(255, 197, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(20, 2, 30, 0.35);
+}
+
+@media (min-width: 640px) {
+  .wiki-hero {
+    padding: 1.5rem;
+  }
+}
+
+.wiki-hero-orb-orange {
+  position: absolute;
+  top: -3.5rem;
+  right: -2.5rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(250, 0, 90, 0.38) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.wiki-hero-orb-lime {
+  position: absolute;
+  bottom: -4rem;
+  left: -2rem;
+  width: 10rem;
+  height: 10rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 197, 0, 0.28) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.wiki-hero-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+}
+
+.wiki-hero-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+@media (min-width: 640px) {
+  .wiki-hero-title {
+    font-size: 1.75rem;
+  }
+}
+
+.wiki-hero-subtitle {
+  font-size: 0.8125rem;
+  color: #e9d5ff;
+}
+
+.wiki-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.wiki-search-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  background: rgba(246, 238, 255, 0.96);
+  color: #1e0c1b;
+  padding: 0.625rem 0.95rem 0.625rem 2.5rem;
+  font-size: 0.875rem;
+  border: 2px solid rgba(255, 197, 0, 0.35);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wiki-search-input:focus {
+  border-color: #ffc500;
+  box-shadow: 0 0 0 3px rgba(255, 197, 0, 0.25);
+}
+
+.fandom-rail-card {
+  border-radius: 1rem;
+  padding: 1rem;
+  background: rgba(54, 14, 82, 0.88);
+  border: 1px solid rgba(216, 180, 254, 0.25);
+  box-shadow: 0 10px 26px rgba(18, 3, 29, 0.25);
+  color: #f5eefc;
+}
+
+.wiki-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  background: #eadcf8;
+  color: #4a0854;
+  font-weight: 700;
+  transition: all 150ms ease;
+}
+
+.wiki-action-btn:hover {
+  background: #dec6f7;
+}
+
+.wiki-action-btn.is-liked {
+  background: #fa005a;
+  color: #ffffff;
+}
+
+.wiki-btn-lagoon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  background: #ffc500;
+  color: #3d003c;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.wiki-btn-lagoon:hover {
+  background: #ffd233;
+}
+
+@keyframes wikiHeartPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.32); }
+  100% { transform: scale(1); }
+}
+
+.wiki-heart-pop {
+  animation: wikiHeartPop 0.32s ease;
+}
