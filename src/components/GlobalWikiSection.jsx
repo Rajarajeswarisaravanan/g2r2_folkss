@@ -68,7 +68,7 @@ export default function GlobalWikiSection({ currentActor }) {
         if (trendRes) setTrendingPosts(trendRes);
       } catch (err) {
         if (seq !== requestSeqRef.current) return;
-        setError(friendlyWikiError(err, 'Could not load Community Wiki posts.'));
+        setError(friendlyWikiError(err, 'Could not load Wiki posts.'));
       } finally {
         if (seq === requestSeqRef.current) {
           setLoading(false);
@@ -181,7 +181,7 @@ export default function GlobalWikiSection({ currentActor }) {
   };
 
   const handlePostSaved = (savedPost, wasEditing) => {
-    showToast(wasEditing ? 'Post changes saved.' : 'Post published to Community Wiki.');
+    showToast(wasEditing ? 'Post changes saved.' : 'Post published to Wiki.');
     setPosts((prev) => {
       const exists = prev.some((p) => p.id === savedPost.id);
       if (exists) return prev.map((p) => (p.id === savedPost.id ? savedPost : p));

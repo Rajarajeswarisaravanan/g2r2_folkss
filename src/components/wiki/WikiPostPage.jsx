@@ -274,6 +274,17 @@ export default function WikiPostPage({
 
         <div
           className="wiki-prose"
+          onClick={(e) => {
+            const anchor = e.target.closest?.('a');
+            if (!anchor) return;
+            const rawHref = anchor.getAttribute('href') || '';
+            if (!rawHref) return;
+            e.preventDefault();
+            const targetUrl = /^(https?:\/\/|mailto:|tel:|#)/i.test(rawHref)
+              ? rawHref
+              : `https://${rawHref}`;
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          }}
           dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         />
 

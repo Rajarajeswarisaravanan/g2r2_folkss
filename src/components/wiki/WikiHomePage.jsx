@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  WIKI_CATEGORIES,
   deleteWikiPost,
   formatPostedDate,
   friendlyWikiError,
@@ -89,6 +90,8 @@ export default function WikiHomePage({
   error,
   search,
   onSearchChange,
+  selectedCategory = 'All Posts',
+  onCategoryChange,
   likedPostIds,
   likePopId,
   currentActor,
@@ -175,7 +178,7 @@ export default function WikiHomePage({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold uppercase tracking-wider">
                 <MaterialIcon name="auto_stories" className="text-[13px]" />
-                Community Wiki
+                Wiki
               </span>
               <span className="px-2 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-bold tabular-nums">
                 {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
@@ -214,6 +217,29 @@ export default function WikiHomePage({
             className="wiki-search-input"
           />
         </div>
+
+        {/* Category Filters */}
+        {onCategoryChange && (
+          <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {['All Posts', ...WIKI_CATEGORIES.map((c) => c.name)].map((catName) => {
+              const active = selectedCategory === catName;
+              return (
+                <button
+                  key={catName}
+                  type="button"
+                  onClick={() => onCategoryChange(catName)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition shrink-0 ${
+                    active
+                      ? 'bg-[#FFC500] text-[#3D003C] shadow-sm'
+                      : 'bg-white/15 text-purple-100 hover:bg-white/25'
+                  }`}
+                >
+                  {catName}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {(error || actionError) && (

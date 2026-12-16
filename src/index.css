@@ -1023,3 +1023,40 @@ Minimalist Action Button (keeps respective variant & team colors)
 .wiki-heart-pop {
   animation: wikiHeartPop 0.32s ease;
 }
+
+.wiki-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: #1e0c1b;
+  word-break: break-word;
+}
+
+.wiki-prose p + p {
+  margin-top: 0.75rem;
+}
+
+.wiki-prose ul,
+.wiki-prose ol {
+  padding-left: 1.35rem;
+  margin: 0.6rem 0;
+}
+
+.wiki-prose ul {
+  list-style-type: disc;
+}
+
+.wiki-prose ol {
+  list-style-type: decimal;
+}
+
+.wiki-prose a {
+  color: #6d28d9;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.wiki-prose a:hover {
+  color: #fa005a;
+}

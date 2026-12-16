@@ -8,6 +8,7 @@ import { MaterialIcon } from '../SharedUI';
 export default function WikiRichEditor({ initialContent = '', onChange, onEditorReady }) {
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const savedSelectionRef = useRef(null);
   const [selectionBar, setSelectionBar] = useState(null);
   const wrapperRef = useRef(null);
 
@@ -83,17 +84,33 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
   const applyLink = (e) => {
     e?.preventDefault?.();
     const raw = linkUrl.trim();
+    const saved = savedSelectionRef.current;
     if (!raw) {
-      editor.chain().focus().unsetLink().run();
+      const chain = editor.chain().focus();
+      if (saved) chain.setTextSelection(saved);
+      chain.unsetLink().run();
       setLinkModalOpen(false);
       setLinkUrl('');
       setSelectionBar(null);
       return;
     }
-    const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-    editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+    const href = /^(https?:\/\/|mailto:|tel:)/i.test(raw) ? raw : `https://${raw}`;
+    const chain = editor.chain().focus();
+    if (saved) chain.setTextSelection(saved);
+    if (saved && saved.from === saved.to) {
+      chain
+        .insertContent({
+          type: 'text',
+          text: href,
+          marks: [{ type: 'link', attrs: { href } }],
+        })
+        .run();
+    } else {
+      chain.extendMarkRange('link').setLink({ href }).run();
+    }
     setLinkModalOpen(false);
     setLinkUrl('');
+    setSelectionBar(null);
   };
 
   const PopButton = ({ active, onClick, label, icon, textLabel }) => (
@@ -156,6 +173,10 @@ export default function WikiRichEditor({ initialContent = '', onChange, onEditor
               icon="link"
               active={editor.isActive('link') || linkModalOpen}
               onClick={() => {
+                savedSelectionRef.current = {
+                  from: editor.state.selection.from,
+                  to: editor.state.selection.to,
+                };
                 const existingHref = editor.getAttributes('link')?.href || '';
                 setLinkUrl(existingHref);
                 const nextOpen = !linkModalOpen;
