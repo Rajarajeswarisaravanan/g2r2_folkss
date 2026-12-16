@@ -132,6 +132,7 @@ export default function LeadModule() {
   const [showLeadConfirmPass, setShowLeadConfirmPass] = useState(false);
   const [leadProfError, setLeadProfError] = useState('');
   const [leadProfSaved, setLeadProfSaved] = useState(false);
+  const [customHexInput, setCustomHexInput] = useState('');
 
   const leadTheme = getTeamTheme(leadGroup);
   const leadActor = {
