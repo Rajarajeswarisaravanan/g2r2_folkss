@@ -2351,7 +2351,7 @@ export default function StudentModule() {
 
                 {stuProfSaved && (
                   <div className="rounded-lg bg-success-container text-on-success-container px-3 py-2 text-xs font-semibold">
-                    Profile updated and synced to Supabase.
+                    Profile updated.
                   </div>
                 )}
 
