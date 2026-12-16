@@ -33,11 +33,11 @@
 }
 
 .wiki-shell {
-  background-color: var(--wiki-sand);
-  color: var(--wiki-ink);
-  border: 1px solid var(--wiki-border);
-  border-radius: clamp(16px, 2.5vw, 24px);
-  padding: clamp(12px, 2.4vw, 24px);
+  background-color: #F7F7F9;
+  color: #1E0C1B;
+  border: 1px solid #E2DCE6;
+  border-radius: clamp(14px, 2vw, 20px);
+  padding: clamp(12px, 2vw, 20px);
   max-width: 100%;
   overflow-x: clip;
 }
@@ -45,11 +45,21 @@
 .wiki-hero {
   position: relative;
   overflow: hidden;
-  background: var(--wiki-hero-gradient);
-  border-radius: clamp(18px, 2.5vw, 24px);
-  padding: clamp(18px, 3vw, 32px);
+  background: linear-gradient(135deg, #3D003C 0%, #5A0852 55%, #730F5F 100%);
+  border-bottom: 3px solid #FFC500;
+  border-radius: clamp(14px, 2vw, 18px);
+  padding: clamp(16px, 2.8vw, 26px);
   color: #FFFFFF;
-  box-shadow: var(--wiki-shadow);
+  box-shadow: 0 10px 26px rgba(61, 0, 60, 0.18);
+}
+
+.fandom-rail-card {
+  background: #FFFFFF;
+  border: 1px solid #E2DCE6;
+  border-top: 3px solid #5A0852;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 4px 14px rgba(30, 12, 27, 0.05);
 }
 
 .wiki-hero-orb-orange {
