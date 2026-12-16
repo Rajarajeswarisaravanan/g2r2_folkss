@@ -235,8 +235,12 @@ export default function WikiPostPage({
       )}
 
       <article
-        className={inModal ? 'space-y-4' : 'wiki-card space-y-5'}
-        style={inModal ? undefined : { borderLeftColor: catMeta.color }}
+        className={
+          inModal
+            ? 'rounded-xl bg-[#F4ECFC] border border-purple-200/80 p-4 space-y-4'
+            : 'rounded-2xl bg-[#F4ECFC] border border-purple-200/80 p-5 sm:p-7 space-y-5 shadow-lg'
+        }
+        style={{ borderTopColor: catMeta.color, borderTopWidth: '4px' }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

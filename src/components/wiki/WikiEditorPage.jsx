@@ -163,7 +163,7 @@ export default function WikiEditorPage({
         </button>
       </div>
 
-      <div className="rounded-2xl bg-white border border-[#F0E4D2] p-5 sm:p-8 shadow-[0_8px_24px_rgba(17,50,77,0.08)] space-y-5 max-w-4xl mx-auto">
+      <div className="rounded-2xl bg-[#F4ECFC] border border-purple-300/60 p-5 sm:p-8 shadow-xl space-y-5 max-w-4xl mx-auto">
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#11324D]">
             {isEditing ? 'Edit Post' : 'Add Post'}

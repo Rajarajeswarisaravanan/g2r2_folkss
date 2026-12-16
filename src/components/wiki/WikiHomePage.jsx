@@ -190,32 +190,30 @@ export default function WikiHomePage({
             </p>
           </div>
 
-          <div className="wiki-hero-actions">
+          <div className="wiki-hero-actions w-full sm:w-auto flex-col sm:flex-row">
+            <div className="relative w-full sm:w-64 md:w-72">
+              <MaterialIcon
+                name="search"
+                className="text-[18px] text-[#5B7186] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Search by author..."
+                aria-label="Search posts by poster name"
+                className="wiki-search-input !py-2 !text-xs sm:!text-sm"
+              />
+            </div>
             <button
               type="button"
               onClick={() => onNavigate('/wiki/new')}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] sm:min-h-[42px] px-4 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] font-extrabold text-xs sm:text-sm shadow-md transition"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[38px] sm:min-h-[42px] px-4 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] font-extrabold text-xs sm:text-sm shadow-md transition shrink-0"
             >
               <MaterialIcon name="add" className="text-[18px]" />
               <span>Add Post</span>
             </button>
           </div>
-        </div>
-
-        {/* Search Bar inside Fandom Header */}
-        <div className="relative z-10">
-          <MaterialIcon
-            name="search"
-            className="text-[20px] text-[#5B7186] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search articles by who posted (name)..."
-            aria-label="Search posts by poster name"
-            className="wiki-search-input"
-          />
         </div>
 
         {/* Category Filters */}
@@ -333,8 +331,13 @@ export default function WikiHomePage({
                   return (
                     <article
                       key={post.id}
-                      className="rounded-xl bg-[#F4ECFC] border border-purple-200/80 hover:border-[#FFC500] shadow-md hover:shadow-xl transition p-4 flex flex-col justify-between gap-3"
-                      style={{ borderTopColor: catMeta.color, borderTopWidth: '4px' }}
+                      className="rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-4 flex flex-col justify-between gap-3"
+                      style={{
+                        background: `linear-gradient(155deg, ${catMeta.color}38 0%, #3E125F 52%, #2B0944 100%)`,
+                        borderColor: `${catMeta.color}66`,
+                        borderTopColor: catMeta.color,
+                        borderTopWidth: '4px',
+                      }}
                     >
                       <div className="space-y-2.5 min-w-0">
                         {/* Article Meta Row */}
@@ -358,7 +361,7 @@ export default function WikiHomePage({
                                 onClick={() => setModalPostId(post.id)}
                                 title={post.attachmentName}
                                 aria-label="View attached file"
-                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#F7F2FA] border border-[#E2DCE6] text-[#5A0852] hover:border-[#5A0852] transition"
+                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[#FFC500] hover:bg-white/25 transition"
                               >
                                 <MaterialIcon name="image" className="text-[14px]" />
                               </button>
@@ -368,7 +371,7 @@ export default function WikiHomePage({
                           {(isAuthor || canAdminRemove) && confirmDeleteId !== post.id && (
                             <WikiMoreMenu
                               ariaLabel="Post options"
-                              buttonClassName="!h-7 !w-7 shrink-0"
+                              buttonClassName="!h-7 !w-7 shrink-0 !text-purple-100 hover:!bg-white/15"
                               items={[
                                 ...(isAuthor
                                   ? [
@@ -405,16 +408,16 @@ export default function WikiHomePage({
 
                         {/* Article Title & Excerpt */}
                         <div className="space-y-1.5">
-                          <h3 className="text-sm sm:text-[15px] font-extrabold text-[#1E0C1B] leading-snug break-words line-clamp-2">
+                          <h3 className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words line-clamp-2">
                             <button
                               type="button"
                               onClick={() => setModalPostId(post.id)}
-                              className="text-left hover:text-[#5A0852] transition break-words"
+                              className="text-left hover:text-[#FFC500] transition break-words"
                             >
                               {post.title}
                             </button>
                           </h3>
-                          <p className="text-xs text-[#5B7186] leading-relaxed break-words line-clamp-3">
+                          <p className="text-xs text-purple-100/85 leading-relaxed break-words line-clamp-3">
                             {truncatePreview(post.content, 130)}
                           </p>
                         </div>
@@ -427,10 +430,10 @@ export default function WikiHomePage({
                           >
                             {getInitials(post.authorName)}
                           </span>
-                          <span className="text-[11px] font-bold text-[#1E0C1B] truncate">
+                          <span className="text-[11px] font-bold text-white truncate">
                             {post.authorName || 'Member'}
                           </span>
-                          <span className="text-[10px] text-[#5B7186] ml-auto shrink-0">
+                          <span className="text-[10px] text-purple-200/80 ml-auto shrink-0">
                             {formatPostedDate(post.createdAt, post.updatedAt)}
                           </span>
                         </div>
@@ -463,12 +466,16 @@ export default function WikiHomePage({
                       )}
 
                       {/* Bottom Action Bar */}
-                      <div className="pt-2.5 border-t border-[#E2DCE6] flex items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-purple-300/20 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => onToggleLike(post)}
-                            className={`wiki-action-btn !min-h-[32px] !px-2 !py-0.5 !text-xs ${isLiked ? 'is-liked' : ''}`}
+                            className={`inline-flex items-center gap-1 rounded-lg min-h-[32px] px-2 py-0.5 text-xs font-bold transition ${
+                              isLiked
+                                ? 'bg-[#FA005A] text-white'
+                                : 'bg-white/15 text-purple-100 hover:bg-white/25'
+                            }`}
                             aria-label={`Like post (${post.likesCount})`}
                           >
                             <MaterialIcon
@@ -483,7 +490,7 @@ export default function WikiHomePage({
                           <button
                             type="button"
                             onClick={() => setModalPostId(post.id)}
-                            className="wiki-action-btn !min-h-[32px] !px-2 !py-0.5 !text-xs"
+                            className="inline-flex items-center gap-1 rounded-lg min-h-[32px] px-2 py-0.5 text-xs font-bold bg-white/15 text-purple-100 hover:bg-white/25 transition"
                             aria-label={`View comments (${post.commentsCount})`}
                           >
                             <MaterialIcon name="chat_bubble_outline" className="text-[14px]" />
@@ -494,7 +501,7 @@ export default function WikiHomePage({
                         <button
                           type="button"
                           onClick={() => setModalPostId(post.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5A0852] hover:bg-[#3D003C] text-white text-[11px] font-bold transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] text-[11px] font-extrabold transition shadow-sm"
                         >
                           <span>Read</span>
                           <MaterialIcon name="arrow_forward" className="text-[13px]" />
