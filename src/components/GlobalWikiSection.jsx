@@ -12,6 +12,7 @@ import {
 import WikiEditorPage from './wiki/WikiEditorPage';
 import WikiHomePage from './wiki/WikiHomePage';
 import WikiPostPage from './wiki/WikiPostPage';
+import './wiki/wikiFandom.css';
 
 export default function GlobalWikiSection({ currentActor }) {
   const { wikiRoute, navigateWiki, showToast } = useApp();

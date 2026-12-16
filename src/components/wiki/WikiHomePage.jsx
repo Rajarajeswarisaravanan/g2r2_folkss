@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  WIKI_CATEGORIES,
   deleteWikiPost,
   formatPostedDate,
   friendlyWikiError,
@@ -21,6 +22,10 @@ export default function WikiHomePage({
   error,
   search,
   onSearchChange,
+  selectedCategory = 'All Posts',
+  onCategoryChange,
+  myPostsOnly = false,
+  onToggleMyPosts,
   likedPostIds,
   likePopId,
   currentActor,
@@ -36,8 +41,11 @@ export default function WikiHomePage({
   const [actionError, setActionError] = useState('');
 
   const modalPost = useMemo(
-    () => posts.find((p) => p.id === modalPostId) || null,
-    [posts, modalPostId]
+    () =>
+      posts.find((p) => p.id === modalPostId) ||
+      (trendingPosts || []).find((p) => p.id === modalPostId) ||
+      null,
+    [posts, trendingPosts, modalPostId]
   );
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
@@ -56,6 +64,11 @@ export default function WikiHomePage({
     return best?.id || null;
   }, [trendingPosts, posts]);
 
+  const featuredPost = useMemo(() => {
+    if (trendingPosts?.length) return trendingPosts[0];
+    return posts?.[0] || null;
+  }, [trendingPosts, posts]);
+
   const railTrending = useMemo(() => {
     const pool = [...(trendingPosts?.length ? trendingPosts : posts || [])];
     const seen = new Set();
@@ -68,6 +81,16 @@ export default function WikiHomePage({
       .sort((a, b) => Number(b.likesCount || 0) - Number(a.likesCount || 0))
       .slice(0, 4);
   }, [trendingPosts, posts]);
+
+  const recentUpdates = useMemo(() => {
+    return [...(posts || [])]
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt || b.createdAt || 0).getTime() -
+          new Date(a.updatedAt || a.createdAt || 0).getTime()
+      )
+      .slice(0, 4);
+  }, [posts]);
 
   const topContributors = useMemo(() => {
     const counts = new Map();
@@ -95,14 +118,21 @@ export default function WikiHomePage({
     }
   };
 
-  return (
-    <div className="wiki-shell max-w-6xl mx-auto space-y-4 sm:space-y-5 animate-surface-enter">
-      {/* FANDOM COMMUNITY HEADER */}
-      <section className="wiki-hero space-y-3.5 sm:space-y-4">
-        <div className="wiki-hero-orb-orange" aria-hidden="true" />
-        <div className="wiki-hero-orb-lime" aria-hidden="true" />
+  const showFeaturedSpotlight =
+    !loading &&
+    !hasSearch &&
+    !myPostsOnly &&
+    selectedCategory === 'All Posts' &&
+    Boolean(featuredPost);
 
-        <div className="wiki-hero-header">
+  return (
+    <div className="fandom-wiki-root max-w-6xl mx-auto space-y-4 sm:space-y-5 animate-surface-enter">
+      {/* FANDOM COMMUNITY HERO HEADER */}
+      <section className="fandom-hero space-y-4">
+        <div className="fandom-hero-glow-gold" aria-hidden="true" />
+        <div className="fandom-hero-glow-magenta" aria-hidden="true" />
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold uppercase tracking-wider">
@@ -113,25 +143,41 @@ export default function WikiHomePage({
                 {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
               </span>
             </div>
-            <h1 className="wiki-hero-title tracking-tight">g2r2 Folks Wiki</h1>
-            <p className="wiki-hero-subtitle">
-              Discover guides, notes, and shared knowledge across the cohort.
+            <h1 className="font-headline text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+              EagleX Assemble Wiki
+            </h1>
+            <p className="text-xs sm:text-sm text-white/85 max-w-2xl">
+              Explore community guides, engineering notes, study resources, and cohort playbooks.
             </p>
           </div>
 
-          <div className="wiki-hero-actions">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onToggleMyPosts && (
+              <button
+                type="button"
+                onClick={onToggleMyPosts}
+                className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[42px] px-3.5 rounded-xl text-xs sm:text-sm font-bold border transition ${
+                  myPostsOnly
+                    ? 'bg-white text-[#3D003C] border-white shadow-sm'
+                    : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
+                }`}
+              >
+                <MaterialIcon name="person" className="text-[17px]" />
+                <span>My Articles</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('/wiki/new')}
               className="inline-flex items-center justify-center gap-1.5 min-h-[38px] sm:min-h-[42px] px-4 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] font-extrabold text-xs sm:text-sm shadow-md transition"
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              <span>Add Post</span>
+              <span>Create Article</span>
             </button>
           </div>
         </div>
 
-        {/* Search Bar inside Fandom Header */}
+        {/* Search Bar */}
         <div className="relative z-10">
           <MaterialIcon
             name="search"
@@ -141,12 +187,53 @@ export default function WikiHomePage({
             type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search articles by who posted (name)..."
-            aria-label="Search posts by poster name"
-            className="wiki-search-input"
+            placeholder="Search articles, topics, or author names..."
+            aria-label="Search wiki articles"
+            className="fandom-search-input pr-10"
           />
+          {hasSearch && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B7186] hover:text-[#1E0C1B]"
+            >
+              <MaterialIcon name="close" className="text-[18px]" />
+            </button>
+          )}
         </div>
       </section>
+
+      {/* CATEGORY NAVIGATION STRIP */}
+      {onCategoryChange && (
+        <nav aria-label="Wiki categories" className="fandom-cat-strip">
+          <button
+            type="button"
+            onClick={() => onCategoryChange('All Posts')}
+            className={`fandom-cat-pill ${selectedCategory === 'All Posts' ? 'is-active' : ''}`}
+          >
+            <MaterialIcon name="apps" className="text-[15px]" />
+            <span>All Topics</span>
+          </button>
+          {WIKI_CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.name;
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => onCategoryChange(cat.name)}
+                className={`fandom-cat-pill ${active ? 'is-active' : ''}`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: active ? '#FFC500' : cat.color }}
+                />
+                <span>{cat.name}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {(error || actionError) && (
         <div className="rounded-xl bg-[#FCE9F0] border border-[#C2255C]/30 px-4 py-3 text-xs sm:text-sm font-semibold text-[#9E1B49]">
@@ -154,14 +241,97 @@ export default function WikiHomePage({
         </div>
       )}
 
-      {/* FANDOM 2-COLUMN BODY: MAIN FEED + RIGHT COMMUNITY RAIL */}
+      {/* FEATURED ARTICLE SPOTLIGHT */}
+      {showFeaturedSpotlight && (
+        <section className="rounded-2xl bg-white border border-[#E2DCE6] shadow-sm overflow-hidden">
+          <div
+            className="h-1.5 w-full"
+            style={{ backgroundColor: getCategoryMeta(featuredPost.category).color }}
+          />
+          <div className="p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FFC500] text-[#3D003C] text-[10px] font-extrabold uppercase tracking-wider">
+                  <MaterialIcon name="star" className="text-[12px]" />
+                  Featured Article
+                </span>
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide"
+                  style={{
+                    backgroundColor: getCategoryMeta(featuredPost.category).bgTint,
+                    color: getCategoryMeta(featuredPost.category).textColor,
+                  }}
+                >
+                  {getCategoryMeta(featuredPost.category).name}
+                </span>
+              </div>
+
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#1E0C1B] leading-snug break-words">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(`/wiki/${featuredPost.id}`)}
+                  className="text-left hover:text-[#520044] transition"
+                >
+                  {featuredPost.title}
+                </button>
+              </h2>
+
+              <p className="text-xs sm:text-sm text-[#5B7186] leading-relaxed line-clamp-2">
+                {truncatePreview(featuredPost.content, 200)}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#5B7186]">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="h-6 w-6 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: getAuthorAvatarColor(featuredPost.authorName) }}
+                  >
+                    {getInitials(featuredPost.authorName)}
+                  </span>
+                  <span className="font-bold text-[#1E0C1B]">
+                    {featuredPost.authorName || 'Member'}
+                  </span>
+                </div>
+                <span>·</span>
+                <span>{formatPostedDate(featuredPost.createdAt, featuredPost.updatedAt)}</span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#3D003C]">
+                  <MaterialIcon name="favorite" className="text-[14px] text-[#FA005A]" />
+                  {featuredPost.likesCount || 0}
+                </span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#3D003C]">
+                  <MaterialIcon name="chat_bubble_outline" className="text-[14px] text-[#520044]" />
+                  {featuredPost.commentsCount || 0}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate(`/wiki/${featuredPost.id}`)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#520044] hover:bg-[#3D003C] text-white text-xs sm:text-sm font-bold shadow-sm transition"
+              >
+                <span>Read Article</span>
+                <MaterialIcon name="arrow_forward" className="text-[16px]" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* FANDOM 2-COLUMN BODY: MAIN ARTICLES + RIGHT COMMUNITY RAIL */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Main Articles Column */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DCE6] pb-2">
             <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-[#3D003C] flex items-center gap-1.5">
               <MaterialIcon name="newspaper" className="text-[18px] text-[#FA005A]" />
-              Wiki Articles
+              {myPostsOnly
+                ? 'My Articles'
+                : selectedCategory === 'All Posts'
+                  ? 'All Wiki Articles'
+                  : selectedCategory}
             </h2>
             <span className="text-xs font-semibold text-[#5B7186] tabular-nums">
               Showing {posts.length} of {totalCount}
@@ -189,25 +359,38 @@ export default function WikiHomePage({
             </div>
           ) : posts.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#E2DCE6] p-8 sm:p-10 text-center space-y-3 shadow-sm">
-              {hasSearch ? (
+              {hasSearch || selectedCategory !== 'All Posts' || myPostsOnly ? (
                 <>
-                  <div className="h-12 w-12 rounded-2xl bg-[#F7F2FA] text-[#5A0852] mx-auto flex items-center justify-center">
+                  <div className="h-12 w-12 rounded-2xl bg-[#F7F2FA] text-[#520044] mx-auto flex items-center justify-center">
                     <MaterialIcon name="search_off" className="text-[26px]" />
                   </div>
                   <h3 className="text-base sm:text-lg font-extrabold text-[#1E0C1B]">
-                    No articles by &ldquo;{search.trim()}&rdquo;
+                    No matching articles found
                   </h3>
-                  <button
-                    type="button"
-                    onClick={() => onSearchChange('')}
-                    className="wiki-btn-lagoon"
-                  >
-                    Show all articles
-                  </button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {hasSearch && (
+                      <button
+                        type="button"
+                        onClick={() => onSearchChange('')}
+                        className="px-4 py-2 rounded-xl bg-[#520044] text-white text-xs font-bold"
+                      >
+                        Clear search
+                      </button>
+                    )}
+                    {selectedCategory !== 'All Posts' && onCategoryChange && (
+                      <button
+                        type="button"
+                        onClick={() => onCategoryChange('All Posts')}
+                        className="px-4 py-2 rounded-xl border border-[#E2DCE6] bg-white text-xs font-bold text-[#3D003C]"
+                      >
+                        Show all categories
+                      </button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
-                  <div className="h-12 w-12 rounded-2xl bg-[#F7F2FA] text-[#5A0852] mx-auto flex items-center justify-center">
+                  <div className="h-12 w-12 rounded-2xl bg-[#F7F2FA] text-[#520044] mx-auto flex items-center justify-center">
                     <MaterialIcon name="auto_stories" className="text-[26px]" />
                   </div>
                   <h3 className="text-base sm:text-lg font-extrabold text-[#1E0C1B]">
@@ -217,10 +400,10 @@ export default function WikiHomePage({
                     <button
                       type="button"
                       onClick={() => onNavigate('/wiki/new')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5A0852] text-white text-xs sm:text-sm font-bold"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#520044] text-white text-xs sm:text-sm font-bold"
                     >
                       <MaterialIcon name="add" className="text-[18px]" />
-                      <span>Add Post</span>
+                      <span>Create Article</span>
                     </button>
                   </div>
                 </>
@@ -239,7 +422,7 @@ export default function WikiHomePage({
                   return (
                     <article
                       key={post.id}
-                      className="rounded-xl bg-white border border-[#E2DCE6] hover:border-[#5A0852]/50 shadow-sm hover:shadow-md transition p-4 flex flex-col justify-between gap-3"
+                      className="rounded-xl bg-white border border-[#E2DCE6] hover:border-[#520044]/50 shadow-sm hover:shadow-md transition p-4 flex flex-col justify-between gap-3"
                       style={{ borderTopColor: catMeta.color, borderTopWidth: '4px' }}
                     >
                       <div className="space-y-2.5 min-w-0">
@@ -264,7 +447,7 @@ export default function WikiHomePage({
                                 onClick={() => setModalPostId(post.id)}
                                 title={post.attachmentName}
                                 aria-label="View attached file"
-                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#F7F2FA] border border-[#E2DCE6] text-[#5A0852] hover:border-[#5A0852] transition"
+                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#F7F2FA] border border-[#E2DCE6] text-[#520044] hover:border-[#520044] transition"
                               >
                                 <MaterialIcon name="image" className="text-[14px]" />
                               </button>
@@ -311,8 +494,8 @@ export default function WikiHomePage({
                           <h3 className="text-sm sm:text-[15px] font-extrabold text-[#1E0C1B] leading-snug break-words line-clamp-2">
                             <button
                               type="button"
-                              onClick={() => setModalPostId(post.id)}
-                              className="text-left hover:text-[#5A0852] transition break-words"
+                              onClick={() => onNavigate(`/wiki/${post.id}`)}
+                              className="text-left hover:text-[#520044] transition break-words"
                             >
                               {post.title}
                             </button>
@@ -371,13 +554,17 @@ export default function WikiHomePage({
                           <button
                             type="button"
                             onClick={() => onToggleLike(post)}
-                            className={`wiki-action-btn !min-h-[32px] !px-2 !py-0.5 !text-xs ${isLiked ? 'is-liked' : ''}`}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold transition ${
+                              isLiked
+                                ? 'border-[#FA005A]/40 bg-[#FCE9F0] text-[#C2255C]'
+                                : 'border-[#E2DCE6] bg-white text-[#5B7186] hover:border-[#520044]/40'
+                            }`}
                             aria-label={`Like post (${post.likesCount})`}
                           >
                             <MaterialIcon
                               name={isLiked ? 'favorite' : 'favorite_border'}
                               className={`text-[15px] ${
-                                likePopId === post.id ? 'wiki-heart-pop' : ''
+                                likePopId === post.id ? 'scale-125 transition-transform' : ''
                               }`}
                             />
                             <span className="tabular-nums">{post.likesCount}</span>
@@ -386,7 +573,7 @@ export default function WikiHomePage({
                           <button
                             type="button"
                             onClick={() => setModalPostId(post.id)}
-                            className="wiki-action-btn !min-h-[32px] !px-2 !py-0.5 !text-xs"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2DCE6] bg-white text-[#5B7186] hover:border-[#520044]/40 text-xs font-bold transition"
                             aria-label={`View comments (${post.commentsCount})`}
                           >
                             <MaterialIcon name="chat_bubble_outline" className="text-[14px]" />
@@ -396,8 +583,8 @@ export default function WikiHomePage({
 
                         <button
                           type="button"
-                          onClick={() => setModalPostId(post.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5A0852] hover:bg-[#3D003C] text-white text-[11px] font-bold transition"
+                          onClick={() => onNavigate(`/wiki/${post.id}`)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#520044] hover:bg-[#3D003C] text-white text-[11px] font-bold transition"
                         >
                           <span>Read</span>
                           <MaterialIcon name="arrow_forward" className="text-[13px]" />
@@ -414,9 +601,9 @@ export default function WikiHomePage({
                     type="button"
                     disabled={loadingMore}
                     onClick={onLoadMore}
-                    className="wiki-btn-lagoon min-h-[40px] px-6 disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl bg-[#520044] hover:bg-[#3D003C] text-white text-xs sm:text-sm font-bold shadow-sm transition disabled:opacity-50"
                   >
-                    {loadingMore ? 'Loading...' : 'Load more'}
+                    {loadingMore ? 'Loading...' : 'Load more articles'}
                   </button>
                 </div>
               )}
@@ -424,13 +611,13 @@ export default function WikiHomePage({
           )}
         </div>
 
-        {/* FANDOM COMMUNITY RAIL (Right Sidebar on Desktop, Below on Mobile) */}
+        {/* FANDOM COMMUNITY RAIL */}
         <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
-          {/* Popular Pages Rail Widget */}
-          <div className="fandom-rail-card space-y-3">
+          {/* Trending Topics */}
+          <div className="fandom-rail-widget space-y-3">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#3D003C] flex items-center gap-1.5">
               <MaterialIcon name="local_fire_department" className="text-[16px] text-[#FA005A]" />
-              Popular Pages
+              Trending Topics
             </h3>
             {railTrending.length === 0 ? (
               <p className="text-xs text-[#5B7186]">No articles yet.</p>
@@ -440,14 +627,14 @@ export default function WikiHomePage({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setModalPostId(item.id)}
+                    onClick={() => onNavigate(`/wiki/${item.id}`)}
                     className="w-full text-left py-2 first:pt-0 last:pb-0 flex items-start gap-2.5 group"
                   >
-                    <span className="h-5 w-5 rounded bg-[#FFC500]/25 text-[#5A0852] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="h-5 w-5 rounded bg-[#FFC500]/30 text-[#520044] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#1E0C1B] group-hover:text-[#5A0852] line-clamp-2 leading-snug">
+                      <p className="text-xs font-bold text-[#1E0C1B] group-hover:text-[#520044] line-clamp-2 leading-snug">
                         {item.title}
                       </p>
                       <span className="text-[10px] text-[#5B7186]">
@@ -460,16 +647,46 @@ export default function WikiHomePage({
             )}
           </div>
 
-          {/* Top Contributors Rail Widget */}
-          <div className="fandom-rail-card space-y-3">
+          {/* Recent Updates */}
+          <div className="fandom-rail-widget space-y-3">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#3D003C] flex items-center gap-1.5">
-              <MaterialIcon name="groups" className="text-[16px] text-[#5A0852]" />
+              <MaterialIcon name="history" className="text-[16px] text-[#520044]" />
+              Recent Updates
+            </h3>
+            {recentUpdates.length === 0 ? (
+              <p className="text-xs text-[#5B7186]">No recent updates.</p>
+            ) : (
+              <div className="divide-y divide-[#EFEAF2]">
+                {recentUpdates.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onNavigate(`/wiki/${item.id}`)}
+                    className="w-full text-left py-2 first:pt-0 last:pb-0 space-y-0.5 group"
+                  >
+                    <p className="text-xs font-bold text-[#1E0C1B] group-hover:text-[#520044] line-clamp-1">
+                      {item.title}
+                    </p>
+                    <p className="text-[10px] text-[#5B7186]">
+                      {item.authorName || 'Member'} ·{' '}
+                      {formatPostedDate(item.createdAt, item.updatedAt)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Top Contributors */}
+          <div className="fandom-rail-widget space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#3D003C] flex items-center gap-1.5">
+              <MaterialIcon name="groups" className="text-[16px] text-[#520044]" />
               Top Contributors
             </h3>
             {topContributors.length === 0 ? (
               <p className="text-xs text-[#5B7186]">Be the first to contribute!</p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {topContributors.map(([name, count]) => (
                   <button
                     key={name}
@@ -486,7 +703,7 @@ export default function WikiHomePage({
                       </span>
                       <span className="text-xs font-semibold text-[#1E0C1B] truncate">{name}</span>
                     </div>
-                    <span className="text-[10px] font-bold text-[#5A0852] bg-[#F7F2FA] px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                    <span className="text-[10px] font-bold text-[#520044] bg-[#F7F2FA] px-2 py-0.5 rounded-full shrink-0 tabular-nums">
                       {count}
                     </span>
                   </button>
@@ -497,11 +714,11 @@ export default function WikiHomePage({
         </aside>
       </div>
 
-      {/* POST & COMMENTS POP-UP MODAL */}
+      {/* QUICK COMMENTS / ATTACHMENT POP-UP MODAL */}
       <ModalWrapper
         open={Boolean(modalPost)}
         onClose={() => setModalPostId(null)}
-        title={modalPost?.title || 'Wiki Post'}
+        title={modalPost?.title || 'Wiki Article'}
         subtitle={
           modalPost
             ? `${modalPost.authorName || 'Member'} · ${formatPostedDate(

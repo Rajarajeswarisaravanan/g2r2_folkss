@@ -14,6 +14,44 @@ import {
 import { MaterialIcon, ModalWrapper, WikiMoreMenu } from '../SharedUI';
 import WikiComments from './WikiComments';
 
+/**
+ * Extracts h1-h3 headings from sanitized HTML and injects deterministic anchor IDs
+ * so the Fandom-style Table of Contents can jump smoothly to any section.
+ */
+function buildArticleWithToc(sanitizedHtml) {
+  if (!sanitizedHtml || typeof DOMParser === 'undefined') {
+    return { html: sanitizedHtml || '', toc: [] };
+  }
+  const doc = new DOMParser().parseFromString(sanitizedHtml, 'text/html');
+  const headings = doc.querySelectorAll('h1, h2, h3');
+  const toc = [];
+  const usedIds = new Set();
+
+  headings.forEach((el, idx) => {
+    const text = (el.textContent || '').trim();
+    if (!text) return;
+    let slug = text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (!slug) slug = `section-${idx + 1}`;
+    let uniqueId = slug;
+    let suffix = 2;
+    while (usedIds.has(uniqueId)) {
+      uniqueId = `${slug}-${suffix++}`;
+    }
+    usedIds.add(uniqueId);
+    el.setAttribute('id', uniqueId);
+    toc.push({
+      id: uniqueId,
+      text,
+      level: Number(el.tagName.slice(1)) || 2,
+    });
+  });
+
+  return { html: doc.body.innerHTML, toc };
+}
+
 export default function WikiPostPage({
   postId,
   initialPost,
@@ -37,6 +75,7 @@ export default function WikiPostPage({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [tocOpen, setTocOpen] = useState(true);
 
   const isAdmin = currentActor?.role?.toLowerCase() === 'admin';
   const isAuthor = Boolean(post && currentActor?.id && post.userId === currentActor.id);
@@ -55,11 +94,11 @@ export default function WikiPostPage({
       .then((loaded) => {
         if (!cancelled) {
           setPost(loaded);
-          if (!loaded) setError('This post could not be found.');
+          if (!loaded) setError('This article could not be found.');
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(friendlyWikiError(err, 'Could not load post.'));
+        if (!cancelled) setError(friendlyWikiError(err, 'Could not load article.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -73,6 +112,11 @@ export default function WikiPostPage({
   const sanitizedHtml = useMemo(
     () => sanitizeWikiHtml(post?.content || ''),
     [post?.content]
+  );
+
+  const { html: articleHtml, toc } = useMemo(
+    () => buildArticleWithToc(sanitizedHtml),
+    [sanitizedHtml]
   );
 
   const handleOpenPreview = async () => {
@@ -131,7 +175,7 @@ export default function WikiPostPage({
       try {
         await navigator.share({
           title: post.title,
-          text: `Check out "${post.title}" on Community Wiki`,
+          text: `Check out "${post.title}" on EagleX Assemble Wiki`,
           url: shareUrl,
         });
         return;
@@ -159,19 +203,19 @@ export default function WikiPostPage({
       if (inModal) onClose?.();
       else onNavigate('/wiki');
     } catch (err) {
-      setError(friendlyWikiError(err, 'Could not remove post.'));
+      setError(friendlyWikiError(err, 'Could not remove article.'));
       setDeleteBusy(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="wiki-shell space-y-4">
+      <div className="fandom-wiki-root max-w-6xl mx-auto space-y-4">
         <div className="h-10 w-44 rounded-xl bg-white animate-pulse" />
-        <div className="rounded-2xl bg-white border border-[#F0E4D2] p-6 space-y-4 animate-pulse">
-          <div className="h-7 w-2/3 bg-[#FFF8EE] rounded-lg" />
-          <div className="h-4 w-48 bg-[#FFF8EE] rounded-lg" />
-          <div className="h-40 bg-[#FFF8EE] rounded-xl" />
+        <div className="rounded-2xl bg-white border border-[#E2DCE6] p-6 space-y-4 animate-pulse">
+          <div className="h-7 w-2/3 bg-[#F3EEF6] rounded-lg" />
+          <div className="h-4 w-48 bg-[#F3EEF6] rounded-lg" />
+          <div className="h-40 bg-[#F3EEF6] rounded-xl" />
         </div>
       </div>
     );
@@ -179,18 +223,18 @@ export default function WikiPostPage({
 
   if (!post) {
     return (
-      <div className="wiki-shell">
-        <div className="wiki-card text-center space-y-3 py-10" style={{ borderLeftColor: '#0E7C86' }}>
-          <h2 className="text-lg font-extrabold text-[#11324D]">Post not found</h2>
+      <div className="fandom-wiki-root max-w-4xl mx-auto">
+        <div className="rounded-2xl bg-white border border-[#E2DCE6] text-center space-y-3 py-10 px-6 shadow-sm">
+          <h2 className="text-lg font-extrabold text-[#1E0C1B]">Article not found</h2>
           <p className="text-sm text-[#5B7186]">
-            {error || 'This post may have been removed.'}
+            {error || 'This article may have been removed.'}
           </p>
           <button
             type="button"
             onClick={() => onNavigate('/wiki')}
-            className="wiki-btn-lagoon"
+            className="px-4 py-2 rounded-xl bg-[#520044] text-white text-xs sm:text-sm font-bold"
           >
-            Back to Community Wiki
+            Back to Wiki Home
           </button>
         </div>
       </div>
@@ -199,21 +243,256 @@ export default function WikiPostPage({
 
   const catMeta = getCategoryMeta(post.category);
 
-  return (
-    <div className={inModal ? 'space-y-4' : 'wiki-shell space-y-4 animate-surface-enter'}>
-      {!inModal && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+  const mainArticleContent = (
+    <article
+      className={
+        inModal
+          ? 'space-y-4'
+          : 'rounded-2xl bg-white border border-[#E2DCE6] shadow-sm p-4 sm:p-6 lg:p-7 space-y-5'
+      }
+    >
+      {/* Category + Actions Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="h-11 w-11 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0"
+            style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
+          >
+            {getInitials(post.authorName)}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-sm sm:text-base font-bold text-[#1E0C1B] truncate">
+                {post.authorName}
+              </p>
+              {post.authorRole && (
+                <span className="px-2 py-0.5 rounded-full bg-[#F7F2FA] text-[#520044] text-[10px] font-bold uppercase tracking-wide">
+                  {post.authorRole}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#5B7186]">
+              {formatPostedDate(post.createdAt, post.updatedAt)}
+            </p>
+          </div>
+        </div>
+
+        <span
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0"
+          style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
+        >
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: catMeta.color }}
+          />
+          {catMeta.name}
+        </span>
+      </div>
+
+      <h1 className="text-xl sm:text-3xl font-extrabold text-[#1E0C1B] leading-tight break-words">
+        {post.title}
+      </h1>
+
+      {/* Fandom-style Collapsible Table of Contents */}
+      {toc.length > 0 && (
+        <div className="fandom-toc space-y-2">
           <button
             type="button"
-            onClick={() => onNavigate('/wiki')}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-white border border-[#F0E4D2] text-xs sm:text-sm font-bold text-[#11324D] hover:border-[#0E7C86] transition"
+            onClick={() => setTocOpen((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-[#3D003C]"
           >
-            <MaterialIcon name="arrow_back" className="text-[18px]" />
-            Back to Community Wiki
+            <span className="inline-flex items-center gap-1.5">
+              <MaterialIcon name="toc" className="text-[16px] text-[#520044]" />
+              Contents ({toc.length})
+            </span>
+            <MaterialIcon
+              name={tocOpen ? 'expand_less' : 'expand_more'}
+              className="text-[18px]"
+            />
+          </button>
+          {tocOpen && (
+            <ol className="space-y-1 text-xs">
+              {toc.map((item, idx) => (
+                <li
+                  key={item.id}
+                  style={{ paddingLeft: `${Math.max(0, item.level - 1) * 12}px` }}
+                >
+                  <a
+                    href={`#${item.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const target = document.getElementById(item.id);
+                      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="inline-flex items-baseline gap-1.5 text-[#520044] hover:text-[#FA005A] font-semibold hover:underline"
+                  >
+                    <span className="text-[11px] font-mono text-[#5B7186]">{idx + 1}.</span>
+                    <span>{item.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+
+      {/* Article Body */}
+      <div
+        className="fandom-article-prose"
+        dangerouslySetInnerHTML={{ __html: articleHtml }}
+      />
+
+      {/* Action Toolbar */}
+      <div className="pt-3 border-t border-[#E2DCE6] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onToggleLike(post)}
+            className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
+              isLiked
+                ? 'border-[#FA005A]/40 bg-[#FCE9F0] text-[#C2255C]'
+                : 'border-[#E2DCE6] bg-white text-[#5B7186] hover:border-[#520044]/40'
+            }`}
+          >
+            <MaterialIcon
+              name={isLiked ? 'favorite' : 'favorite_border'}
+              className={`text-[18px] ${likePop ? 'scale-125 transition-transform' : ''}`}
+            />
+            <span>{post.likesCount}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-[#E2DCE6] bg-white text-[#3D003C] hover:border-[#520044] text-xs sm:text-sm font-bold transition"
+          >
+            <MaterialIcon name="share" className="text-[17px]" />
+            <span>Share</span>
+          </button>
+
+          {post.attachmentUrl && (
+            <button
+              type="button"
+              onClick={handleOpenPreview}
+              title={post.attachmentName || 'Preview attachment'}
+              aria-label="Preview attachment"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-[#E2DCE6] bg-[#FAF7FC] text-[#520044] hover:border-[#520044] text-xs sm:text-sm font-bold transition"
+            >
+              <MaterialIcon name="attach_file" className="text-[18px]" />
+              <span className="truncate max-w-[140px]">{post.attachmentName || 'Attachment'}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(isAuthor || canAdminRemove) && !confirmDelete && (
+            <WikiMoreMenu
+              ariaLabel="Post options"
+              buttonClassName="!h-10 !w-10 !rounded-xl"
+              items={[
+                ...(isAuthor
+                  ? [
+                      {
+                        label: 'Edit',
+                        icon: 'edit',
+                        onClick: () => {
+                          if (inModal) onClose?.();
+                          onNavigate(`/wiki/edit/${post.id}`);
+                        },
+                      },
+                      {
+                        label: 'Delete',
+                        icon: 'delete_outline',
+                        danger: true,
+                        onClick: () => setConfirmDelete(true),
+                      },
+                    ]
+                  : []),
+                ...(canAdminRemove
+                  ? [
+                      {
+                        label: 'Remove',
+                        icon: 'delete_outline',
+                        danger: true,
+                        onClick: () => setConfirmDelete(true),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
+        </div>
+      </div>
+
+      {confirmDelete && (
+        <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs sm:text-sm font-bold text-[#9E1B49]">
+            {canAdminRemove
+              ? 'Remove this article as Admin? Comments and likes will also be deleted.'
+              : 'Delete this article permanently?'}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="px-3.5 py-2 rounded-xl bg-white border border-[#E2DCE6] text-xs font-bold text-[#1E0C1B]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleteBusy}
+              onClick={handleConfirmDelete}
+              className="px-4 py-2 rounded-xl bg-[#C2255C] text-white text-xs font-bold disabled:opacity-50"
+            >
+              {deleteBusy ? 'Deleting...' : canAdminRemove ? 'Confirm Remove' : 'Confirm Delete'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <WikiComments
+        postId={post.id}
+        currentActor={currentActor}
+        onCountSync={(nextCount) => {
+          setPost((prev) =>
+            prev && prev.commentsCount !== nextCount
+              ? { ...prev, commentsCount: nextCount }
+              : prev
+          );
+          onCommentCountSync?.(post.id, nextCount);
+        }}
+      />
+    </article>
+  );
+
+  return (
+    <div
+      className={
+        inModal
+          ? 'fandom-wiki-root space-y-4'
+          : 'fandom-wiki-root max-w-6xl mx-auto space-y-4 animate-surface-enter'
+      }
+    >
+      {!inModal && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#5B7186] min-w-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('/wiki')}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#E2DCE6] text-[#3D003C] hover:border-[#520044] font-bold transition"
+            >
+              <MaterialIcon name="arrow_back" className="text-[16px]" />
+              <span>Wiki Home</span>
+            </button>
+            <span>/</span>
+            <span className="truncate max-w-[160px] text-[#520044] font-bold">
+              {catMeta.name}
+            </span>
+          </div>
+
           {shareMsg && (
-            <span className="px-3 py-1.5 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
+            <span className="px-3 py-1.5 rounded-full bg-[#FFC500] text-[#3D003C] text-xs font-extrabold">
               {shareMsg}
             </span>
           )}
@@ -222,7 +501,7 @@ export default function WikiPostPage({
 
       {inModal && shareMsg && (
         <div className="flex justify-end">
-          <span className="px-3 py-1 rounded-full bg-[#C6E84A] text-[#11324D] text-xs font-extrabold">
+          <span className="px-3 py-1 rounded-full bg-[#FFC500] text-[#3D003C] text-xs font-extrabold">
             {shareMsg}
           </span>
         </div>
@@ -234,165 +513,66 @@ export default function WikiPostPage({
         </div>
       )}
 
-      <article
-        className={inModal ? 'space-y-4' : 'wiki-card space-y-5'}
-        style={inModal ? undefined : { borderLeftColor: catMeta.color }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className="h-11 w-11 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0"
-              style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
-            >
-              {getInitials(post.authorName)}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm sm:text-base font-bold text-[#11324D] truncate">
-                {post.authorName}
-              </p>
-              <p className="text-xs text-[#5B7186]">
-                {formatPostedDate(post.createdAt, post.updatedAt)}
-              </p>
+      {inModal ? (
+        mainArticleContent
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0">{mainArticleContent}</div>
+
+          {/* FANDOM ARTICLE INFOBOX RAIL */}
+          <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
+            <div className="fandom-infobox">
+              <div className="fandom-infobox-header flex items-center justify-between gap-2">
+                <span className="truncate">Article Details</span>
+                <MaterialIcon name="info" className="text-[16px] text-[#FFC500]" />
+              </div>
+              <div className="p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF2] pb-2">
+                  <span className="text-[#5B7186] font-semibold">Category</span>
+                  <span
+                    className="px-2 py-0.5 rounded-md font-bold"
+                    style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
+                  >
+                    {catMeta.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF2] pb-2">
+                  <span className="text-[#5B7186] font-semibold">Author</span>
+                  <span className="font-bold text-[#1E0C1B] truncate">{post.authorName}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF2] pb-2">
+                  <span className="text-[#5B7186] font-semibold">Likes</span>
+                  <span className="font-bold text-[#1E0C1B] tabular-nums">{post.likesCount || 0}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[#EFEAF2] pb-2">
+                  <span className="text-[#5B7186] font-semibold">Comments</span>
+                  <span className="font-bold text-[#1E0C1B] tabular-nums">
+                    {post.commentsCount || 0}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#5B7186] font-semibold">Updated</span>
+                  <span className="font-semibold text-[#1E0C1B] text-right">
+                    {formatPostedDate(post.createdAt, post.updatedAt)}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <span
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0"
-            style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
-          >
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: catMeta.color }}
-            />
-            {catMeta.name}
-          </span>
-        </div>
-
-        <h1 className="text-xl sm:text-3xl font-extrabold text-[#11324D] leading-tight break-words">
-          {post.title}
-        </h1>
-
-        <div
-          className="wiki-prose"
-          dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
-        />
-
-        <div className="pt-3 border-t border-[#F0E4D2] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onToggleLike(post)}
-              className={`wiki-action-btn min-h-[44px] ${isLiked ? 'is-liked' : ''}`}
-            >
-              <MaterialIcon
-                name={isLiked ? 'favorite' : 'favorite_border'}
-                className={`text-[19px] ${likePop ? 'wiki-heart-pop' : ''}`}
-              />
-              <span>{post.likesCount}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              className="wiki-action-btn min-h-[44px]"
-            >
-              <MaterialIcon name="share" className="text-[18px]" />
-              <span>Share</span>
-            </button>
-
-            {post.attachmentUrl && (
+            {isAuthor && (
               <button
                 type="button"
-                onClick={handleOpenPreview}
-                title={post.attachmentName || 'Preview attachment'}
-                aria-label="Preview attachment"
-                className="wiki-action-btn min-h-[44px] !px-3"
+                onClick={() => onNavigate(`/wiki/edit/${post.id}`)}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] text-xs font-extrabold shadow-sm transition"
               >
-                <MaterialIcon name="image" className="text-[19px] text-[#0E7C86]" />
+                <MaterialIcon name="edit" className="text-[16px]" />
+                <span>Edit Article</span>
               </button>
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {(isAuthor || canAdminRemove) && !confirmDelete && (
-              <WikiMoreMenu
-                ariaLabel="Post options"
-                buttonClassName="!h-10 !w-10 !rounded-xl"
-                items={[
-                  ...(isAuthor
-                    ? [
-                        {
-                          label: 'Edit',
-                          icon: 'edit',
-                          onClick: () => {
-                            if (inModal) onClose?.();
-                            onNavigate(`/wiki/edit/${post.id}`);
-                          },
-                        },
-                        {
-                          label: 'Delete',
-                          icon: 'delete_outline',
-                          danger: true,
-                          onClick: () => setConfirmDelete(true),
-                        },
-                      ]
-                    : []),
-                  ...(canAdminRemove
-                    ? [
-                        {
-                          label: 'Remove',
-                          icon: 'delete_outline',
-                          danger: true,
-                          onClick: () => setConfirmDelete(true),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            )}
-          </div>
+          </aside>
         </div>
+      )}
 
-        {confirmDelete && (
-          <div className="rounded-2xl bg-[#FCE9F0] border border-[#C2255C]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs sm:text-sm font-bold text-[#9E1B49]">
-              {canAdminRemove
-                ? 'Remove this post as Admin? Comments and likes will also be deleted.'
-                : 'Delete this post permanently?'}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="px-3.5 py-2 rounded-xl bg-white border border-[#F0E4D2] text-xs font-bold text-[#11324D]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleteBusy}
-                onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-xl bg-[#C2255C] text-white text-xs font-bold disabled:opacity-50"
-              >
-                {deleteBusy ? 'Deleting...' : canAdminRemove ? 'Confirm Remove' : 'Confirm Delete'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <WikiComments
-          postId={post.id}
-          currentActor={currentActor}
-          onCountSync={(nextCount) => {
-            setPost((prev) =>
-              prev && prev.commentsCount !== nextCount
-                ? { ...prev, commentsCount: nextCount }
-                : prev
-            );
-            onCommentCountSync?.(post.id, nextCount);
-          }}
-        />
-      </article>
       {/* ATTACHMENT PREVIEW MODAL */}
       <ModalWrapper
         open={previewOpen}
@@ -406,7 +586,7 @@ export default function WikiPostPage({
       >
         <div className="space-y-4">
           {previewLoading ? (
-            <div className="h-52 rounded-xl bg-[#FFF8EE] animate-pulse flex items-center justify-center text-xs font-semibold text-[#5B7186]">
+            <div className="h-52 rounded-xl bg-[#FAF7FC] animate-pulse flex items-center justify-center text-xs font-semibold text-[#5B7186]">
               Loading preview...
             </div>
           ) : (
@@ -421,7 +601,7 @@ export default function WikiPostPage({
 
               if (isImg && previewUrl) {
                 return (
-                  <div className="rounded-xl border border-[#F0E4D2] bg-[#FFF8EE]/50 p-2 flex justify-center">
+                  <div className="rounded-xl border border-[#E2DCE6] bg-[#FAF7FC] p-2 flex justify-center">
                     <img
                       src={previewUrl}
                       alt={post.attachmentName || 'Attachment'}
@@ -435,14 +615,14 @@ export default function WikiPostPage({
                   <iframe
                     src={previewUrl}
                     title={post.attachmentName || 'Attachment preview'}
-                    className="w-full h-80 rounded-xl border border-[#F0E4D2] bg-white"
+                    className="w-full h-80 rounded-xl border border-[#E2DCE6] bg-white"
                   />
                 );
               }
               return (
-                <div className="rounded-xl border border-[#F0E4D2] bg-[#FFF8EE]/70 p-6 text-center space-y-2">
-                  <MaterialIcon name="description" className="text-[36px] text-[#0E7C86]" />
-                  <p className="text-sm font-bold text-[#11324D]">
+                <div className="rounded-xl border border-[#E2DCE6] bg-[#FAF7FC] p-6 text-center space-y-2">
+                  <MaterialIcon name="description" className="text-[36px] text-[#520044]" />
+                  <p className="text-sm font-bold text-[#1E0C1B]">
                     {post.attachmentName || 'Attached file'}
                   </p>
                   <p className="text-xs text-[#5B7186]">
@@ -453,14 +633,14 @@ export default function WikiPostPage({
             })()
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#F0E4D2]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E2DCE6]">
             <button
               type="button"
               onClick={() => {
                 setPreviewOpen(false);
                 setPreviewUrl('');
               }}
-              className="px-4 py-2 rounded-xl border border-[#F0E4D2] bg-white text-xs font-bold text-[#5B7186]"
+              className="px-4 py-2 rounded-xl border border-[#E2DCE6] bg-white text-xs font-bold text-[#5B7186]"
             >
               Close
             </button>
@@ -468,7 +648,7 @@ export default function WikiPostPage({
               type="button"
               disabled={downloading}
               onClick={handleDownload}
-              className="wiki-btn-lagoon min-h-[40px] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#520044] hover:bg-[#3D003C] text-white text-xs font-bold min-h-[40px] disabled:opacity-50"
             >
               <MaterialIcon name="download" className="text-[17px]" />
               {downloading ? 'Preparing...' : 'Download'}
