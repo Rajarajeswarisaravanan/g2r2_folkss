@@ -323,15 +323,22 @@ export default function WikiHomePage({
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 items-stretch">
                 {posts.map((post) => {
                   const catMeta = getCategoryMeta(post.category);
-                  const isLiked = likedPostIds.has(post.id);
                   const isAuthor = Boolean(currentActor?.id && post.userId === currentActor.id);
                   const canAdminRemove = Boolean(isAdmin && !isAuthor);
-                  const isTopTrending = Boolean(topLikedPostId && post.id === topLikedPostId);
 
                   return (
                     <article
                       key={post.id}
-                      className="rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-4 flex flex-col justify-between gap-3"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setModalPostId(post.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setModalPostId(post.id);
+                        }
+                      }}
+                      className="cursor-pointer rounded-xl border shadow-md hover:shadow-xl hover:-translate-y-0.5 transition p-3.5 flex flex-col justify-between gap-2.5 group focus:outline-none focus:ring-2 focus:ring-[#FFC500]"
                       style={{
                         background: `linear-gradient(155deg, ${catMeta.color}38 0%, #3E125F 52%, #2B0944 100%)`,
                         borderColor: `${catMeta.color}66`,
@@ -340,108 +347,59 @@ export default function WikiHomePage({
                       }}
                     >
                       <div className="space-y-2.5 min-w-0">
-                        {/* Article Meta Row */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            {isTopTrending && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFC500] text-[#3D003C]">
-                                <MaterialIcon name="local_fire_department" className="text-[12px]" />
-                                #1
-                              </span>
-                            )}
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide"
-                              style={{ backgroundColor: catMeta.bgTint, color: catMeta.textColor }}
-                            >
-                              {catMeta.name}
-                            </span>
-                            {post.attachmentName && (
-                              <button
-                                type="button"
-                                onClick={() => setModalPostId(post.id)}
-                                title={post.attachmentName}
-                                aria-label="View attached file"
-                                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[#FFC500] hover:bg-white/25 transition"
-                              >
-                                <MaterialIcon name="image" className="text-[14px]" />
-                              </button>
-                            )}
-                          </div>
-
-                          {(isAuthor || canAdminRemove) && confirmDeleteId !== post.id && (
-                            <WikiMoreMenu
-                              ariaLabel="Post options"
-                              buttonClassName="!h-7 !w-7 shrink-0 !text-purple-100 hover:!bg-white/15"
-                              items={[
-                                ...(isAuthor
-                                  ? [
-                                      {
-                                        label: 'Edit',
-                                        icon: 'edit',
-                                        onClick: () => onNavigate(`/wiki/edit/${post.id}`),
-                                      },
-                                      {
-                                        label: 'Delete',
-                                        icon: 'delete_outline',
-                                        danger: true,
-                                        onClick: () => setConfirmDeleteId(post.id),
-                                      },
-                                    ]
-                                  : []),
-                                ...(canAdminRemove
-                                  ? [
-                                      {
-                                        label: 'Remove',
-                                        icon: 'delete_outline',
-                                        danger: true,
-                                        onClick: () => setConfirmDeleteId(post.id),
-                                      },
-                                    ]
-                                  : []),
-                              ]}
-                            />
-                          )}
-                        </div>
-
                         {/* Front Cover Image if Post Contains or Attaches an Image */}
                         <WikiCardCover post={post} onOpen={() => setModalPostId(post.id)} />
 
-                        {/* Article Title & Excerpt */}
-                        <div className="space-y-1.5">
-                          <h3 className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words line-clamp-2">
-                            <button
-                              type="button"
-                              onClick={() => setModalPostId(post.id)}
-                              className="text-left hover:text-[#FFC500] transition break-words"
-                            >
-                              {post.title}
-                            </button>
+                        {/* Title + Optional Three-Dots Menu */}
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2 min-w-0">
+                            {post.title}
                           </h3>
-                          <p className="text-xs text-purple-100/85 leading-relaxed break-words line-clamp-3">
-                            {truncatePreview(post.content, 130)}
-                          </p>
-                        </div>
 
-                        {/* Author Line */}
-                        <div className="flex items-center gap-2 pt-1">
-                          <span
-                            className="h-6 w-6 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
-                          >
-                            {getInitials(post.authorName)}
-                          </span>
-                          <span className="text-[11px] font-bold text-white truncate">
-                            {post.authorName || 'Member'}
-                          </span>
-                          <span className="text-[10px] text-purple-200/80 ml-auto shrink-0">
-                            {formatPostedDate(post.createdAt, post.updatedAt)}
-                          </span>
+                          {(isAuthor || canAdminRemove) && confirmDeleteId !== post.id && (
+                            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                              <WikiMoreMenu
+                                ariaLabel="Post options"
+                                buttonClassName="!h-7 !w-7 shrink-0 !text-purple-100 hover:!bg-white/15"
+                                items={[
+                                  ...(isAuthor
+                                    ? [
+                                        {
+                                          label: 'Edit',
+                                          icon: 'edit',
+                                          onClick: () => onNavigate(`/wiki/edit/${post.id}`),
+                                        },
+                                        {
+                                          label: 'Delete',
+                                          icon: 'delete_outline',
+                                          danger: true,
+                                          onClick: () => setConfirmDeleteId(post.id),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(canAdminRemove
+                                    ? [
+                                        {
+                                          label: 'Remove',
+                                          icon: 'delete_outline',
+                                          danger: true,
+                                          onClick: () => setConfirmDeleteId(post.id),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
 
                       {/* Delete Confirmation */}
                       {confirmDeleteId === post.id && (
-                        <div className="rounded-lg bg-[#FCE9F0] border border-[#C2255C]/30 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="rounded-lg bg-[#FCE9F0] border border-[#C2255C]/30 p-2.5 flex flex-wrap items-center justify-between gap-2"
+                        >
                           <span className="text-[11px] font-bold text-[#9E1B49]">
                             {canAdminRemove ? 'Remove post?' : 'Delete permanently?'}
                           </span>
@@ -464,49 +422,6 @@ export default function WikiHomePage({
                           </div>
                         </div>
                       )}
-
-                      {/* Bottom Action Bar */}
-                      <div className="pt-2.5 border-t border-purple-300/20 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onToggleLike(post)}
-                            className={`inline-flex items-center gap-1 rounded-lg min-h-[32px] px-2 py-0.5 text-xs font-bold transition ${
-                              isLiked
-                                ? 'bg-[#FA005A] text-white'
-                                : 'bg-white/15 text-purple-100 hover:bg-white/25'
-                            }`}
-                            aria-label={`Like post (${post.likesCount})`}
-                          >
-                            <MaterialIcon
-                              name={isLiked ? 'favorite' : 'favorite_border'}
-                              className={`text-[15px] ${
-                                likePopId === post.id ? 'wiki-heart-pop' : ''
-                              }`}
-                            />
-                            <span className="tabular-nums">{post.likesCount}</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setModalPostId(post.id)}
-                            className="inline-flex items-center gap-1 rounded-lg min-h-[32px] px-2 py-0.5 text-xs font-bold bg-white/15 text-purple-100 hover:bg-white/25 transition"
-                            aria-label={`View comments (${post.commentsCount})`}
-                          >
-                            <MaterialIcon name="chat_bubble_outline" className="text-[14px]" />
-                            <span className="tabular-nums">{post.commentsCount}</span>
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setModalPostId(post.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFC500] hover:bg-[#FFD233] text-[#3D003C] text-[11px] font-extrabold transition shadow-sm"
-                        >
-                          <span>Read</span>
-                          <MaterialIcon name="arrow_forward" className="text-[13px]" />
-                        </button>
-                      </div>
                     </article>
                   );
                 })}
