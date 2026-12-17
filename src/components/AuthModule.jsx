@@ -29,57 +29,38 @@ export default function AuthModule({ onBack }) {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full auth-3d-stage flex flex-col justify-between overflow-hidden relative pb-safe">
-      {/* 3D Motion Thin Orange & Blue Background Lines */}
-      <div className="auth-3d-grid" aria-hidden="true" />
-      <div className="auth-3d-lines-layer" aria-hidden="true">
-        <span className="auth-line auth-line-orange auth-line-1" />
-        <span className="auth-line auth-line-blue auth-line-2" />
-        <span className="auth-line auth-line-orange auth-line-3" />
-        <span className="auth-line auth-line-blue auth-line-4" />
-        <span className="auth-line auth-line-orange auth-line-5" />
-      </div>
+    <div className="h-[100dvh] w-full bg-[#0b0f0c] flex flex-col justify-center overflow-hidden relative pb-safe">
+      {/* Animated Eagle Hero Backdrop */}
+      <iframe
+        src="/landing.html"
+        title="The EagleX Hero Scene"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="fixed inset-0 w-full h-full border-0 pointer-events-none select-none z-0"
+      />
 
-      {/* Top gradient sky-blue to bright-orange accent bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-sky-300 via-orange-500 to-sky-400 relative z-10 shrink-0" />
+      {/* Eagle Standing Directly on Top of the Sign In Card (Fixed Viewport, No Scroll) */}
+      <main className="relative z-10 h-full flex items-center justify-center px-3 py-2 sm:px-6 sm:py-4 overflow-hidden">
+        <div className="relative w-full max-w-md animate-surface-enter flex flex-col items-center">
+          {/* Spread-wing Eagle perched directly on the top edge of the Sign In box */}
+          <div className="relative z-20 w-[220px] sm:w-[300px] -mb-[12px] sm:-mb-[16px] pointer-events-none select-none">
+            <img
+              src="/icons/eagle-hero.webp"
+              alt="Bald eagle perched on Sign In card"
+              className="w-full h-auto block drop-shadow-[0_10px_14px_rgba(10,22,10,0.45)]"
+            />
+          </div>
 
-      {/* Top-Left App Logo Button to Return to Landing Page */}
-      {onBack && (
-        <div className="relative z-20 px-3 pt-3 sm:px-6 sm:pt-4 flex items-center justify-start">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to welcome lobby"
-            className="inline-flex items-center gap-2 rounded-xl bg-black/45 hover:bg-black/65 border border-white/20 backdrop-blur-md px-2.5 py-1.5 text-white shadow-lg transition group"
-          >
-            <span className="h-8 w-8 rounded-lg bg-white/10 overflow-hidden border border-white/15 shrink-0 flex items-center justify-center p-0.5">
-              <img
-                src="/icons/eagle-logo.png"
-                alt="The EagleX logo"
-                className="h-full w-full object-contain"
-              />
-            </span>
-            <span className="text-xs font-semibold tracking-wide pr-1 inline-flex items-center gap-1 text-white/95 group-hover:text-white">
-              <MaterialIcon name="arrow_back" className="text-[14px]" />
-              <span>Lobby</span>
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* Centered Sign In Container (Desktop & Mobile) */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-6 pt-12 sm:pt-14">
-        <div className="relative w-full max-w-md space-y-3 sm:space-y-4 animate-surface-enter">
-          <img
-            src="/icons/eagle-logo.png"
-            alt="The EagleX mascot"
-            className="pointer-events-none select-none absolute -top-12 -right-2 sm:-top-16 sm:-right-8 z-20 h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_12px_20px_rgba(15,23,42,0.38)]"
-          />
-          <div className="rounded-xl sm:rounded-2xl bg-white/95 backdrop-blur-md border border-sky-200/80 shadow-[0_24px_60px_rgba(3,105,161,0.35)] p-4 sm:p-8 space-y-4 sm:space-y-5">
+          <div className="relative z-10 w-full rounded-xl sm:rounded-2xl bg-white/95 backdrop-blur-md border border-amber-200 shadow-[0_24px_60px_rgba(8,18,10,0.5)] p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
+            {/* Realistic talon contact shadow on the top edge of the Sign In box */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-0.5 left-1/2 -translate-x-1/2 h-2.5 w-32 sm:w-40 rounded-full bg-slate-950/35 blur-[4px]"
+            />
             {/* Brand Header */}
-            <div className="flex items-center justify-between gap-3 pr-16 sm:pr-20">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="h-10 w-10 rounded-xl bg-sky-50 overflow-hidden border border-sky-200 flex items-center justify-center shrink-0 shadow-sm p-0.5">
+                <span className="h-9 w-9 rounded-xl bg-amber-50 overflow-hidden border border-amber-200 flex items-center justify-center shrink-0 shadow-sm p-0.5">
                   <img
                     src="/icons/eagle-logo.png"
                     alt="The EagleX logo"
@@ -87,28 +68,28 @@ export default function AuthModule({ onBack }) {
                   />
                 </span>
                 <div>
-                  <span className="font-display text-lg font-bold tracking-tight text-sky-700 block leading-none">
+                  <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 block leading-none">
                     The EagleX
                   </span>
-                  <span className="text-[11px] text-orange-600 font-semibold">
+                  <span className="text-[11px] text-amber-700 font-semibold">
                     SkillTrack Learning Platform
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="border-t border-sky-100 pt-3 sm:pt-4">
-              <h1 className="font-headline text-xl sm:text-2xl font-bold text-slate-900">
+            <div className="border-t border-slate-200 pt-2 sm:pt-2.5">
+              <h1 className="font-headline text-lg sm:text-xl font-bold text-slate-900">
                 Sign In
               </h1>
-              <p className="text-xs text-slate-600 mt-0.5 sm:mt-1">
+              <p className="text-xs text-slate-700 mt-0.5">
                 Enter your Admin or Student credentials to open your workspace.
               </p>
             </div>
 
-            <form onSubmit={handleSignIn} className="space-y-3 sm:space-y-4">
+            <form onSubmit={handleSignIn} className="space-y-2.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                <label className="block text-xs font-semibold text-slate-900 mb-1">
                   D.No or Username
                 </label>
                 <input
@@ -120,12 +101,12 @@ export default function AuthModule({ onBack }) {
                     setLoginError('');
                   }}
                   placeholder="e.g., 24UCS101 or admin"
-                  className="w-full rounded-lg border border-sky-200 bg-sky-50/40 px-3 py-2 sm:py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                <label className="block text-xs font-semibold text-slate-900 mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -138,12 +119,12 @@ export default function AuthModule({ onBack }) {
                       setLoginError('');
                     }}
                     placeholder="Enter your password"
-                    className="w-full rounded-lg border border-sky-200 bg-sky-50/40 px-3 py-2 sm:py-2.5 pr-10 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPass((s) => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-sky-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
                     aria-label="Toggle password visibility"
                   >
                     <MaterialIcon
@@ -163,7 +144,7 @@ export default function AuthModule({ onBack }) {
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full rounded-lg bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white py-2.5 px-4 text-sm font-semibold transition disabled:opacity-60 shadow-md shadow-orange-500/25"
+                className="w-full rounded-lg bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white py-2.5 px-4 text-sm font-semibold transition disabled:opacity-60 shadow-md shadow-amber-900/20"
               >
                 {authBusy ? 'Signing in...' : 'Sign In'}
               </button>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>APEX — Born to Soar</title>
+<meta name="claude:search" content="Single-screen cinematic hero landing page called APEX. A realistic bald eagle with spread wings sits at the top over green and brown forested mountains, light snow falls, and a snake slithers through grass along the bottom. Fits one viewport with no scrolling. Nature film poster or hero-section template.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500&display=swap">
+<style>
+:root{--ink:#f4efe6;--gold:#f2c46d;--eh:min(32vh,48vw);box-sizing:border-box}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0b0f0c}
+body{color:var(--ink);font-family:Inter,system-ui,sans-serif;animation:intro 2.4s ease-out}
+@keyframes intro{from{opacity:0;filter:brightness(.2)}to{opacity:1;filter:none}}
+.hero{position:relative;height:100vh;height:100svh;overflow:hidden;background:linear-gradient(#1b4a7c 0%,#3a82bf 28%,#86b9dd 52%,#f1d8a8 80%,#f6e3b8 100%)}
+.l{position:absolute;inset:-3% -3% 0 -3%;will-change:transform}
+.sun{inset:auto;left:62%;top:42%;width:70vmax;height:70vmax;margin:-35vmax 0 0 -35vmax;background:radial-gradient(circle,rgba(255,244,210,.9) 0,rgba(255,214,140,.5) 12%,rgba(255,190,110,.16) 35%,transparent 62%)}
+svg.fill{width:100%;height:100%;display:block}
+.cl{position:absolute;left:-60%;width:160%;height:40%;animation:drift 120s linear infinite;opacity:.85}
+.cl.b{top:10%;animation-duration:180s;opacity:.55}.cl.a{top:24%}
+@keyframes drift{to{transform:translateX(40%)}}
+.copy{position:absolute;z-index:10;left:0;right:0;top:calc(var(--eh) + 3vh);text-align:center;padding:0 24px;text-shadow:0 4px 28px rgba(8,18,10,.7)}
+.copy small{letter-spacing:.5em;font-size:.75rem;color:var(--gold);text-transform:uppercase;font-weight:500}
+h1{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:min(8vw,10vh);letter-spacing:.08em;line-height:1;margin:1.4vh 0;animation:rise 2.6s .6s both cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;letter-spacing:.4em;transform:translateY(20px)}}
+.copy p{max-width:520px;margin:0 auto 2.4vh;font-weight:300;font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.5;animation:rise 2.6s 1s both}
+.btn{display:inline-block;padding:1.5vh 34px;border-radius:99px;background:var(--gold);color:#2a1a05;text-decoration:none;letter-spacing:.14em;font-size:.8rem;font-weight:500;text-transform:uppercase;animation:rise 2.6s 1.3s both;transition:.3s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+canvas{position:absolute;left:0;bottom:0;width:100%;pointer-events:none}
+#fo{height:100%;width:100%}
+#gb{height:22%;z-index:5}#gf{height:12%;z-index:7}
+#sn{inset:0;height:100%;z-index:8}
+#sk{position:absolute;left:0;bottom:1vh;width:100%;height:28vh;z-index:6;pointer-events:none}
+.vig{position:absolute;inset:0;z-index:11;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%),linear-gradient(rgba(0,0,0,.3),transparent 14%,transparent 88%,rgba(0,0,0,.35))}
+.grain{position:absolute;inset:0;z-index:12;pointer-events:none;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");animation:g .6s steps(3) infinite}
+@keyframes g{33%{background-position:40px 20px}66%{background-position:-30px 60px}}
+</style>
+</head>
+<body>
+<main class="hero">
+  <div class="l"><svg class="fill" viewBox="0 0 1600 900" preserveAspectRatio="none"><defs><filter id="cf" x="-20%" y="-50%" width="140%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".008 .02" numOctaves="5" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.55"/><feComposite in2="SourceGraphic" operator="in"/><feGaussianBlur stdDeviation="3"/></filter></defs></svg></div>
+  <div class="l sun" data-d="6"></div>
+  <div class="l" data-d="8"><svg class="cl b" viewBox="0 0 1600 300" preserveAspectRatio="none"><ellipse cx="500" cy="150" rx="420" ry="70" fill="#fff" filter="url(#cf)"/><ellipse cx="1200" cy="140" rx="380" ry="60" fill="#fff" filter="url(#cf)"/></svg>
+    <svg class="cl a" viewBox="0 0 1600 300" preserveAspectRatio="none"><ellipse cx="300" cy="150" rx="360" ry="80" fill="#fff" filter="url(#cf)"/><ellipse cx="950" cy="160" rx="440" ry="90" fill="#fff" filter="url(#cf)"/></svg></div>
+  <div class="l" data-d="12"><svg class="fill" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><defs>
+    <filter id="rock" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02 .035" numOctaves="4" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="38"/></filter>
+    <filter id="haze"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="620"><stop offset="0" stop-color="#a39078"/><stop offset=".25" stop-color="#8d8062"/><stop offset=".5" stop-color="#6c8366"/><stop offset=".8" stop-color="#5a7858"/><stop offset="1" stop-color="#8fa88f"/></linearGradient>
+    <linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="410" x2="0" y2="800"><stop offset="0" stop-color="#8d7150"/><stop offset=".2" stop-color="#6f5b3c"/><stop offset=".45" stop-color="#4d6a35"/><stop offset=".75" stop-color="#35582e"/><stop offset="1" stop-color="#4c7a3c"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f8f3b"/><stop offset=".5" stop-color="#3a6a26"/><stop offset="1" stop-color="#1f4116"/></linearGradient></defs>
+    <path filter="url(#rock)" fill="url(#g1)" d="M-40 540L120 430L220 470L360 330L440 400L560 280L640 360L760 300L880 420L1000 340L1120 250L1220 360L1340 300L1460 410L1640 350V900H-40Z"/>
+    <rect y="470" width="1600" height="200" fill="#d6e2e8" opacity=".14" filter="url(#haze)"/>
+    <path filter="url(#rock)" fill="url(#g2)" d="M-40 650L150 520L260 580L420 430L520 540L700 450L820 560L980 420L1100 540L1260 460L1400 560L1640 470V900H-40Z"/>
+    <path fill="url(#g3)" d="M-40 770C300 690 500 750 800 725C1100 700 1300 745 1640 700V900H-40Z"/></svg></div>
+  <div class="l" data-d="18"><canvas id="fo"></canvas></div>
+
+  <canvas id="gb"></canvas>
+  <canvas id="sk"></canvas>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" viewBox="0 0 1600 240"><path id="sp" d="M-80 150C150 70 260 230 460 150S760 70 960 150S1260 230 1460 140S1700 90 1760 120" fill="none"/></svg>
+  <canvas id="gf"></canvas>
+  <canvas id="sn"></canvas>
+
+  
+  <div class="vig"></div><div class="grain"></div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),hero=$('.hero'),eg=$('#eagle');
+const gb=$('#gb'),gf=$('#gf'),sn=$('#sn'),fo=$('#fo'),sk=$('#sk');let W,H,skH,B1,B2,S=[];
+const pal=[['#2f5a1c','#3f7a26','#27501a','#4b8a2c'],['#3f7a26','#5aa032','#6fb83c','#8acb4a','#4b8a2c']];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const bl=(n,a,b,p)=>Array.from({length:n},()=>({x:rnd(0,W),h:rnd(a,b),w:1.5+Math.random()*2.5,ph:rnd(0,6.28),c:p[Math.random()*p.length|0]}));
+function forest(){const c=fo,x=c.getContext('2d');x.clearRect(0,0,W,H);const rows=11;
+ for(let r=0;r<rows;r++){const t=r/(rows-1),y=H*(.6+.27*t),sz=H*(.02+.055*t);
+  const a=[93,115,85],b=[22,52,26],col=a.map((v,i)=>v+(b[i]-v)*t|0);
+  x.fillStyle=`rgb(${col})`;x.fillRect(0,y,W,H-y);
+  for(let i=0,n=W/(sz*.5);i<n;i++){const px=rnd(-20,W+20),h=sz*rnd(.9,1.7),w=h*.36,brown=Math.random()<.14;
+   const d=rnd(-10,10)|0;x.fillStyle=brown?`rgb(${107+d},${90+d},${52})`:`rgb(${col[0]+d},${col[1]+d*1.5},${col[2]+d})`;
+   for(let k=0;k<3;k++){const ty=y-h*(k*.28),tw=w*(1-k*.25);x.beginPath();x.moveTo(px-tw,ty);x.lineTo(px,ty-h*.5);x.lineTo(px+tw,ty);x.fill()}}}}
+function size(){W=hero.clientWidth;H=hero.clientHeight;skH=sk.clientHeight||(H*.28|0);gb.width=gf.width=sn.width=fo.width=sk.width=W;sn.height=fo.height=H;gb.height=H*.22|0;gf.height=H*.12|0;sk.height=skH;
+ B1=bl(W/2.2,gb.height*.15,gb.height*.48,pal[0]);B2=bl(W/4,gf.height*.3,gf.height*.85,pal[1]);forest();
+ S=Array.from({length:Math.min(190,W/8|0)},()=>({x:rnd(0,W),y:rnd(0,H),r:rnd(.8,2.6),v:rnd(.4,1.3),ph:rnd(0,6.28)}))}
+addEventListener('resize',size);size();
+function grass(c,b,t,sp){const x=c.getContext('2d'),h=c.height;x.clearRect(0,0,W,h);for(const k of b){const s=Math.sin(t*1.3+k.ph+k.x*.004)*sp*k.h/60;x.fillStyle=k.c;x.beginPath();x.moveTo(k.x-k.w,h);x.quadraticCurveTo(k.x+s*.3,h-k.h*.6,k.x+s,h-k.h);x.quadraticCurveTo(k.x+k.w*.4+s*.4,h-k.h*.5,k.x+k.w,h);x.fill()}}
+const sp=$('#sp'),L=sp.getTotalLength(),BODY=580;
+function snakeR(u,sc){
+ const base=u<.35?1.1+8.4*Math.pow(u/.35,.85):u<.85?9.5+1.4*Math.sin((u-.35)/.5*Math.PI):10.9-3.6*((u-.85)/.15);
+ return base*sc;
+}
+function drawSnake(t){
+ const ctx=sk.getContext('2d'),sc=Math.max(W/1600,skH/240),ox=(W-1600*sc)/2,oy=skH-240*sc;
+ ctx.clearRect(0,0,W,skH);
+ const headDist=(t%17)/17*(L+BODY*1.2),tailDist=headDist-BODY,N=76,pts=[];
+ for(let i=0;i<=N;i++){
+  const u=i/N,d=tailDist+u*BODY;
+  if(d<0||d>L)continue;
+  const p=sp.getPointAtLength(d),p2=sp.getPointAtLength(Math.min(d+3,L));
+  const ang=Math.atan2(p2.y-p.y,p2.x-p.x),nx=-Math.sin(ang),ny=Math.cos(ang);
+  const w=Math.sin(u*14-t*4.2)*3.5*Math.sin(u*Math.PI);
+  pts.push({x:ox+(p.x+nx*w)*sc,y:oy+(p.y+ny*w)*sc,ang,nx,ny,r:snakeR(u,sc),u});
+ }
+ if(pts.length<3)return;
+ ctx.save();
+ // Soft ground shadow
+ ctx.beginPath();
+ for(let i=0;i<pts.length;i++){const p=pts[i],oxs=p.x+p.nx*p.r*.65,oys=p.y+p.ny*p.r*.65+4*sc;i?ctx.lineTo(oxs,oys):ctx.moveTo(oxs,oys)}
+ for(let i=pts.length-1;i>=0;i--){const p=pts[i],oxs=p.x-p.nx*p.r*.65,oys=p.y-p.ny*p.r*.65+4*sc;ctx.lineTo(oxs,oys)}
+ ctx.closePath();ctx.fillStyle='rgba(8,20,6,0.42)';ctx.filter='blur(3px)';ctx.fill();ctx.filter='none';
+ // Tapered body silhouette with 3D cylindrical emerald + yellow belly shading
+ for(let i=0;i<pts.length-1;i++){
+  const a=pts[i],b=pts[i+1],mx=(a.x+b.x)*.5,my=(a.y+b.y)*.5,mr=(a.r+b.r)*.5;
+  const g=ctx.createLinearGradient(mx-a.nx*mr,my-a.ny*mr,mx+a.nx*mr,my+a.ny*mr);
+  g.addColorStop(0,'#278a10');g.addColorStop(.28,'#48cf1f');g.addColorStop(.48,'#7cf244');g.addColorStop(.72,'#34ab14');g.addColorStop(.9,'#a8db24');g.addColorStop(1,'#e6f54a');
+  ctx.beginPath();
+  ctx.moveTo(a.x-a.nx*a.r,a.y-a.ny*a.r);ctx.lineTo(b.x-b.nx*b.r,b.y-b.ny*b.r);
+  ctx.lineTo(b.x+b.nx*b.r,b.y+b.ny*b.r);ctx.lineTo(a.x+a.nx*a.r,a.y+a.ny*a.r);
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();
+ }
+ // Subtle reptilian scale chevrons & glossy dorsal highlight
+ ctx.lineCap='round';
+ for(let i=4;i<pts.length-2;i+=2){
+  const p=pts[i];
+  ctx.strokeStyle='rgba(16,64,8,0.2)';ctx.lineWidth=Math.max(1,sc*.9);
+  ctx.beginPath();ctx.moveTo(p.x-p.nx*p.r*.65,p.y-p.ny*p.r*.65);
+  ctx.lineTo(p.x+Math.cos(p.ang)*p.r*.45,p.y+Math.sin(p.ang)*p.r*.45);
+  ctx.lineTo(p.x+p.nx*p.r*.55,p.y+p.ny*p.r*.55);ctx.stroke();
+ }
+ ctx.beginPath();
+ for(let i=2;i<pts.length-1;i++){const p=pts[i],hx=p.x-p.nx*p.r*.22,hy=p.y-p.ny*p.r*.22;i===2?ctx.moveTo(hx,hy):ctx.lineTo(hx,hy)}
+ ctx.strokeStyle='rgba(220,255,180,0.34)';ctx.lineWidth=Math.max(1.2,2.4*sc);ctx.stroke();
+ // Realistic green snake head at leading tip
+ if(headDist<=L){
+  const hd=pts[pts.length-1],hs=Math.max(.65,sc)*1.05;
+  ctx.translate(hd.x,hd.y);ctx.rotate(hd.ang);
+  // Flicking forked tongue
+  if(Math.sin(t*4.5)>.35){
+   const flick=.7+.3*Math.sin(t*22);
+   ctx.strokeStyle='#d62839';ctx.lineWidth=1.5*hs;ctx.beginPath();
+   ctx.moveTo(22*hs,0);ctx.lineTo((22+13*flick)*hs,0);
+   ctx.moveTo((22+13*flick)*hs,0);ctx.lineTo((28+14*flick)*hs,-3.5*hs);
+   ctx.moveTo((22+13*flick)*hs,0);ctx.lineTo((28+14*flick)*hs,3.5*hs);ctx.stroke();
+  }
+  // Yellow lower jaw / chin edge
+  ctx.beginPath();ctx.moveTo(-8*hs,5*hs);ctx.quadraticCurveTo(10*hs,11*hs,24*hs,2.5*hs);ctx.quadraticCurveTo(8*hs,6.5*hs,-8*hs,5*hs);
+  ctx.fillStyle='#e8f54a';ctx.fill();
+  // Emerald crown & sleek rounded snout
+  const hg=ctx.createLinearGradient(0,-11*hs,0,8*hs);
+  hg.addColorStop(0,'#268c10');hg.addColorStop(.35,'#4fd624');hg.addColorStop(.7,'#38b516');hg.addColorStop(1,'#c7eb36');
+  ctx.beginPath();ctx.moveTo(-9*hs,-6.5*hs);ctx.bezierCurveTo(2*hs,-12*hs,19*hs,-7*hs,25*hs,0);
+  ctx.bezierCurveTo(19*hs,7.5*hs,2*hs,10*hs,-9*hs,6.5*hs);ctx.closePath();ctx.fillStyle=hg;ctx.fill();
+  // Glossy eye with dark brow & crisp catchlight
+  ctx.fillStyle='#101a08';ctx.beginPath();ctx.ellipse(10.5*hs,-3.6*hs,3.1*hs,2.6*hs,-.15,0,6.283);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(11.3*hs,-4.4*hs,1.05*hs,0,6.283);ctx.fill();
+  ctx.fillStyle='#184a0a';ctx.beginPath();ctx.arc(20.5*hs,-1.6*hs,.9*hs,0,6.283);ctx.fill();
+ }
+ ctx.restore();
+}
+let mx=0,my=0,sx=0,sy=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
+const layers=[...document.querySelectorAll('.l[data-d]')];
+function loop(ms){const t=ms/1000;sx+=(mx-sx)*.05;sy+=(my-sy)*.05;
+ layers.forEach(l=>{const d=+l.dataset.d;l.style.transform=`translate3d(${-sx*d}px,${-sy*d*.5}px,0)`});
+ grass(gb,B1,t,5);grass(gf,B2,t,9);
+ drawSnake(t);
+ const x=sn.getContext('2d');x.clearRect(0,0,W,H);
+ for(const f of S){f.y+=f.v;f.x+=Math.sin(t*.8+f.ph)*.35+.15;if(f.y>H+4){f.y=-4;f.x=rnd(0,W)}if(f.x>W+4)f.x=-4;
+  x.fillStyle=`rgba(255,255,255,${.35+f.r/4.2})`;x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill()}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
