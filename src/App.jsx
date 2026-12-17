@@ -1,11 +1,10 @@
-import React, { Component, Suspense, lazy } from 'react';
+import React, { Component } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import AuthModule from './components/AuthModule';
+import StudentModule from './components/StudentModule';
+import LeadModule from './components/LeadModule';
+import AdminModule from './components/AdminModule';
 import { ToastBanner } from './components/SharedUI';
-
-const StudentModule = lazy(() => import('./components/StudentModule'));
-const LeadModule = lazy(() => import('./components/LeadModule'));
-const AdminModule = lazy(() => import('./components/AdminModule'));
 
 class WorkspaceErrorBoundary extends Component {
   constructor(props) {
@@ -15,6 +14,19 @@ class WorkspaceErrorBoundary extends Component {
 
   static getDerivedStateFromError(error) {
     return { error };
+  }
+
+  componentDidCatch(error) {
+    const msg = String(error?.message || error || '');
+    if (
+      /reading 'default'|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+        msg
+      ) &&
+      !sessionStorage.getItem('eaglex_chunk_recovered')
+    ) {
+      sessionStorage.setItem('eaglex_chunk_recovered', '1');
+      this.handleResetCache();
+    }
   }
 
   async handleResetCache() {
@@ -59,25 +71,17 @@ class WorkspaceErrorBoundary extends Component {
   }
 }
 
-function PortalFallback() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] text-sm font-semibold text-stone-600">
-      Loading workspace...
-    </div>
-  );
-}
-
 function AppRouter() {
   const { authRole, toast } = useApp();
 
   return (
-    <Suspense fallback={<PortalFallback />}>
+    <>
       {!authRole && <AuthModule />}
       {authRole === 'student' && <StudentModule />}
       {authRole === 'lead' && <LeadModule />}
       {authRole === 'admin' && <AdminModule />}
       <ToastBanner toast={toast} />
-    </Suspense>
+    </>
   );
 }
 
