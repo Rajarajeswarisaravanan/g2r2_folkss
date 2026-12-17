@@ -165,11 +165,9 @@ function WikiPostCard({
             <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2">
               {post.title}
             </h3>
-            {resolvedUrl && (
-              <p className="text-[11px] font-medium text-purple-200/85 truncate mt-0.5">
-                Posted by {post.authorName || 'Member'}
-              </p>
-            )}
+            <p className="text-[11px] font-medium text-purple-200/85 truncate mt-0.5">
+              Posted by {post.authorName || 'Member'}
+            </p>
           </div>
           {moreMenu}
         </div>
