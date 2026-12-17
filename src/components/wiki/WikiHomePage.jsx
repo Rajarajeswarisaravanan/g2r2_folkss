@@ -10,7 +10,8 @@ import {
   getInitials,
   truncatePreview,
 } from '../../lib/wikiService';
-import { MaterialIcon, WikiMoreMenu } from '../SharedUI';
+import { useApp } from '../../context/AppContext';
+import { MaterialIcon, UserAvatar, WikiMoreMenu } from '../SharedUI';
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i;
 
@@ -69,6 +70,7 @@ function useResolvedPostImage(post) {
 function WikiPostCard({
   post,
   catMeta,
+  authorPhotoUrl,
   isAuthor,
   canAdminRemove,
   confirmDeleteId,
@@ -132,43 +134,45 @@ function WikiPostCard({
     >
       <div className="space-y-2 min-w-0 flex-1 flex flex-col">
         {resolvedUrl ? (
-          <>
-            <div className="relative block w-full overflow-hidden rounded-xl border border-purple-300/25 bg-purple-950/40 shadow-md">
-              <img
-                src={resolvedUrl}
-                alt={post.attachmentName || post.title}
-                loading="lazy"
-                className="w-full h-44 object-cover group-hover:scale-[1.03] transition-transform duration-300"
-              />
-            </div>
-            <div className="flex items-start justify-between gap-2 px-0.5">
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2">
-                  {post.title}
-                </h3>
-                <p className="text-[11px] font-medium text-purple-200/85 truncate mt-0.5">
-                  Posted by {post.authorName || 'Member'}
-                </p>
-              </div>
-              {moreMenu}
-            </div>
-          </>
+          <div className="relative block w-full overflow-hidden rounded-xl border border-purple-300/25 bg-purple-950/40 shadow-md">
+            <img
+              src={resolvedUrl}
+              alt={post.attachmentName || post.title}
+              loading="lazy"
+              className="w-full h-44 object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            />
+          </div>
         ) : (
           <div
-            className="relative w-full h-48 rounded-xl border border-purple-300/20 flex flex-col items-center justify-center p-4 text-center overflow-hidden shadow-md"
+            className="relative w-full h-44 rounded-xl border border-purple-300/20 flex items-center justify-center p-4 overflow-hidden shadow-md"
             style={{
               background: `linear-gradient(135deg, ${catMeta?.color || '#7C3AED'}88 0%, rgba(74, 18, 108, 0.72) 60%, rgba(43, 9, 68, 0.78) 100%)`,
             }}
           >
-            {moreMenu && <div className="absolute top-2.5 right-2.5 z-10">{moreMenu}</div>}
-            <h3 className="text-lg sm:text-xl font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug line-clamp-3 break-words drop-shadow">
-              {post.title}
-            </h3>
-            <p className="text-xs font-semibold text-purple-100/90 truncate max-w-full mt-2">
-              Posted by {post.authorName || 'Member'}
-            </p>
+            <UserAvatar
+              photoUrl={authorPhotoUrl}
+              initials={getInitials(post.authorName)}
+              name={post.authorName || 'Member'}
+              sizeClass="h-20 w-20"
+              textClass="text-2xl"
+              className="text-white ring-4 ring-white/25 shadow-lg"
+              style={{ backgroundColor: getAuthorAvatarColor(post.authorName) }}
+            />
           </div>
         )}
+        <div className="flex items-start justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFC500] transition leading-snug break-words line-clamp-2">
+              {post.title}
+            </h3>
+            {resolvedUrl && (
+              <p className="text-[11px] font-medium text-purple-200/85 truncate mt-0.5">
+                Posted by {post.authorName || 'Member'}
+              </p>
+            )}
+          </div>
+          {moreMenu}
+        </div>
       </div>
 
       {confirmDeleteId === post.id && (
@@ -224,9 +228,32 @@ export default function WikiHomePage({
   onPostDeleted,
   onCommentCountSync,
 }) {
+  const { data } = useApp();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+
+  const resolveAuthorPhotoUrl = (post) => {
+    const uid = String(post?.userId || '').trim();
+    const authorName = String(post?.authorName || '').trim().toLowerCase();
+    const role = String(post?.authorRole || '').toLowerCase();
+    if (role === 'admin' || uid === 'admin' || uid === data?.adminConfig?.id) {
+      if (data?.adminConfig?.photoUrl) return data.adminConfig.photoUrl;
+    }
+    const stu = (data?.students || []).find(
+      (s) =>
+        (uid && s.id === uid) ||
+        (authorName && String(s.name || '').trim().toLowerCase() === authorName)
+    );
+    if (stu?.photoUrl) return stu.photoUrl;
+    const team = (data?.teams || []).find(
+      (t) =>
+        (uid && (t.leadId === uid || t.leadUserId === uid)) ||
+        (authorName && String(t.leadName || '').trim().toLowerCase() === authorName)
+    );
+    if (team?.leadPhotoUrl) return team.leadPhotoUrl;
+    return '';
+  };
 
   const openPostPage = (postId) => {
     onNavigate(`/wiki/${encodeURIComponent(postId)}`);
@@ -475,6 +502,7 @@ export default function WikiHomePage({
                       key={post.id}
                       post={post}
                       catMeta={catMeta}
+                      authorPhotoUrl={resolveAuthorPhotoUrl(post)}
                       isAuthor={isAuthor}
                       canAdminRemove={canAdminRemove}
                       confirmDeleteId={confirmDeleteId}
