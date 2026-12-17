@@ -2064,7 +2064,7 @@ export function AppProvider({ children }) {
       groupId: leadGroupId,
       name: name.trim(),
       category: category.trim() || 'Core',
-      description: description.trim(),
+      description: (description || '').trim(),
       status: 'Active',
       history: ['Added to group catalog'],
     };
@@ -2677,7 +2677,7 @@ export function AppProvider({ children }) {
         leadDno: cleanLeadDno,
         leadName: leadName.trim(),
         leadEmail: resolvedLeadEmail,
-        description: description.trim(),
+        description: (description || '').trim(),
         icon: 'groups',
         progress: 0,
         archived: false,

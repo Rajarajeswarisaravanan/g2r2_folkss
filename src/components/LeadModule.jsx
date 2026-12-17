@@ -1415,7 +1415,7 @@ export default function LeadModule() {
                     onChange={(e) =>
                       setSkillForm((p) => ({ ...p, description: e.target.value }))
                     }
-                    placeholder="Short description"
+                    placeholder="Short description (optional)"
                     className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                   />
                   <div className="flex justify-end gap-2">
@@ -3697,7 +3697,7 @@ export default function LeadModule() {
         items={[
           { key: 'mytasks', label: 'My Tasks', icon: 'mytasks', onClick: () => setLeadPage('mytasks') },
           { key: 'progress', label: 'Team Progress', icon: 'progress', onClick: () => setLeadPage('progress') },
-          { key: 'hub', label: 'Hub', icon: 'hub', onClick: () => setLeadPage('hub') },
+          { key: 'meetups', label: 'Hub', icon: 'hub', onClick: () => setLeadPage('meetups') },
           { key: 'profile', label: 'Profile', icon: 'profile', onClick: () => setLeadPage('profile') },
         ]}
       />

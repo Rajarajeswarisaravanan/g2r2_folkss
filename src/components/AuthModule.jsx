@@ -43,7 +43,7 @@ export default function AuthModule({ onBack }) {
       <main className="relative z-10 h-full flex items-center justify-center px-3 py-2 sm:px-6 sm:py-4 overflow-hidden">
         <div className="relative w-full max-w-md animate-surface-enter flex flex-col items-center">
           {/* Spread-wing Eagle perched directly on the top edge of the Sign In box */}
-          <div className="relative z-20 w-[220px] sm:w-[300px] -mb-[12px] sm:-mb-[16px] pointer-events-none select-none">
+          <div className="relative z-20 w-[180px] sm:w-[245px] -mb-[10px] sm:-mb-[13px] pointer-events-none select-none">
             <img
               src="/icons/eagle-hero.webp"
               alt="Bald eagle perched on Sign In card"
