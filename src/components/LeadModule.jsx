@@ -958,6 +958,18 @@ export default function LeadModule() {
                                     </span>
                                   ))}
                                 </div>
+                                {isDone && task.submission?.link && (
+                                  <a
+                                    href={normalizeExternalUrl(task.submission.link)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline break-all"
+                                  >
+                                    <MaterialIcon name="link" className="text-[14px] shrink-0" />
+                                    <span>{task.submission.link}</span>
+                                  </a>
+                                )}
                               </div>
 
                               <div className="text-right shrink-0">
@@ -3428,7 +3440,15 @@ export default function LeadModule() {
                 <p>Completed — Your project submission has been recorded.</p>
                 {selectedMyTask.submission?.link && (
                   <p className="font-normal break-all">
-                    Submitted link: {selectedMyTask.submission.link}
+                    Submitted link:{' '}
+                    <a
+                      href={normalizeExternalUrl(selectedMyTask.submission.link)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline hover:opacity-80"
+                    >
+                      {selectedMyTask.submission.link}
+                    </a>
                   </p>
                 )}
                 {selectedMyTask.submission?.images?.length > 0 && (

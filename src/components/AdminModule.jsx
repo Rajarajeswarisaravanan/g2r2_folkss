@@ -3137,8 +3137,28 @@ export default function AdminModule() {
               const stuWikis = (data.wikiPosts || []).filter(
                 (w) => w.authorId === profileStudent.id
               ).length;
+              const matchingLeadIds = new Set(
+                (data.groups || [])
+                  .filter(
+                    (g) =>
+                      (profileStudent.dno &&
+                        g.leadDno &&
+                        g.leadDno.toLowerCase() === profileStudent.dno.toLowerCase()) ||
+                      (profileStudent.name &&
+                        g.leadName &&
+                        g.leadName.toLowerCase() === profileStudent.name.toLowerCase())
+                  )
+                  .map((g) => g.leadId)
+                  .filter(Boolean)
+              );
               const stuSubs = data.submissions.filter(
-                (s) => s.studentId === profileStudent.id
+                (s) =>
+                  s.studentId === profileStudent.id ||
+                  (profileStudent.userId && s.studentId === profileStudent.userId) ||
+                  matchingLeadIds.has(s.studentId) ||
+                  (s.studentName &&
+                    profileStudent.name &&
+                    s.studentName.toLowerCase() === profileStudent.name.toLowerCase())
               );
               const completedSubs = stuSubs.filter((s) =>
                 ['Completed', 'Approved', 'Submitted'].includes(s.status)
@@ -3190,7 +3210,7 @@ export default function AdminModule() {
                                   href={normalizeExternalUrl(sub.link)}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-xs text-admin-primary hover:underline block"
+                                  className="text-xs text-admin-primary hover:underline block break-all"
                                 >
                                   {sub.link}
                                 </a>
@@ -3999,7 +4019,7 @@ export default function AdminModule() {
         accentColor="#6D28D9"
         items={[
           { key: 'teams', label: 'Teams', icon: 'teams', onClick: () => setAdminPage('teams') },
-          { key: 'students', label: 'Students', icon: 'students', onClick: () => setAdminPage('students') },
+          { key: 'users', label: 'Students', icon: 'students', onClick: () => setAdminPage('users') },
           { key: 'hub', label: 'Hub', icon: 'hub', onClick: () => setAdminPage('hub') },
           {
             key: 'profile',

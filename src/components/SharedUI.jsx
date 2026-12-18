@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export function MaterialIcon({ name, className = '', filled = false }) {
   return (
@@ -919,23 +920,34 @@ export function Button3D({
 
 export function WikiMoreMenu({ items = [], ariaLabel = 'More options', buttonClassName = '' }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, right: 0 });
   const menuRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const handleOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target) &&
+        (!dropdownRef.current || !dropdownRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
     const handleEsc = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const handleClose = () => setOpen(false);
     document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleEsc);
+    window.addEventListener('scroll', handleClose, true);
+    window.addEventListener('resize', handleClose);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('scroll', handleClose, true);
+      window.removeEventListener('resize', handleClose);
     };
   }, [open]);
 
@@ -947,6 +959,13 @@ export function WikiMoreMenu({ items = [], ariaLabel = 'More options', buttonCla
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          if (!open && menuRef.current) {
+            const rect = menuRef.current.getBoundingClientRect();
+            setCoords({
+              top: rect.bottom + 6,
+              right: Math.max(8, window.innerWidth - rect.right),
+            });
+          }
           setOpen((o) => !o);
         }}
         aria-label={ariaLabel}
@@ -955,28 +974,36 @@ export function WikiMoreMenu({ items = [], ariaLabel = 'More options', buttonCla
       >
         <MaterialIcon name="more_vert" className="text-[18px]" />
       </button>
-      {open && (
-        <div className="absolute right-0 mt-1.5 w-32 rounded-xl bg-white border border-[#F0E4D2] shadow-lg py-1 z-30">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                item.onClick?.();
-              }}
-              className={`w-full text-left px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition ${
-                item.danger
-                  ? 'text-[#9E1B49] hover:bg-[#FCE9F0]'
-                  : 'text-[#0E7C86] hover:bg-[#FFF8EE]'
-              }`}
-            >
-              {item.icon && <MaterialIcon name={item.icon} className="text-[15px]" />}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            onClick={(e) => e.stopPropagation()}
+            style={{ top: coords.top, right: coords.right }}
+            className="fixed w-36 rounded-xl bg-white border border-[#F0E4D2] shadow-xl py-1 z-[120]"
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick?.();
+                }}
+                className={`w-full text-left px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 transition ${
+                  item.danger
+                    ? 'text-[#9E1B49] hover:bg-[#FCE9F0]'
+                    : 'text-[#0E7C86] hover:bg-[#FFF8EE]'
+                }`}
+              >
+                {item.icon && <MaterialIcon name={item.icon} className="text-[15px]" />}
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -2436,7 +2436,15 @@ export default function StudentModule() {
                 <p>Completed — Your project submission has been recorded.</p>
                 {selectedTask.submission?.link && (
                   <p className="font-normal break-all">
-                    Submitted link: {selectedTask.submission.link}
+                    Submitted link:{' '}
+                    <a
+                      href={normalizeExternalUrl(selectedTask.submission.link)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline hover:opacity-80"
+                    >
+                      {selectedTask.submission.link}
+                    </a>
                   </p>
                 )}
                 {selectedTask.submission?.images?.length > 0 && (
