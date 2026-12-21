@@ -3598,8 +3598,23 @@ export function AppProvider({ children }) {
       if (newPassword.length < 6) {
         return { ok: false, error: 'New password must be at least 6 characters.' };
       }
-      if (currentPassword !== (storedStudent.password || '')) {
+      const linkedTeam = latestDataRef.current.teams.find((t) =>
+        doesStudentMatchTeamLead(t, storedStudent)
+      );
+      const currNorm = String(currentPassword || '').trim().toLowerCase();
+      const dnoNorm = String(storedStudent.dno || '').trim().toLowerCase();
+      const matchesStored =
+        (storedStudent.password && currentPassword === storedStudent.password) ||
+        (linkedTeam?.temporaryPassword && currentPassword === linkedTeam.temporaryPassword) ||
+        (dnoNorm && currNorm === dnoNorm && (!storedStudent.password || storedStudent.password === storedStudent.dno));
+      if (!matchesStored) {
         return { ok: false, error: 'Current password is incorrect.' };
+      }
+      if (isSupabaseConfigured && supabase && authUser) {
+        const { error: authErr } = await supabase.auth.updateUser({ password: newPassword });
+        if (authErr) {
+          return { ok: false, error: authErr.message };
+        }
       }
     }
 
@@ -3618,10 +3633,14 @@ export function AppProvider({ children }) {
             : s
         ),
         teams:
-          photoUrl !== undefined
+          photoUrl !== undefined || newPassword
             ? prev.teams.map((t) =>
                 doesStudentMatchTeamLead(t, storedStudent)
-                  ? { ...t, leadPhotoUrl: photoUrl }
+                  ? {
+                      ...t,
+                      ...(photoUrl !== undefined ? { leadPhotoUrl: photoUrl } : {}),
+                      ...(newPassword ? { temporaryPassword: newPassword } : {}),
+                    }
                   : t
               )
             : prev.teams,
@@ -3653,8 +3672,23 @@ export function AppProvider({ children }) {
       if (newPassword.length < 6) {
         return { ok: false, error: 'New password must be at least 6 characters.' };
       }
-      if (currentPassword !== (targetTeam.temporaryPassword || '')) {
+      const linkedStu = latestDataRef.current.students.find((s) =>
+        doesStudentMatchTeamLead(targetTeam, s)
+      );
+      const currNorm = String(currentPassword || '').trim().toLowerCase();
+      const dnoNorm = String(targetTeam.leadDno || linkedStu?.dno || '').trim().toLowerCase();
+      const matchesStored =
+        (targetTeam.temporaryPassword && currentPassword === targetTeam.temporaryPassword) ||
+        (linkedStu?.password && currentPassword === linkedStu.password) ||
+        (dnoNorm && currNorm === dnoNorm && (!targetTeam.temporaryPassword || targetTeam.temporaryPassword === dnoNorm));
+      if (!matchesStored) {
         return { ok: false, error: 'Current password is incorrect.' };
+      }
+      if (isSupabaseConfigured && supabase && authUser) {
+        const { error: authErr } = await supabase.auth.updateUser({ password: newPassword });
+        if (authErr) {
+          return { ok: false, error: authErr.message };
+        }
       }
     }
 
@@ -3678,6 +3712,7 @@ export function AppProvider({ children }) {
                 name: cleanName,
                 initials: getInitials(cleanName),
                 ...(photoUrl !== undefined ? { photoUrl } : {}),
+                ...(newPassword ? { password: newPassword } : {}),
               }
             : s
         ),

@@ -336,7 +336,7 @@ export default function WikiEditorPage({
                     Attach an image or document
                   </p>
                   <p className="text-xs text-[#5B7186]">
-                    Allowed: {ALLOWED_ATTACHMENT_EXTS.join(', ')} · Max 10 MB
+                    Allowed: {ALLOWED_ATTACHMENT_EXTS.join(', ')} · Max 50 KB
                   </p>
                 </div>
 

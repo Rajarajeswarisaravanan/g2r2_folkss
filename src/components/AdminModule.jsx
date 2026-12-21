@@ -316,6 +316,36 @@ export default function AdminModule() {
     setTeamModalOpen(true);
   };
 
+  const openLeadProgress = (team) => {
+    if (!team) return;
+    const matchedStudent = (data.students || []).find(
+      (s) =>
+        (team.leadDno && s.dno && s.dno.toLowerCase() === team.leadDno.toLowerCase()) ||
+        (team.leadId && (s.id === team.leadId || s.userId === team.leadId)) ||
+        (team.leadName && s.name && s.name.toLowerCase() === team.leadName.toLowerCase())
+    );
+    if (matchedStudent) {
+      setProfileStudent(matchedStudent);
+      return;
+    }
+    const initials = String(team.leadName || 'TL')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'TL';
+    setProfileStudent({
+      id: team.leadId || `lead_${team.id}`,
+      name: team.leadName || 'Team Lead',
+      dno: team.leadDno || '',
+      email: team.leadEmail || '',
+      photoUrl: team.leadPhotoUrl || '',
+      initials,
+      role: 'Team Lead',
+      groupIds: [team.id],
+    });
+  };
+
   const handleExcelFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -724,22 +754,36 @@ export default function AdminModule() {
                               >
                                 {team.name}
                               </h2>
-                              <p className="md:hidden text-[11px] text-slate-700 font-medium text-center truncate max-w-full">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openLeadProgress(team);
+                                }}
+                                className="md:hidden text-[11px] text-admin-primary hover:underline font-semibold text-center truncate max-w-full"
+                              >
                                 {team.leadName}
-                              </p>
+                              </button>
                               <p className="md:hidden text-[11px] text-slate-700 font-semibold text-center tabular-nums">
                                 {roster.length}
                               </p>
 
                               <div className="hidden md:grid md:grid-cols-2 gap-2 text-xs">
-                                <div className="rounded-lg bg-white/65 px-2.5 py-1.5 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openLeadProgress(team);
+                                  }}
+                                  className="rounded-lg bg-white/65 hover:bg-white px-2.5 py-1.5 min-w-0 text-left transition group"
+                                >
                                   <span className="text-slate-500 block text-[10px]">
                                     Team lead
                                   </span>
-                                  <span className="font-semibold text-slate-900 truncate block">
+                                  <span className="font-semibold text-slate-900 group-hover:text-admin-primary group-hover:underline truncate block">
                                     {team.leadName}
                                   </span>
-                                </div>
+                                </button>
                                 <div className="rounded-lg bg-white/65 px-2.5 py-1.5 min-w-0">
                                   <span className="text-slate-500 block text-[10px]">
                                     Students
@@ -857,14 +901,21 @@ export default function AdminModule() {
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-admin-outline-variant">
-                              <div className="rounded-xl bg-admin-surface-low p-3">
-                                <span className="text-[11px] text-admin-ink-variant block">
-                                  Team lead
+                              <button
+                                type="button"
+                                onClick={() => openLeadProgress(selectedTeam)}
+                                className="rounded-xl bg-admin-surface-low hover:bg-admin-surface-high/80 p-3 text-left transition group cursor-pointer"
+                              >
+                                <span className="text-[11px] text-admin-ink-variant flex items-center justify-between gap-1">
+                                  <span>Team lead</span>
+                                  <span className="text-[10px] font-semibold text-admin-primary group-hover:underline">
+                                    View progress →
+                                  </span>
                                 </span>
-                                <span className="text-sm font-bold text-admin-ink">
+                                <span className="text-sm font-bold text-admin-ink group-hover:text-admin-primary block truncate">
                                   {selectedTeam.leadName}
                                 </span>
-                              </div>
+                              </button>
                               <div className="rounded-xl bg-admin-surface-low p-3">
                                 <span className="text-[11px] text-admin-ink-variant block">
                                   Assigned tasks

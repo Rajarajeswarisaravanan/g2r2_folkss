@@ -3,7 +3,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 
 export const WIKI_BUCKET = 'community-files';
 export const WIKI_PAGE_SIZE = 8;
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 50 * 1024;
 export const ALLOWED_ATTACHMENT_EXTS = ['pdf', 'png', 'jpg', 'webp', 'docx', 'pptx', 'txt'];
 
 export const WIKI_CATEGORIES = [
@@ -152,7 +152,7 @@ export function validateAttachmentFile(file) {
   if (file.size > MAX_ATTACHMENT_BYTES) {
     return {
       ok: false,
-      error: `"${file.name}" exceeds the 10 MB size limit.`,
+      error: `"${file.name}" exceeds the 50 KB size limit.`,
     };
   }
   return { ok: true, file };

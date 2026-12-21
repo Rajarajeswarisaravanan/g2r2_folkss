@@ -165,6 +165,7 @@ export default function StudentModule() {
   const [showStuConfirmPass, setShowStuConfirmPass] = useState(false);
   const [stuProfError, setStuProfError] = useState('');
   const [stuProfSaved, setStuProfSaved] = useState(false);
+  const [stuProfBusy, setStuProfBusy] = useState(false);
 
   useEffect(() => {
     setStuProfForm((prev) => ({
@@ -437,8 +438,8 @@ export default function StudentModule() {
     e.preventDefault();
     if (!selectedTask) return;
     const cleanLink = normalizeExternalUrl(evLink);
-    if (!cleanLink && evImages.length === 0) {
-      const msg = 'Please provide either a project link or upload at least one document/file.';
+    if (!cleanLink) {
+      const msg = 'Please provide a valid project / GitHub / live demo link.';
       setEvError(msg);
       showToast(msg, 'info');
       return;
@@ -447,7 +448,7 @@ export default function StudentModule() {
     submitTaskEvidence({
       taskId: selectedTask.id,
       link: cleanLink,
-      images: evImages,
+      images: [],
       notes: evNotes,
     });
     setSelectedTask(null);
@@ -2096,13 +2097,18 @@ export default function StudentModule() {
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
+                  if (stuProfBusy) return;
                   setStuProfError('');
                   setStuProfSaved(false);
                   if (stuProfForm.newPassword) {
-                    if (stuProfForm.newPassword.length < 4) {
-                      setStuProfError('New password must be at least 4 characters.');
+                    if (!stuProfForm.currentPassword) {
+                      setStuProfError('Please enter your current password.');
+                      return;
+                    }
+                    if (stuProfForm.newPassword.length < 6) {
+                      setStuProfError('New password must be at least 6 characters.');
                       return;
                     }
                     if (stuProfForm.newPassword !== stuProfForm.confirmPassword) {
@@ -2110,22 +2116,27 @@ export default function StudentModule() {
                       return;
                     }
                   }
-                  const res = updateStudentProfile({
-                    name: stuProfForm.name,
-                    currentPassword: stuProfForm.currentPassword,
-                    newPassword: stuProfForm.newPassword,
-                  });
-                  if (!res?.ok) {
-                    setStuProfError(res?.error || 'Could not update profile.');
-                    return;
+                  setStuProfBusy(true);
+                  try {
+                    const res = await updateStudentProfile({
+                      name: stuProfForm.name,
+                      currentPassword: stuProfForm.currentPassword,
+                      newPassword: stuProfForm.newPassword,
+                    });
+                    if (!res?.ok) {
+                      setStuProfError(res?.error || 'Could not update profile.');
+                      return;
+                    }
+                    setStuProfForm((prev) => ({
+                      ...prev,
+                      currentPassword: '',
+                      newPassword: '',
+                      confirmPassword: '',
+                    }));
+                    setStuProfSaved(true);
+                  } finally {
+                    setStuProfBusy(false);
                   }
-                  setStuProfForm((prev) => ({
-                    ...prev,
-                    currentPassword: '',
-                    newPassword: '',
-                    confirmPassword: '',
-                  }));
-                  setStuProfSaved(true);
                 }}
                 className="rounded-2xl bg-surface-bright border border-outline-variant p-6 shadow-subtle space-y-5"
               >
@@ -2359,13 +2370,14 @@ export default function StudentModule() {
                   <Button3D
                     type="submit"
                     disabled={
-                      stuProfForm.name.trim() === (currentStudent?.name || '').trim() &&
-                      !stuProfForm.newPassword &&
-                      !stuProfForm.confirmPassword &&
-                      !stuProfForm.currentPassword
+                      stuProfBusy ||
+                      (stuProfForm.name.trim() === (currentStudent?.name || '').trim() &&
+                        !stuProfForm.newPassword &&
+                        !stuProfForm.confirmPassword &&
+                        !stuProfForm.currentPassword)
                     }
                   >
-                    Save Profile &amp; Password
+                    {stuProfBusy ? 'Saving...' : 'Save Profile & Password'}
                   </Button3D>
                 </div>
               </form>
@@ -2463,15 +2475,16 @@ export default function StudentModule() {
                     Submit Project Evidence
                   </h4>
                   <span className="text-[11px] text-on-surface-variant">
-                    Provide a link or upload a document/file
+                    Link only
                   </span>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-on-surface mb-1">
-                    Project / GitHub / Live Demo Link (optional if file attached)
+                    Project / GitHub / Live Demo Link *
                   </label>
                   <input
                     type="text"
+                    required
                     value={evLink}
                     onChange={(e) => {
                       setEvLink(e.target.value);
@@ -2480,50 +2493,6 @@ export default function StudentModule() {
                     placeholder="e.g. github.com/... or https://..."
                     className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-on-surface mb-1">
-                    Evidence Document or Image (PDF, DOCX, PPTX, TXT, ZIP, PNG, JPG, WEBP — up to 5)
-                  </label>
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.csv,image/png,image/jpeg,image/webp"
-                    multiple
-                    onChange={handleImageUpload}
-                    className="block w-full text-xs text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent-cyan-soft file:text-primary"
-                  />
-                  {evImages.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {evImages.map((img, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-[11px] flex items-center gap-2"
-                        >
-                          {img.previewUrl ? (
-                            <img
-                              src={img.previewUrl}
-                              alt={img.name}
-                              className="h-7 w-7 rounded object-cover"
-                            />
-                          ) : (
-                            <MaterialIcon name="description" className="text-[16px] text-primary" />
-                          )}
-                          <span className="truncate max-w-[120px]">{img.name}</span>
-                          <span className="text-outline font-mono">{img.sizeKb}KB</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEvImages((prev) => prev.filter((_, i) => i !== idx))
-                            }
-                            aria-label={`Remove ${img.name}`}
-                            className="text-outline hover:text-error"
-                          >
-                            <MaterialIcon name="close" className="text-[14px]" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
                 {evError && (
                   <p className="text-xs font-semibold text-error">{evError}</p>
