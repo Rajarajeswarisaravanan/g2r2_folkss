@@ -3053,20 +3053,6 @@ export default function AdminModule() {
                   className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Password
-                </label>
-                <input
-                  type="text"
-                  value={studentForm.password}
-                  onChange={(e) =>
-                    setStudentForm((p) => ({ ...p, password: e.target.value }))
-                  }
-                  placeholder="Default: student123"
-                  className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
-                />
-              </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button3D variant="neutral" size="sm" onClick={() => setAddStudentOpen(false)}>
                   Cancel
@@ -3308,7 +3294,7 @@ export default function AdminModule() {
               <div>
                 <p className="text-sm font-bold text-admin-ink">Manually Add</p>
                 <p className="text-xs text-admin-ink-variant mt-0.5">
-                  Add one student with D.No, name &amp; password
+                  Add one student with D.No &amp; name (default password is D.No)
                 </p>
               </div>
             </button>
@@ -3400,18 +3386,6 @@ export default function AdminModule() {
                 value={manualUserForm.name}
                 onChange={(e) =>
                   setManualUserForm((p) => ({ ...p, name: e.target.value }))
-                }
-                className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Password *</label>
-              <input
-                type="text"
-                required
-                value={manualUserForm.password}
-                onChange={(e) =>
-                  setManualUserForm((p) => ({ ...p, password: e.target.value }))
                 }
                 className="w-full rounded-lg border border-admin-outline-variant bg-white px-3 py-2 text-sm"
               />

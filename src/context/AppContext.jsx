@@ -3448,8 +3448,8 @@ export function AppProvider({ children }) {
     const cleanDno = String(dno || '').trim().toUpperCase();
     const cleanName = String(name || '').trim();
     const cleanPass = String(password || '').trim();
-    if (!cleanDno || !cleanName || (!id && !cleanPass)) {
-      return { ok: false, error: 'D.No, Name, and Password are required.' };
+    if (!cleanDno || !cleanName) {
+      return { ok: false, error: 'D.No and Name are required.' };
     }
 
     const duplicateDno = latestDataRef.current.students.find(
