@@ -1482,7 +1482,11 @@ export function AppProvider({ children }) {
     const adminCandidates = [
       ...(stateSnapshot.adminConfig ? [stateSnapshot.adminConfig] : []),
       ...ADMIN_ACCOUNTS.filter(
-        (a) => !stateSnapshot.adminConfig || a.id !== stateSnapshot.adminConfig.id
+        (a) =>
+          !stateSnapshot.adminConfig ||
+          (a.id !== stateSnapshot.adminConfig.id &&
+            a.username?.toLowerCase() !== stateSnapshot.adminConfig.username?.toLowerCase() &&
+            a.email?.toLowerCase() !== stateSnapshot.adminConfig.email?.toLowerCase())
       ),
     ];
     const adminMatch = adminCandidates.find(
@@ -1502,8 +1506,9 @@ export function AppProvider({ children }) {
         ((t.leadDno && t.leadDno.trim().toLowerCase() === ident) ||
           t.leadName?.trim().toLowerCase() === ident ||
           t.leadEmail?.toLowerCase() === ident) &&
-        ((t.leadDno && normalizedPass === t.leadDno.trim().toLowerCase()) ||
-          (t.temporaryPassword && t.temporaryPassword === pass))
+        (t.temporaryPassword
+          ? t.temporaryPassword === pass
+          : Boolean(t.leadDno && normalizedPass === t.leadDno.trim().toLowerCase()))
     );
     if (leadMatch) return { type: 'lead', team: leadMatch };
 
@@ -1512,8 +1517,9 @@ export function AppProvider({ children }) {
         ((s.dno && s.dno.trim().toLowerCase() === ident) ||
           s.name?.trim().toLowerCase() === ident ||
           s.email?.trim().toLowerCase() === ident) &&
-        ((s.dno && normalizedPass === s.dno.trim().toLowerCase()) ||
-          (s.password && s.password === pass))
+        (s.password
+          ? s.password === pass
+          : Boolean(s.dno && normalizedPass === s.dno.trim().toLowerCase()))
     );
     if (studentMatch) return { type: 'student', student: studentMatch };
 
